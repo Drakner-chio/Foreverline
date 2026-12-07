@@ -1,0 +1,23 @@
+# Hinweise für Claude (Foreverline)
+
+- Chat-Sprache mit Alex: Deutsch. Seiten-UI und Addon-Texte: Englisch.
+- Nichts erfinden bei Impressum/Datenschutz – nur echte Angaben von Alex (`legal.yml`).
+- Auf der Seite nie „Strava“ erwähnen (`forbidden_words` in `addons.yml` bricht den Build ab).
+
+## Datenschutz muss mitwachsen
+
+Die Datenschutzerklärung (`site/templates/datenschutz.html`, DE + EN) beschreibt den heutigen
+Stand: keine Cookies, kein Tracking, kein JavaScript, keine Formulare, keine Konten, kein
+Access-Log, alles vom eigenen Server, Hoster Hetzner (Nürnberg, AV-Vertrag vom 07.12.2026).
+
+**Jede Änderung, die daran etwas ändert, braucht im selben Zug eine angepasste
+Datenschutzerklärung** (Datum `privacy_date_*` in `legal.yml` mitziehen) – und Alex muss es vor
+dem Livegang bestätigen. Beispiele:
+
+- Upload-App, Bestenlisten, Daten-Module (Spielerdaten, Charakternamen, Uploads)
+- Formulare, Konten, Logins, Kommentare
+- Access-Logs, Statistik/Analyse, Cookies, localStorage
+- Inhalte oder Skripte von Dritten (Einbettungen, CDNs, externe Schriften/Bilder)
+- neue Dienstleister (z. B. anderer Hoster, Mail-Dienst, Discord-Bot auf dem Server)
+
+Vorher prüfen, ob ein neuer AV-Vertrag nötig ist und ob die CSP im `docker/Caddyfile` passt.
