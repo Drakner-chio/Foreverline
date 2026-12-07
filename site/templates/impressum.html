@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block lang %}de{% endblock %}
+{% block title %}Impressum – Foreverline{% endblock %}
+{% block description %}Impressum / Legal notice of foreverline.de{% endblock %}
+{% block path %}/impressum/{% endblock %}
+{% block main %}
+{% set addr %}<address>{{ legal.name }}<br>{% for l in legal.address %}{{ l }}{% if not loop.last %}<br>{% endif %}{% endfor %}</address>{% endset %}
+<article class="wrap legal">
+  <h1>Impressum</h1>
+  <p class="lang-switch"><a href="#en">English version below</a></p>
+
+  <h2>Angaben gemäß § 5 DDG</h2>
+  {{ addr }}
+
+  <h2>Kontakt</h2>
+  <p>E-Mail: <a href="mailto:{{ legal.email }}">{{ legal.email }}</a></p>
+
+  <h2>Verantwortlich für den Inhalt nach § 18 Abs. 2 MStV</h2>
+  <p>{{ legal.name }}, Anschrift wie oben.</p>
+
+  <h2>Hinweis</h2>
+  <p>Foreverline ist ein privates, nicht-kommerzielles Fan-Projekt. Es steht in keiner Verbindung
+  zu Blizzard Entertainment und wird von Blizzard Entertainment weder unterstützt noch empfohlen.
+  World of Warcraft ist eine Marke von Blizzard Entertainment, Inc.</p>
+
+  <hr>
+
+  <section id="en" lang="en">
+    <h1>Legal notice</h1>
+    <p class="lang-switch">The German version above is the legally binding one.</p>
+
+    <h2>Information according to § 5 DDG (German Digital Services Act)</h2>
+    {{ addr }}
+
+    <h2>Contact</h2>
+    <p>Email: <a href="mailto:{{ legal.email }}">{{ legal.email }}</a></p>
+
+    <h2>Responsible for the content according to § 18 (2) MStV</h2>
+    <p>{{ legal.name }}, address as above.</p>
+
+    <h2>Note</h2>
+    <p>Foreverline is a private, non-commercial fan project. It is not affiliated with or endorsed by
+    Blizzard Entertainment. World of Warcraft is a trademark of Blizzard Entertainment, Inc.</p>
+  </section>
+</article>
+{% endblock %}

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="{% block lang %}en{% endblock %}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -33,7 +33,11 @@
   <div class="wrap">
     <p>Foreverline is a fan project. It is not affiliated with or endorsed by Blizzard Entertainment.
     World of Warcraft is a trademark of Blizzard Entertainment, Inc.</p>
-    <p><a href="https://github.com/Drakner-chio/Foreverline" rel="noopener" target="_blank">Source on GitHub</a></p>
+    <p class="foot-links">
+      {% if legal.complete %}<a href="/impressum/">Impressum / Legal notice</a>
+      <a href="/datenschutz/">Datenschutz / Privacy</a>
+      {% endif %}<a href="https://github.com/Drakner-chio/Foreverline" rel="noopener" target="_blank">Source on GitHub</a>
+    </p>
   </div>
 </footer>
 </body>

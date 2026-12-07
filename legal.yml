@@ -1,0 +1,20 @@
+# Angaben für Impressum und Datenschutzerklärung – nur echte Angaben eintragen.
+#
+# Solange name, address oder email leer sind, werden /impressum/ und /datenschutz/
+# NICHT gebaut und im Footer nicht verlinkt. Sobald alles ausgefüllt ist, erscheinen sie
+# beim nächsten Build automatisch.
+
+name: ""            # Vor- und Nachname
+address:            # ladungsfähige Anschrift, eine Zeile pro Eintrag
+  - ""              # z. B. "c/o <Impressum-Service>"
+  - ""              # Straße und Hausnummer
+  - ""              # PLZ und Ort
+email: kontakt@foreverline.de
+
+# Wo der Server steht (Hetzner Cloud Console → Server → Standort).
+server_location_de: Deutschland
+server_location_en: Germany
+
+# Datum der Datenschutzerklärung
+privacy_date_de: Dezember 2026
+privacy_date_en: December 2026

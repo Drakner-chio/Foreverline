@@ -101,6 +101,17 @@ h1,h2,h3{font-family:var(--display);letter-spacing:-.02em;line-height:1.15}
 .foot{border-top:1px solid var(--line);color:var(--muted);font-size:13px;padding:28px 0 40px}
 .foot p{margin:4px 0}
 .foot a{color:var(--muted)}
+.foot-links{display:flex;flex-wrap:wrap;gap:6px 20px}
+
+/* legal pages */
+.legal{max-width:760px;padding-top:56px;padding-bottom:96px}
+.legal h1{font-size:clamp(32px,5vw,44px);margin:0 0 24px}
+.legal h2{font-size:22px;margin:36px 0 8px}
+.legal h3{font-size:17px;margin:24px 0 6px}
+.legal p,.legal li{color:#c9ced8}
+.legal address{font-style:normal;margin:8px 0 16px}
+.legal .lang-switch{color:var(--muted);font-size:14px;margin:0 0 32px}
+.legal hr{border:0;border-top:1px solid var(--line);margin:56px 0}
 
 @media (max-width:900px){
   .addon-cols{grid-template-columns:1fr}

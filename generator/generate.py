@@ -261,6 +261,12 @@ def main() -> int:
     out = Path(args.out)
 
     cfg, addons = load_config()
+    legal = yaml.safe_load((ROOT / "legal.yml").read_text(encoding="utf-8")) or {}
+    legal["address"] = [l for l in (legal.get("address") or []) if str(l).strip()]
+    legal["complete"] = bool(str(legal.get("name") or "").strip()
+                             and legal["address"] and str(legal.get("email") or "").strip())
+    if not legal["complete"]:
+        print("  ! legal.yml incomplete - imprint and privacy pages are not built", file=sys.stderr)
     if out.exists():
         shutil.rmtree(out)
     shutil.copytree(SITE / "static", out / "static")
@@ -281,13 +287,16 @@ def main() -> int:
         autoescape=select_autoescape(["html"]),
         trim_blocks=True, lstrip_blocks=True,
     )
-    common = {"addons": addons, "assets": assets, "site_url": SITE_URL}
+    common = {"addons": addons, "assets": assets, "site_url": SITE_URL, "legal": legal}
 
     pages = {"index.html": env.get_template("index.html").render(**common, page="home")}
     for a in addons:
         pages[f"{a.slug}/index.html"] = env.get_template("addon.html").render(
             **common, page=a.slug, addon=a)
     pages["404.html"] = env.get_template("404.html").render(**common, page="404")
+    if legal["complete"]:
+        for slug in ("impressum", "datenschutz"):
+            pages[f"{slug}/index.html"] = env.get_template(f"{slug}.html").render(**common, page=slug)
 
     forbidden = [w.lower() for w in cfg.get("forbidden_words", [])]
     for path, text in pages.items():
@@ -295,9 +304,12 @@ def main() -> int:
         for w in forbidden:
             if w in low:
                 raise BuildError(f"forbidden word '{w}' found in {path}")
+        (out / path).parent.mkdir(parents=True, exist_ok=True)
         (out / path).write_text(text, encoding="utf-8")
 
     urls = [f"{SITE_URL}/"] + [f"{SITE_URL}/{a.slug}/" for a in addons]
+    if legal["complete"]:
+        urls += [f"{SITE_URL}/impressum/", f"{SITE_URL}/datenschutz/"]
     (out / "sitemap.xml").write_text(
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
