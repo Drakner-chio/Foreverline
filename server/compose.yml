@@ -1,0 +1,22 @@
+# /opt/foreverline/compose.yml on the Hetzner server.
+# Updates arrive by themselves: /etc/cron.d/foreverline runs update.sh every 15 minutes.
+services:
+  web:
+    image: ghcr.io/drakner-chio/foreverline:latest
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "2"
+
+volumes:
+  caddy_data:
+  caddy_config:

@@ -1,0 +1,60 @@
+# Addons shown on foreverline.de – in this order.
+# Everything else (description, icon, colour, short text, version, changelog)
+# is pulled from each addon's public GitHub repo when the site is built.
+#
+#   slug        URL path: foreverline.de/<slug>/
+#   repo        GitHub repo under the owner below
+#   toc         TOC file name in the repo (without .toc), default = name
+#   curseforge  CurseForge project ID
+#   links       extra links (label + url), optional
+
+owner: Drakner-chio
+branch: main
+
+# Words that must never appear on the site. The build fails if one does.
+forbidden_words:
+  - strava
+
+addons:
+  - name: NameScore
+    slug: namescore
+    repo: NameScore
+    curseforge: 1788050
+    links:
+      - label: Wago
+        url: https://addons.wago.io/addons/QKyqVaK7
+
+  - name: Gatherline
+    slug: gatherline
+    repo: Gatherline
+    curseforge: 1802518
+
+  - name: GearShare
+    slug: gearshare
+    repo: Gearshare
+    curseforge: 1804590
+
+  - name: Syncline
+    slug: syncline
+    repo: Syncline
+    curseforge: 1833016
+
+  - name: Heatline
+    slug: heatline
+    repo: Heatline
+    curseforge: 1842566
+
+  - name: Paceline
+    slug: paceline
+    repo: Paceline
+    curseforge: 1852125
+
+  - name: Sideline
+    slug: sideline
+    repo: Sideline
+    curseforge: 1846843
+
+  - name: Craftline
+    slug: craftline
+    repo: Craftline
+    curseforge: 1854141

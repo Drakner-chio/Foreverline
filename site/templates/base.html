@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Foreverline{% endblock %}</title>
+<meta name="description" content="{% block description %}Addons for World of Warcraft: Forever.{% endblock %}">
+<link rel="canonical" href="{{ site_url }}{% block path %}/{% endblock %}">
+<meta property="og:site_name" content="Foreverline">
+<meta property="og:title" content="{{ self.title() }}">
+<meta property="og:description" content="{{ self.description() }}">
+{% block og %}{% endblock %}
+<meta name="theme-color" content="#0c0e13">
+<link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/static/fonts/space-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/static/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/static/site.css?v={{ assets.css }}">
+<link rel="stylesheet" href="/static/accents.css?v={{ assets.accents }}">
+</head>
+<body class="{% block bodyclass %}{% endblock %}">
+<header class="top">
+  <div class="wrap top-in">
+    <a class="brand" href="/"><img src="/static/favicon.svg" alt="" width="28" height="28"><span>Foreverline</span></a>
+    <nav class="nav" aria-label="Addons">
+      {% for a in addons %}<a class="a-{{ a.slug }}{% if page == a.slug %} on{% endif %}" href="/{{ a.slug }}/">{{ a.name }}</a>{% endfor %}
+    </nav>
+  </div>
+</header>
+<main>
+{% block main %}{% endblock %}
+</main>
+<footer class="foot">
+  <div class="wrap">
+    <p>Foreverline is a fan project. It is not affiliated with or endorsed by Blizzard Entertainment.
+    World of Warcraft is a trademark of Blizzard Entertainment, Inc.</p>
+    <p><a href="https://github.com/Drakner-chio/Foreverline" rel="noopener" target="_blank">Source on GitHub</a></p>
+  </div>
+</footer>
+</body>
+</html>

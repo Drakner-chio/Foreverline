@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}{{ addon.name }} – Foreverline{% endblock %}
+{% block description %}{{ addon.notes }}{% endblock %}
+{% block path %}/{{ addon.slug }}/{% endblock %}
+{% block og %}<meta property="og:image" content="{{ site_url }}/{{ addon.slug }}/icon.png">{% endblock %}
+{% block bodyclass %}addon a-{{ addon.slug }}{% endblock %}
+{% block main %}
+<section class="addon-head wrap">
+  <img class="addon-icon" src="/{{ addon.slug }}/icon.png" alt="{{ addon.name }} logo" width="128" height="128">
+  <div>
+    <h1>{{ addon.name }}</h1>
+    <p class="lead">{{ addon.notes }}</p>
+    <div class="actions">
+      {% if addon.curseforge_url %}<a class="btn primary" href="{{ addon.curseforge_url }}" rel="noopener" target="_blank">Download on CurseForge</a>{% endif %}
+      {% for l in addon.links %}<a class="btn" href="{{ l.url }}" rel="noopener" target="_blank">{{ l.label }}</a>{% endfor %}
+      <a class="btn" href="{{ addon.github_url }}" rel="noopener" target="_blank">GitHub</a>
+    </div>
+    {% if addon.release %}
+    <p class="meta">Latest version <strong>{{ addon.release.version }}</strong>{% if addon.release.date %} · {{ addon.release.date }}{% endif %}</p>
+    {% endif %}
+  </div>
+</section>
+<div class="wrap addon-cols">
+  <article class="prose">
+    {{ addon.description_html|safe }}
+  </article>
+  {% if addon.changelog %}
+  <aside class="changes" aria-label="Recent changes">
+    <h2>What's new</h2>
+    {% for e in addon.changelog %}
+    <section class="change">
+      <h3>{{ e.version }}{% if e.date %} <span>{{ e.date }}</span>{% endif %}</h3>
+      {{ e.html|safe }}
+    </section>
+    {% endfor %}
+    <p><a href="{{ addon.github_url }}/blob/{{ addon.branch }}/CHANGELOG.md" rel="noopener" target="_blank">Full changelog →</a></p>
+  </aside>
+  {% endif %}
+</div>
+{% endblock %}

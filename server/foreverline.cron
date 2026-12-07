@@ -1,0 +1,2 @@
+# /etc/cron.d/foreverline – keep foreverline.de on the newest image
+*/15 * * * * root /opt/foreverline/update.sh >/var/log/foreverline-update.log 2>&1

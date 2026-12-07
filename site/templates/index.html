@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block bodyclass %}home{% endblock %}
+{% block main %}
+<section class="hero wrap">
+  <p class="kicker">Addons for World of Warcraft: Forever</p>
+  <h1>Small tools for playing <em>together</em>.</h1>
+  <p class="lead">Gathering routes, leveling splits, a crafting shop for your group, your own heatmap – {{ addons|length }} addons, all free, all made for WoW: Forever.</p>
+</section>
+<section class="wrap grid" aria-label="All addons">
+  {% for a in addons %}
+  <a class="card a-{{ a.slug }}" href="/{{ a.slug }}/">
+    <img class="card-icon" src="/{{ a.slug }}/icon.png" alt="" width="72" height="72"{% if loop.index > 4 %} loading="lazy"{% endif %}>
+    <div class="card-body">
+      <h2>{{ a.name }}</h2>
+      <p>{{ a.notes }}</p>
+      {% if a.release %}<span class="ver">v{{ a.release.version }}</span>{% endif %}
+    </div>
+  </a>
+  {% endfor %}
+</section>
+{% endblock %}

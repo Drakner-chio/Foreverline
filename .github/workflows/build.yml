@@ -1,0 +1,79 @@
+name: Build site
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 4 * * *"   # daily, picks up new addon releases / texts
+  workflow_dispatch:
+  repository_dispatch:     # addon repos can trigger a rebuild later
+    types: [addon-updated]
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: build-site
+  cancel-in-progress: false
+
+env:
+  IMAGE: ghcr.io/drakner-chio/foreverline
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: generator/requirements.txt
+
+      - run: pip install -r generator/requirements.txt
+
+      - name: Generate site
+        run: python generator/generate.py
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Content hash
+        id: hash
+        run: |
+          h=$( (cd dist && find . -type f -print0 | sort -z | xargs -0 sha256sum; sha256sum ../Dockerfile ../docker/Caddyfile) | sha256sum | cut -c1-16)
+          echo "tag=site-$h" >> "$GITHUB_OUTPUT"
+          echo "Content hash: $h"
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Already published?
+        id: exists
+        run: |
+          if docker manifest inspect "$IMAGE:${{ steps.hash.outputs.tag }}" >/dev/null 2>&1; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "Nothing changed – the server already has this version."
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: docker/setup-buildx-action@v3
+        if: steps.exists.outputs.skip != 'true'
+
+      - uses: docker/build-push-action@v6
+        if: steps.exists.outputs.skip != 'true'
+        with:
+          context: .
+          push: true
+          provenance: false
+          tags: |
+            ${{ env.IMAGE }}:latest
+            ${{ env.IMAGE }}:${{ steps.hash.outputs.tag }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.description=foreverline.de – addons for WoW: Forever
