@@ -8,7 +8,7 @@
 #   - Vertrag zur Auftragsverarbeitung mit Hetzner ist abgeschlossen
 #   - Server-Standort unten stimmt (Hetzner Cloud Console → Server → Standort)
 
-publish: false
+publish: true
 
 name: "Alexander Knust"
 address:            # ladungsfähige Anschrift (Online-Impressum), eine Zeile pro Eintrag
