@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}My data{% endblock %}
+{% block main %}
+<h1>My data</h1>
+<section class="card">
+  <h2>Upload key</h2>
+  {% if new_token %}
+  <p>Your new upload key – copy it into the Foreverline uploader now. It is shown <b>only once</b>;
+  the old key no longer works.</p>
+  <p><code class="token">{{ new_token }}</code></p>
+  {% elif user.has_token %}
+  <p>You have an upload key. If you lost it or think someone else has it, make a new one – the old one stops working.</p>
+  {% else %}
+  <p>To upload your Craftline data you need an upload key for the uploader.</p>
+  {% endif %}
+  <form method="post" action="/me/token"><input type="hidden" name="csrf_token" value="{{ csrf }}">
+    <button class="btn">{{ 'Make a new key' if user.has_token else 'Make an upload key' }}</button></form>
+  <p class="small muted">Last upload: {{ user.last_upload|date }}. Data of people who upload nothing for 12 months is deleted automatically.</p>
+</section>
+
+<h2>My characters</h2>
+{% include "_chars.html" %}
+
+<section class="card danger">
+  <h2>Delete everything</h2>
+  <p>Deletes your account here and all characters, professions and recipes you uploaded. Your Craftline
+  addon in the game is not affected.</p>
+  <form method="post" action="/me/delete"><input type="hidden" name="csrf_token" value="{{ csrf }}">
+    <label><input type="checkbox" name="confirm" value="yes" required> Yes, delete all my data</label>
+    <button class="btn warn">Delete</button></form>
+</section>
+{% endblock %}

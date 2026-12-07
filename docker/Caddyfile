@@ -29,3 +29,13 @@ foreverline.de {
 www.foreverline.de {
 	redir https://foreverline.de{uri} permanent
 }
+
+# app.foreverline.de – NOT ACTIVE YET (goes live with the updated privacy policy):
+# app.foreverline.de {
+# 	encode zstd gzip
+# 	header {
+# 		Strict-Transport-Security "max-age=31536000"
+# 		-Server
+# 	}
+# 	reverse_proxy app:8000
+# }

@@ -1,0 +1,44 @@
+"""Settings, all from environment variables (see app/.env.example)."""
+from __future__ import annotations
+
+import os
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class Settings:
+    discord_client_id: str
+    discord_client_secret: str
+    discord_guild_id: str          # members of this Discord server get in
+    session_secret: str
+    base_url: str                  # e.g. https://app.foreverline.de
+    db_path: str
+    secure_cookies: bool = True
+    retention_days: int = 365      # delete a person's data after this long without upload
+    max_upload_bytes: int = 4 * 1024 * 1024
+
+    @property
+    def redirect_uri(self) -> str:
+        return self.base_url.rstrip("/") + "/auth/callback"
+
+
+def load() -> Settings:
+    def need(name: str) -> str:
+        v = os.environ.get(name, "").strip()
+        if not v:
+            raise RuntimeError(f"environment variable {name} is missing")
+        return v
+
+    secret = need("SESSION_SECRET")
+    if len(secret) < 32:
+        raise RuntimeError("SESSION_SECRET must be at least 32 characters")
+    return Settings(
+        discord_client_id=need("DISCORD_CLIENT_ID"),
+        discord_client_secret=need("DISCORD_CLIENT_SECRET"),
+        discord_guild_id=need("DISCORD_GUILD_ID"),
+        session_secret=secret,
+        base_url=os.environ.get("BASE_URL", "https://app.foreverline.de"),
+        db_path=os.environ.get("DB_PATH", "/data/app.db"),
+        secure_cookies=os.environ.get("SECURE_COOKIES", "1") != "0",
+        retention_days=int(os.environ.get("RETENTION_DAYS", "365")),
+    )
