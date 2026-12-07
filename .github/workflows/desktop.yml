@@ -1,0 +1,49 @@
+name: Desktop app
+
+on:
+  push:
+    branches: [main]
+    paths: ["desktop/**", ".github/workflows/desktop.yml"]
+    tags: ["app-v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.23"
+          cache-dependency-path: desktop/go.sum
+      - name: Tests
+        run: go test ./...
+      - name: Vet (Windows)
+        run: GOOS=windows go vet ./...
+      - name: Build Foreverline.exe
+        run: |
+          v=dev
+          case "$GITHUB_REF" in refs/tags/app-v*) v="${GITHUB_REF#refs/tags/app-v}";; esac
+          GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath \
+            -ldflags "-H windowsgui -s -w -X main.version=$v" -o Foreverline.exe ./cmd/foreverline
+          sha256sum Foreverline.exe > Foreverline.exe.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Foreverline
+          path: |
+            desktop/Foreverline.exe
+            desktop/Foreverline.exe.sha256
+      - name: Release
+        if: startsWith(github.ref, 'refs/tags/app-v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" Foreverline.exe Foreverline.exe.sha256 \
+            --title "Foreverline app ${GITHUB_REF_NAME#app-v}" \
+            --notes "Windows app for foreverline.de. Not code-signed: on first start choose 'More info' → 'Run anyway'."

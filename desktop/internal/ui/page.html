@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Foreverline</title>
+<style>
+:root{--bg:#0c0e13;--card:#161a23;--line:#242a36;--text:#e7eaf0;--muted:#9aa3b2;--accent:#4fc3f7;--ok:#3fd0a0;--warn:#ff7a6b;--gold:#e8c26a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 "Segoe UI",system-ui,sans-serif}
+.wrap{max-width:860px;margin:0 auto;padding:28px 24px 56px}
+h1{font-size:28px;margin:0 0 4px;letter-spacing:-.01em}
+h1 span{color:var(--accent)}
+h2{font-size:17px;margin:0 0 10px}
+.muted{color:var(--muted)}.small{font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin:16px 0}
+.banner{border-radius:12px;padding:12px 16px;margin:18px 0;border:1px solid}
+.banner.ok{border-color:rgba(63,208,160,.4);color:var(--ok)}
+.banner.bad{border-color:rgba(255,122,107,.5);color:var(--warn)}
+.banner.upd{border-color:rgba(232,194,106,.5);color:var(--gold)}
+input[type=text],input[type=password]{width:100%;background:#12151c;border:1px solid var(--line);color:var(--text);border-radius:9px;padding:9px 11px;font:14px Consolas,monospace}
+input:focus{outline:2px solid var(--accent);outline-offset:-1px}
+label.row{display:flex;gap:12px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--line)}
+label.row:last-child{border-bottom:0}
+label.row input{margin-top:4px}
+button{background:#12151c;border:1px solid var(--line);color:var(--text);border-radius:9px;padding:9px 16px;font:600 14px "Segoe UI",sans-serif;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button.primary{background:var(--accent);border-color:var(--accent);color:#0c0e13}
+button.link{background:none;border:0;color:var(--accent);padding:0;font-weight:400;text-decoration:underline}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td,th{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.05em}
+.s-ok{color:var(--ok)}.s-error,.s-key{color:var(--warn)}.s-notlive,.s-off,.s-missing,.s-nothing{color:var(--muted)}
+.cands{margin:6px 0 0;padding-left:18px;font-size:13px}
+</style>
+</head>
+<body><div class="wrap">
+<h1>Foreverline <span>App</span></h1>
+<p class="muted small">Version {{.Version}} · uploads your own addon data to <b>{{.Server}}</b> and brings data back into the game.</p>
+
+{{if .Update.Version}}<div class="banner upd">A new version ({{.Update.Version}}) is available: <a href="{{.Update.URL}}" style="color:inherit">download it on GitHub</a>.</div>{{end}}
+{{if .Problem}}<div class="banner bad">{{.Problem}}</div>{{else if .Saved}}<div class="banner ok">Saved – everything is running.</div>{{end}}
+
+<form method="post" action="save">
+<section class="card">
+  <h2>1 · Upload key</h2>
+  {{if .HasKey}}<p class="small muted">A key is stored (encrypted for your Windows user). Paste a new one only if you made a new key on the website.</p>{{else}}
+  <p>Log in on the website with Discord, open <b>My data</b>, make an upload key and paste it here.</p>{{end}}
+  <input type="password" name="key" placeholder="{{if .HasKey}}•••••••• (unchanged){{else}}flu_…{{end}}" autocomplete="off">
+  <p class="small"><button class="link" formaction="open-site" formnovalidate>Open the website</button>
+  {{if .HasKey}} · <label><input type="checkbox" name="forget_key" value="1"> forget the stored key</label>{{end}}</p>
+</section>
+
+<section class="card">
+  <h2>2 · WoW folder</h2>
+  <p class="small muted">The folder that contains <code>WTF</code> and <code>Interface</code> (for example <code>…\World of Warcraft\_classic_era_</code>).</p>
+  <input type="text" name="gamedir" value="{{.GameDir}}" placeholder="C:\…">
+  {{if and .GameDir (not .GameOK)}}<p class="small" style="color:var(--warn)">There is no WTF\Account folder here.</p>{{end}}
+  {{if .Candidates}}<p class="small muted" style="margin:8px 0 0">Found on this PC:</p><ul class="cands">{{range .Candidates}}<li><code>{{.}}</code></li>{{end}}</ul>{{end}}
+</section>
+
+<section class="card">
+  <h2>3 · What may be uploaded</h2>
+  {{range .Modules}}
+  <label class="row"><input type="checkbox" name="mod_{{.ID}}" value="1"{{if .On}} checked{{end}}>
+    <span><b>{{.Name}}</b><br><span class="small muted">{{.What}}</span></span></label>
+  {{end}}
+  <p class="small muted">The switches inside the addons (Paceline sharing and private runs, Gatherline “Share on Foreverline”, NameScore opt-out) always apply as well.</p>
+</section>
+
+<section class="card">
+  <label class="row" style="border:0;padding:0"><input type="checkbox" name="autostart" value="1"{{if .Autostart}} checked{{end}}>
+    <span>Start with Windows <span class="small muted">(runs quietly next to the clock)</span></span></label>
+</section>
+
+<div class="actions">
+  <button class="primary">Save</button>
+  <button formaction="upload">Upload now</button>
+</div>
+</form>
+
+<section class="card">
+  <h2>Status</h2>
+  {{if .Statuses}}
+  <table>
+    <tr><th>WoW account</th><th>Addon</th><th>State</th><th></th></tr>
+    {{range .Statuses}}<tr><td>{{.Account}}</td><td>{{.Module}}</td><td class="s-{{.State}}">{{.Message}}</td><td class="muted small">{{ago .When}}</td></tr>{{end}}
+  </table>
+  {{else}}<p class="muted">Nothing checked yet.</p>{{end}}
+  <p class="small muted" style="margin-bottom:0">Into the game (ForeverlineData): {{if .InGame}}{{.InGame}}{{else}}–{{end}}</p>
+</section>
+
+<p class="small muted">Your WoW account names never leave the PC. Privacy: <a href="https://foreverline.de/datenschutz/" style="color:var(--muted)">foreverline.de/datenschutz</a>
+· <form method="post" action="open-log" style="display:inline"><button class="link" style="color:var(--muted)">open log folder</button></form></p>
+</div></body></html>

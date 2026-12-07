@@ -3,3 +3,4 @@ __pycache__/
 *.pyc
 .venv/
 app/foreverline_app/static/fonts/
+desktop/Foreverline.exe*
