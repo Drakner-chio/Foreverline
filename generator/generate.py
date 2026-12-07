@@ -263,10 +263,11 @@ def main() -> int:
     cfg, addons = load_config()
     legal = yaml.safe_load((ROOT / "legal.yml").read_text(encoding="utf-8")) or {}
     legal["address"] = [l for l in (legal.get("address") or []) if str(l).strip()]
-    legal["complete"] = bool(str(legal.get("name") or "").strip()
+    legal["complete"] = bool(legal.get("publish") is True
+                             and str(legal.get("name") or "").strip()
                              and legal["address"] and str(legal.get("email") or "").strip())
     if not legal["complete"]:
-        print("  ! legal.yml incomplete - imprint and privacy pages are not built", file=sys.stderr)
+        print("  ! legal.yml not published or incomplete - imprint and privacy pages are not built", file=sys.stderr)
     if out.exists():
         shutil.rmtree(out)
     shutil.copytree(SITE / "static", out / "static")
