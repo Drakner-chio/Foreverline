@@ -53,6 +53,13 @@ def test_heatline(env2):
     png = client.get("/heatline/img/zone/1")
     assert png.status_code == 200 and png.content[:4] == b"\x89PNG"
     assert client.get("/heatline/img/activity/1").content[:4] == b"\x89PNG"
+    assert 'href="/heatline/activity/1"' in client.get("/heatline/player/1").text
+    detail = client.get("/heatline/activity/1")
+    assert detail.status_code == 200 and "?big=1" in detail.text and "km/h" in detail.text
+    from PIL import Image
+    import io as _io
+    assert Image.open(_io.BytesIO(client.get("/heatline/img/activity/1?big=1").content)).size == (1800, 1000)
+    assert client.get("/heatline/activity/999").status_code == 404
     assert client.get("/heatline/zone/1").status_code == 200
     # character no longer shared -> gone
     client.post("/api/heatline/upload", json={**up, "chars": {}}, headers=h)

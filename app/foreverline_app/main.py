@@ -443,10 +443,18 @@ def create_app(settings=None, discord: DiscordClient | None = None, icons: Icons
             return page(request, "message.html", user, status=404, title="Not found", text="Nothing shared.")
         return page(request, "hl_player.html", user, p=p)
 
-    @app.get("/heatline/img/activity/{aid}")
-    async def hl_activity_png(request: Request, aid: int, user: dict = Depends(require_user)):
+    @app.get("/heatline/activity/{aid}", response_class=HTMLResponse)
+    async def hl_activity(request: Request, aid: int, user: dict = Depends(require_user)):
         need("heatline")
-        png = await asyncio.to_thread(heatline.render_activity, con, aid, maps)
+        a = heatline.activity(con, aid)
+        if not a:
+            return page(request, "message.html", user, status=404, title="Not found", text="Nothing shared.")
+        return page(request, "hl_activity.html", user, a=a)
+
+    @app.get("/heatline/img/activity/{aid}")
+    async def hl_activity_png(request: Request, aid: int, big: int = 0, user: dict = Depends(require_user)):
+        need("heatline")
+        png = await asyncio.to_thread(heatline.render_activity, con, aid, maps, bool(big))
         if not png:
             return Response(status_code=404)
         _, zone_id = heatline.activity_zone(con, aid)

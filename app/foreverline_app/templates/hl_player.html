@@ -13,10 +13,10 @@
   <h2 style="margin-top:18px">Activities (last 30 days)</h2>
   <div class="acts">
   {% for a in c.acts[:12] %}
-    <figure class="act">
+    <a class="act" href="/heatline/activity/{{ a.aid }}">
       <img src="/heatline/img/activity/{{ a.aid }}" alt="" loading="lazy">
-      <figcaption><b>{{ a.name or a.auto or 'Activity' }}</b><br><span class="small muted">{{ a.start|date }} · {{ a.yards|km }} km · {{ (a.moving or 0)|dur }}</span></figcaption>
-    </figure>
+      <span class="cap"><b>{{ a.name or a.auto or 'Activity' }}</b><br><span class="small muted">{{ a.start|date }} · {{ a.yards|km }} km · {{ (a.moving or 0)|dur }}</span></span>
+    </a>
   {% endfor %}
   </div>
   {% endif %}

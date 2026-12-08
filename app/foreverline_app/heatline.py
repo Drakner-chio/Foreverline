@@ -367,6 +367,25 @@ def render_zone(rows: list[dict], bg: Image.Image | None = None) -> bytes:
     return out.getvalue()
 
 
+def activity(con, aid: int) -> dict | None:
+    """One activity with what the detail page shows."""
+    a, main = activity_zone(con, aid)
+    if not a:
+        return None
+    owner = con.execute("""SELECT u.discord_id, u.name AS player, c.name AS char FROM hl_chars c
+                            JOIN hl_accounts x ON x.account = c.account JOIN users u ON u.discord_id = x.discord_id
+                           WHERE c.account = ? AND c.key = ?""", (a["account"], a["key"])).fetchone()
+    if not owner:
+        return None
+    names = {r["map_id"]: r["name"] for r in con.execute(
+        "SELECT map_id, name FROM hl_maps WHERE account = ? AND key = ?", (a["account"], a["key"]))}
+    zones = sorted(((names.get(int(k)) or f"Map {k}", v) for k, v in json.loads(a["zones"]).items()),
+                   key=lambda z: -z[1])
+    return {"aid": aid, "name": a["name"] or a["auto"] or "Activity", "start": a["start"], "stop": a["stop"],
+            "yards": a["yards"], "moving": a["moving"], "modes": json.loads(a["modes"] or "{}"),
+            "zones": zones, "main": main, **dict(owner)}
+
+
 def activity_zone(con, aid: int):
     a = con.execute("""SELECT x.* FROM hl_acts x JOIN hl_chars c ON c.account = x.account AND c.key = x.key
                         WHERE x.aid = ? AND c.suspicious IS NULL""", (aid,)).fetchone()
@@ -378,7 +397,7 @@ def activity_zone(con, aid: int):
     return a, main
 
 
-def render_activity(con, aid: int, maps=None) -> bytes | None:
+def render_activity(con, aid: int, maps=None, big: bool = False) -> bytes | None:
     a, main = activity_zone(con, aid)
     if not a:
         return None
@@ -391,7 +410,8 @@ def render_activity(con, aid: int, maps=None) -> bytes | None:
     lines = [ln for ln in lines if len(ln) >= 2]
     if not lines:
         return None
-    W, H, S = 900, 500, 2
+    W, H = 900, 500
+    S, k = (4, 0.6) if big else (2, 1.0)   # big: drawn at twice the size, lines a little finer
     xs = [x for ln in lines for x, _ in ln]
     ys = [y for ln in lines for _, y in ln]
     min_span = 150 / mw * MW                     # short tracks: at least 150 yards across
@@ -400,6 +420,10 @@ def render_activity(con, aid: int, maps=None) -> bytes | None:
     cx, cy = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2
     left, top = cx - crop_w / 2, cy - crop_h / 2
     bg = maps.image(main) if maps is not None else None
+    if bg is not None and (crop_w > MW or crop_h > MH):   # never wider than the map: no empty bars
+        crop_w = min(crop_w, MW, MH * W / H)
+        crop_h = crop_w * H / W
+        left, top = cx - crop_w / 2, cy - crop_h / 2
     if bg is not None:  # keep the view on the map where possible
         if crop_w <= MW:
             left = min(max(left, 0), MW - crop_w)
@@ -417,8 +441,8 @@ def render_activity(con, aid: int, maps=None) -> bytes | None:
     glow = Image.new("RGBA", img.size, (0, 0, 0, 0))
     gd = ImageDraw.Draw(glow)
     for ln in lines:
-        gd.line([P(*p) for p in ln], fill=(255, 106, 43, 150), width=16 * S, joint="curve")
-    glow = glow.filter(ImageFilter.GaussianBlur(9 * S))
+        gd.line([P(*p) for p in ln], fill=(255, 106, 43, 150), width=round(16 * S * k), joint="curve")
+    glow = glow.filter(ImageFilter.GaussianBlur(9 * S * k))
     img.paste(glow, (0, 0), glow)
     d = ImageDraw.Draw(img, "RGBA")
     done = 0.0
@@ -426,15 +450,17 @@ def render_activity(con, aid: int, maps=None) -> bytes | None:
         for p, q in zip(ln, ln[1:]):
             seg = math.dist(p, q)
             col = _heat(0.35 + 0.65 * (done + seg / 2) / total)
-            d.line([P(*p), P(*q)], fill=col, width=5 * S)
+            d.line([P(*p), P(*q)], fill=col, width=round(5 * S * k))
             x, y = P(*q)
-            d.ellipse([x - 2.5 * S, y - 2.5 * S, x + 2.5 * S, y + 2.5 * S], fill=col)
+            r = 2.5 * S * k
+            d.ellipse([x - r, y - r, x + r, y + r], fill=col)
             done += seg
     for pt, col in ((lines[0][0], (77, 255, 102)), (lines[-1][-1], (255, 51, 51))):
         x, y = P(*pt)
-        d.ellipse([x - 11 * S, y - 11 * S, x + 11 * S, y + 11 * S], fill=(10, 10, 12))
-        d.ellipse([x - 9 * S, y - 9 * S, x + 9 * S, y + 9 * S], fill=col)
-    img = img.resize((W, H), Image.LANCZOS)
+        r1, r2 = 11 * S * k, 9 * S * k
+        d.ellipse([x - r1, y - r1, x + r1, y + r1], fill=(10, 10, 12))
+        d.ellipse([x - r2, y - r2, x + r2, y + r2], fill=col)
+    img = img.resize((W * 2, H * 2) if big else (W, H), Image.LANCZOS)
     out = io.BytesIO()
     img.save(out, "PNG", optimize=True)
     return out.getvalue()
