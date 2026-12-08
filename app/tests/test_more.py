@@ -120,9 +120,17 @@ def test_maps_and_pictures(tmp_path):
         u = str(req.url)
         if "UiMapXMapArt" in u:
             return httpx.Response(200, text="ID,PhaseID,UiMapArtID,UiMapID\n1,0,1254,1446\n")
+        if "WorldMapOverlayTile" in u:
+            return httpx.Response(200, text="ID,RowIndex,ColIndex,LayerIndex,FileDataID,WorldMapOverlayID\n1,0,0,0,800,7\n")
+        if "WorldMapOverlay" in u:
+            return httpx.Response(200, text="ID,UiMapArtID,TextureWidth,TextureHeight,OffsetX,OffsetY\n7,1254,200,150,100,50\n")
         if "UiMapArtTile" in u:
             rows = "\n".join(f"{i},{r},{c},0,{900 + i},1254" for i, (r, c) in enumerate((r, c) for r in range(3) for c in range(4)))
             return httpx.Response(200, text="ID,RowIndex,ColIndex,LayerIndex,FileDataID,UiMapArtID\n" + rows + "\n")
+        if "/casc/800" in u:
+            b = io.BytesIO()
+            Image.new("RGBA", (256, 256), (200, 180, 120, 255)).save(b, "PNG")
+            return httpx.Response(200, content=b.getvalue())
         if "/casc/" in u:
             return httpx.Response(200, content=tile())
         return httpx.Response(404)
@@ -130,6 +138,9 @@ def test_maps_and_pictures(tmp_path):
     m = Maps(str(tmp_path / "maps"), httpx.MockTransport(handler))
     assert asyncio.run(m.fetch_many([1446, 9999])) == (1, False)
     assert m.has(1446) and m.image(1446).size == (1002, 668)
+    full = m.image(1446)
+    assert full.getpixel((150, 100))[0] > 150 and full.getpixel((350, 100))[0] < 100   # explored area drawn
+    assert full.getpixel((150, 300))[0] < 100
     assert (tmp_path / "maps" / "9999.missing").exists()
     row = {"cols": 519, "rows": 347, "w": 4150, "h": 2770, "cells": "5,1.3,y"}
     png = heatline.render_zone([row], m.image(1446))
