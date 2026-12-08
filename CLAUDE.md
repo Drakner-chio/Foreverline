@@ -33,3 +33,8 @@ dann beide Stellen zusammen umstellen.
 (`/api/casc/<id>?download`, BLP → PNG mit Pillow), speichert sie unter `/data/icons` und liefert sie
 selbst aus (`/icon/<id>.png`). Besucher-Browser fragen nie bei Dritten an → Datenschutz bleibt
 unverändert. Nie Icons direkt von Wowhead/Blizzard/wago einbinden (Hotlinking).
+
+**Zonenkarten (8.12.2026):** Hinter Heatline-Bildern liegt die Weltkarte der Zone. Der Server holt sie
+selbst: Zuordnung uiMapID → Kacheln aus wago.tools-Tabellen (`UiMapXMapArt`, `UiMapArtTile`,
+`branch=wow_classic_era`), Kacheln (BLP) über `/api/casc/<id>`, zusammengesetzt zu 1002×668 und unter
+`/data/maps` gespeichert. Auch hier kein Hotlinking.

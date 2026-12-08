@@ -16,7 +16,7 @@ import re
 import sqlite3
 from datetime import date, timedelta
 
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageDraw, ImageEnhance, ImageFilter
 
 from .craftline import ACCOUNT_RE, UploadError, _int, _text
 from .db import now
@@ -318,10 +318,17 @@ def _canvas(w_yards, h_yards, width=1000, max_h=760):
     return max(W, 200), max(H, 120)
 
 
-def render_zone(rows: list[dict]) -> bytes:
-    """Heatmap of one zone from one or more characters' cells."""
+def _dim(bg: Image.Image, size) -> Image.Image:
+    """The zone map, darker and a little greyer, so the heat stands out."""
+    img = bg.resize(size, Image.LANCZOS)
+    img = ImageEnhance.Color(img).enhance(0.6)
+    return ImageEnhance.Brightness(img).enhance(0.5)
+
+
+def render_zone(rows: list[dict], bg: Image.Image | None = None) -> bytes:
+    """Heatmap of one zone from one or more characters' cells, on the zone map if there is one."""
     base = max(rows, key=lambda r: r["cols"] * r["rows"])
-    W, H = _canvas(base["w"] or base["cols"], base["h"] or base["rows"])
+    W, H = (1000, 667) if bg is not None else _canvas(base["w"] or base["cols"], base["h"] or base["rows"])
     S = 2
     counts: dict[tuple[int, int], int] = {}
     for r in rows:  # bring every grid onto the finest one
@@ -329,11 +336,14 @@ def render_zone(rows: list[dict]) -> bytes:
             cx, cy = (idx % r["cols"] + 0.5) / r["cols"], (idx // r["cols"] + 0.5) / r["rows"]
             k = (min(int(cx * base["cols"]), base["cols"] - 1), min(int(cy * base["rows"]), base["rows"] - 1))
             counts[k] = counts.get(k, 0) + n
-    img = Image.new("RGB", (W * S, H * S), (11, 13, 16))
-    d0 = ImageDraw.Draw(img, "RGBA")
-    for i in range(1, 10):  # faint grid for orientation
-        d0.line([(W * S * i / 10, 0), (W * S * i / 10, H * S)], fill=(255, 255, 255, 8), width=S)
-        d0.line([(0, H * S * i / 10), (W * S, H * S * i / 10)], fill=(255, 255, 255, 8), width=S)
+    if bg is not None:
+        img = _dim(bg, (W * S, H * S))
+    else:
+        img = Image.new("RGB", (W * S, H * S), (11, 13, 16))
+        d0 = ImageDraw.Draw(img, "RGBA")
+        for i in range(1, 10):  # faint grid for orientation
+            d0.line([(W * S * i / 10, 0), (W * S * i / 10, H * S)], fill=(255, 255, 255, 8), width=S)
+            d0.line([(0, H * S * i / 10), (W * S, H * S * i / 10)], fill=(255, 255, 255, 8), width=S)
     if counts:
         top = max(counts.values())
         cw, ch = W * S / base["cols"], H * S / base["rows"]
@@ -357,32 +367,52 @@ def render_zone(rows: list[dict]) -> bytes:
     return out.getvalue()
 
 
-def render_activity(con, aid: int) -> bytes | None:
+def activity_zone(con, aid: int):
     a = con.execute("""SELECT x.* FROM hl_acts x JOIN hl_chars c ON c.account = x.account AND c.key = x.key
                         WHERE x.aid = ? AND c.suspicious IS NULL""", (aid,)).fetchone()
     if not a:
-        return None
+        return None, None
     zones = {int(k): v for k, v in json.loads(a["zones"]).items()}
     segs = json.loads(a["segs"])
     main = max(zones.items(), key=lambda kv: kv[1])[0] if zones else (segs[0]["map"] if segs else None)
-    size = con.execute("SELECT w, h FROM hl_maps WHERE account = ? AND key = ? AND map_id = ?",
+    return a, main
+
+
+def render_activity(con, aid: int, maps=None) -> bytes | None:
+    a, main = activity_zone(con, aid)
+    if not a:
+        return None
+    segs = json.loads(a["segs"])
+    size = con.execute("SELECT w FROM hl_maps WHERE account = ? AND key = ? AND map_id = ?",
                        (a["account"], a["key"], main)).fetchone()
-    mw, mh = (size["w"] or 1500, size["h"] or 1000) if size else (1500, 1000)
-    lines = [[(x * mw, y * mh) for x, y in decode_track(s["p"])] for s in segs if s.get("map") == main]
+    mw = (size["w"] if size and size["w"] else 1500)
+    MW, MH = 1002, 668  # map space in pixels, like the game's world map
+    lines = [[(x * MW, y * MH) for x, y in decode_track(s["p"])] for s in segs if s.get("map") == main]
     lines = [ln for ln in lines if len(ln) >= 2]
     if not lines:
         return None
     W, H, S = 900, 500, 2
     xs = [x for ln in lines for x, _ in ln]
     ys = [y for ln in lines for _, y in ln]
-    span = max(max(xs) - min(xs), (max(ys) - min(ys)) * W / H, 150.0)
-    scale = (W - 80) / span
+    min_span = 150 / mw * MW                     # short tracks: at least 150 yards across
+    crop_w = max(max(xs) - min(xs), (max(ys) - min(ys)) * W / H, min_span) * 1.25 + 24
+    crop_h = crop_w * H / W
     cx, cy = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2
+    left, top = cx - crop_w / 2, cy - crop_h / 2
+    bg = maps.image(main) if maps is not None else None
+    if bg is not None:  # keep the view on the map where possible
+        if crop_w <= MW:
+            left = min(max(left, 0), MW - crop_w)
+        if crop_h <= MH:
+            top = min(max(top, 0), MH - crop_h)
+        img = _dim(bg.crop((int(left), int(top), int(left + crop_w), int(top + crop_h))), (W * S, H * S))
+    else:
+        img = Image.new("RGB", (W * S, H * S), (11, 13, 16))
+    scale = W / crop_w
 
     def P(x, y):
-        return ((W / 2 + (x - cx) * scale) * S, (H / 2 + (y - cy) * scale) * S)
+        return ((x - left) * scale * S, (y - top) * scale * S)
 
-    img = Image.new("RGB", (W * S, H * S), (11, 13, 16))
     total = sum(math.dist(p, q) for ln in lines for p, q in zip(ln, ln[1:])) or 1.0
     glow = Image.new("RGBA", img.size, (0, 0, 0, 0))
     gd = ImageDraw.Draw(glow)

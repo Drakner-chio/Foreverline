@@ -3,7 +3,7 @@ import time
 import pytest
 from fastapi.testclient import TestClient
 
-from test_app import FakeDiscord, get_token, icon_transport, login, settings
+from test_app import FakeDiscord, get_token, icon_transport, login, no_maps, settings
 from foreverline_app import heatline
 from foreverline_app.icons import Icons
 from foreverline_app.main import create_app
@@ -15,7 +15,8 @@ NOW = int(time.time())
 def env2(tmp_path):
     fake = FakeDiscord()
     app = create_app(settings(tmp_path), fake, Icons(str(tmp_path / "icons"), icon_transport()),
-                     live_modules={"craftline", "namescore", "gatherline", "paceline", "heatline", "gearshare"})
+                     live_modules={"craftline", "namescore", "gatherline", "paceline", "heatline", "gearshare"},
+                     maps=no_maps(tmp_path))
     with TestClient(app, base_url="http://test") as c:
         yield c, fake, app
 
@@ -90,7 +91,7 @@ def test_gearshare(env2):
 def test_modules_not_in_live_stay_closed(tmp_path):
     fake = FakeDiscord()
     app = create_app(settings(tmp_path), fake, Icons(str(tmp_path / "i"), icon_transport()),
-                     live_modules={"craftline", "namescore", "gatherline", "paceline"})
+                     live_modules={"craftline", "namescore", "gatherline", "paceline"}, maps=no_maps(tmp_path))
     with TestClient(app, base_url="http://test") as client:
         login(client, fake)
         token, _ = get_token(client)
@@ -100,3 +101,40 @@ def test_modules_not_in_live_stay_closed(tmp_path):
         assert "gearshare" not in client.get("/api/ingame", headers=h).json()
         assert client.get("/heatline").status_code == 404
         assert "Heatline" not in client.get("/").text
+
+
+def test_maps_and_pictures(tmp_path):
+    import asyncio, io
+    import httpx
+    from PIL import Image
+    import foreverline_app.maps as mp
+    from foreverline_app.maps import Maps
+    mp.PAUSE = 0
+
+    def tile():
+        b = io.BytesIO()
+        Image.new("RGB", (256, 256), (40, 90, 40)).save(b, "PNG")
+        return b.getvalue()
+
+    def handler(req):
+        u = str(req.url)
+        if "UiMapXMapArt" in u:
+            return httpx.Response(200, text="ID,PhaseID,UiMapArtID,UiMapID\n1,0,1254,1446\n")
+        if "UiMapArtTile" in u:
+            rows = "\n".join(f"{i},{r},{c},0,{900 + i},1254" for i, (r, c) in enumerate((r, c) for r in range(3) for c in range(4)))
+            return httpx.Response(200, text="ID,RowIndex,ColIndex,LayerIndex,FileDataID,UiMapArtID\n" + rows + "\n")
+        if "/casc/" in u:
+            return httpx.Response(200, content=tile())
+        return httpx.Response(404)
+
+    m = Maps(str(tmp_path / "maps"), httpx.MockTransport(handler))
+    assert asyncio.run(m.fetch_many([1446, 9999])) == (1, False)
+    assert m.has(1446) and m.image(1446).size == (1002, 668)
+    assert (tmp_path / "maps" / "9999.missing").exists()
+    row = {"cols": 519, "rows": 347, "w": 4150, "h": 2770, "cells": "5,1.3,y"}
+    png = heatline.render_zone([row], m.image(1446))
+    im = Image.open(io.BytesIO(png))
+    assert im.size == (1000, 667) and im.getpixel((500, 600))[1] > 10   # the map shows through
+
+    limited = Maps(str(tmp_path / "m2"), httpx.MockTransport(lambda req: httpx.Response(429)))
+    assert asyncio.run(limited.fetch_many([1446])) == (0, True)

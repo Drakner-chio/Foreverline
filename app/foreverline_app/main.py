@@ -22,6 +22,7 @@ from . import craftline, gatherline, gearshare, heatline, namescore, paceline
 from .db import connect, delete_user, now, purge_inactive
 from .discord import DiscordClient, DiscordError, authorize_url
 from .icons import Icons
+from .maps import Maps
 
 log = logging.getLogger("foreverline")
 HERE = Path(__file__).parent
@@ -46,13 +47,17 @@ def token_hash(token: str) -> str:
 
 
 def create_app(settings=None, discord: DiscordClient | None = None, icons: Icons | None = None,
-               live_modules=None) -> FastAPI:
+               live_modules=None, maps: Maps | None = None) -> FastAPI:
     settings = settings or config_mod.load()
     con = connect(settings.db_path)
     con.executescript(heatline.SCHEMA)
     con.executescript(gearshare.SCHEMA)
     live = set(live_modules or LIVE)
     icons = icons or Icons(str(Path(settings.db_path).parent / "icons"))
+    maps = maps or Maps(str(Path(settings.db_path).parent / "maps"))
+
+    def wanted_maps() -> list[int]:
+        return [r[0] for r in con.execute("SELECT DISTINCT map_id FROM hl_maps")]
 
     def wanted_icons() -> list[int]:
         ids = [r[0] for r in con.execute("SELECT icon FROM items WHERE icon IS NOT NULL")]
@@ -73,6 +78,12 @@ def create_app(settings=None, discord: DiscordClient | None = None, icons: Icons
                     _, more = await icons.fetch_many(wanted_icons())
                 except Exception as e:  # noqa: BLE001
                     log.warning("icon fetch failed: %s", e)
+                if "heatline" in live:
+                    try:
+                        _, more_maps = await maps.fetch_many(wanted_maps())
+                        more = more or more_maps
+                    except Exception as e:  # noqa: BLE001
+                        log.warning("map fetch failed: %s", e)
                 # icons still to do: come back in 10 minutes, otherwise every 6 hours
                 await asyncio.sleep(600 if more else 6 * 3600)
         task = asyncio.create_task(housekeeping())
@@ -318,6 +329,8 @@ def create_app(settings=None, discord: DiscordClient | None = None, icons: Icons
         res = res if isinstance(res, dict) else res.as_dict()
         if module == "craftline":
             asyncio.get_running_loop().create_task(icons.fetch_many(wanted_icons()))
+        if module == "heatline":
+            asyncio.get_running_loop().create_task(maps.fetch_many(wanted_maps()))
         return JSONResponse({"ok": True, **res})
 
     @app.get("/api/ingame")
@@ -414,12 +427,13 @@ def create_app(settings=None, discord: DiscordClient | None = None, icons: Icons
         if not z or not z["rows"]:
             return Response(status_code=404)
         stamp = con.execute("SELECT MAX(uploaded) FROM hl_chars").fetchone()[0]
-        key = (map_id, who, stamp)
+        key = (map_id, who, stamp, maps.has(map_id))
         if key not in zone_cache:
             if len(zone_cache) > 200:
                 zone_cache.clear()
-            zone_cache[key] = await asyncio.to_thread(heatline.render_zone, z["rows"])
-        return Response(zone_cache[key], media_type="image/png", headers={"Cache-Control": "private, max-age=600"})
+            zone_cache[key] = await asyncio.to_thread(heatline.render_zone, z["rows"], maps.image(map_id))
+        return Response(zone_cache[key], media_type="image/png",
+                        headers={"Cache-Control": f"private, max-age={600 if maps.has(map_id) else 120}"})
 
     @app.get("/heatline/player/{discord_id}", response_class=HTMLResponse)
     async def hl_player(request: Request, discord_id: str, user: dict = Depends(require_user)):
@@ -432,10 +446,12 @@ def create_app(settings=None, discord: DiscordClient | None = None, icons: Icons
     @app.get("/heatline/img/activity/{aid}")
     async def hl_activity_png(request: Request, aid: int, user: dict = Depends(require_user)):
         need("heatline")
-        png = await asyncio.to_thread(heatline.render_activity, con, aid)
+        png = await asyncio.to_thread(heatline.render_activity, con, aid, maps)
         if not png:
             return Response(status_code=404)
-        return Response(png, media_type="image/png", headers={"Cache-Control": "private, max-age=3600"})
+        _, zone_id = heatline.activity_zone(con, aid)
+        age = 86400 if maps.has(zone_id) else 300   # without map yet: ask again soon
+        return Response(png, media_type="image/png", headers={"Cache-Control": f"private, max-age={age}"})
 
     # ------------------------------------------------------------ GearShare
     @app.get("/gearshare", response_class=HTMLResponse)

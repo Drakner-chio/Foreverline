@@ -11,5 +11,5 @@
   <button class="btn primary">Show</button>
 </form>
 <div class="heatmap"><img src="/heatline/img/zone/{{ z.map_id }}{% if who %}?who={{ who }}{% endif %}" alt="Heatmap of {{ z.name }}"></div>
-<p class="small muted">{{ z.yards|km }} km in this zone{% if not who %} by {{ z.people|length }} player{{ '' if z.people|length == 1 else 's' }}{% endif %}. No map underneath – the brighter, the more often someone went there.</p>
+<p class="small muted">{{ z.yards|km }} km in this zone{% if not who %} by {{ z.people|length }} player{{ '' if z.people|length == 1 else 's' }}{% endif %}. The brighter, the more often someone went there.</p>
 {% endblock %}
