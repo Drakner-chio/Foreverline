@@ -152,7 +152,7 @@ def test_maps_and_pictures(tmp_path):
     row = {"cols": 519, "rows": 347, "w": 4150, "h": 2770, "cells": "5,1.3,y"}
     png = heatline.render_zone([row], m.image(1446))
     im = Image.open(io.BytesIO(png))
-    assert im.size == (1000, 667) and im.getpixel((500, 600))[1] > 10   # the map shows through
+    assert im.format == "JPEG" and im.size == (1000, 667) and im.getpixel((500, 600))[1] > 10   # the map shows through
 
     limited = Maps(str(tmp_path / "m2"), httpx.MockTransport(lambda req: httpx.Response(429)))
     assert asyncio.run(limited.fetch_many([1446])) == (0, True)

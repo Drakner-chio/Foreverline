@@ -425,6 +425,7 @@ def create_app(settings=None, discord: DiscordClient | None = None, icons: Icons
             raise HTTPException(status_code=404)
 
     zone_cache: dict[tuple, bytes] = {}
+    act_cache: dict[tuple, bytes | None] = {}
 
     @app.get("/heatline", response_class=HTMLResponse)
     async def hl_overview(request: Request, user: dict = Depends(require_user)):
@@ -451,7 +452,8 @@ def create_app(settings=None, discord: DiscordClient | None = None, icons: Icons
             if len(zone_cache) > 200:
                 zone_cache.clear()
             zone_cache[key] = await asyncio.to_thread(heatline.render_zone, z["rows"], maps.image(map_id))
-        return Response(zone_cache[key], media_type="image/png",
+        kind = "image/png" if zone_cache[key][:4] == b"\x89PNG" else "image/jpeg"
+        return Response(zone_cache[key], media_type=kind,
                         headers={"Cache-Control": f"private, max-age={600 if maps.has(map_id) else 120}"})
 
     @app.get("/heatline/player/{discord_id}", response_class=HTMLResponse)
@@ -473,12 +475,20 @@ def create_app(settings=None, discord: DiscordClient | None = None, icons: Icons
     @app.get("/heatline/img/activity/{aid}")
     async def hl_activity_png(request: Request, aid: int, big: int = 0, user: dict = Depends(require_user)):
         need("heatline")
-        png = await asyncio.to_thread(heatline.render_activity, con, aid, maps, bool(big))
-        if not png:
+        a, zone_id = heatline.activity_zone(con, aid)
+        if not a:
             return Response(status_code=404)
-        _, zone_id = heatline.activity_zone(con, aid)
+        key = ("act", aid, bool(big), a["yards"], a["stop"], maps.has(zone_id))
+        if key not in act_cache:
+            if len(act_cache) > 300:
+                act_cache.clear()
+            act_cache[key] = await asyncio.to_thread(heatline.render_activity, con, aid, maps, bool(big))
+        img = act_cache[key]
+        if not img:
+            return Response(status_code=404)
         age = 86400 if maps.has(zone_id) else 300   # without map yet: ask again soon
-        return Response(png, media_type="image/png", headers={"Cache-Control": f"private, max-age={age}"})
+        kind = "image/png" if img[:4] == b"\x89PNG" else "image/jpeg"
+        return Response(img, media_type=kind, headers={"Cache-Control": f"private, max-age={age}"})
 
     # ------------------------------------------------------------ GearShare
     @app.get("/gearshare", response_class=HTMLResponse)

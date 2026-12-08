@@ -363,7 +363,10 @@ def render_zone(rows: list[dict], bg: Image.Image | None = None) -> bytes:
         img.paste(dots, (0, 0), dots)
     img = img.resize((W, H), Image.LANCZOS)
     out = io.BytesIO()
-    img.save(out, "PNG", optimize=True)
+    if bg is not None:
+        img.save(out, "JPEG", quality=85)
+    else:
+        img.save(out, "PNG", optimize=True)
     return out.getvalue()
 
 
@@ -411,7 +414,7 @@ def render_activity(con, aid: int, maps=None, big: bool = False) -> bytes | None
     if not lines:
         return None
     W, H = 900, 500
-    S, k = (4, 0.6) if big else (2, 1.0)   # big: drawn at twice the size, lines a little finer
+    S, k = (2, 0.6) if big else (2, 1.0)   # big: kept at full drawing size, lines a little finer
     xs = [x for ln in lines for x, _ in ln]
     ys = [y for ln in lines for _, y in ln]
     min_span = 150 / mw * MW                     # short tracks: at least 150 yards across
@@ -438,11 +441,13 @@ def render_activity(con, aid: int, maps=None, big: bool = False) -> bytes | None
         return ((x - left) * scale * S, (y - top) * scale * S)
 
     total = sum(math.dist(p, q) for ln in lines for p, q in zip(ln, ln[1:])) or 1.0
-    glow = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    # the glow is soft anyway: draw and blur it at a quarter of the pixels, then scale it up
+    glow = Image.new("RGBA", (img.width // 2, img.height // 2), (0, 0, 0, 0))
     gd = ImageDraw.Draw(glow)
     for ln in lines:
-        gd.line([P(*p) for p in ln], fill=(255, 106, 43, 150), width=round(16 * S * k), joint="curve")
-    glow = glow.filter(ImageFilter.GaussianBlur(9 * S * k))
+        gd.line([(x / 2, y / 2) for x, y in (P(*p) for p in ln)], fill=(255, 106, 43, 150),
+                width=max(1, round(8 * S * k)), joint="curve")
+    glow = glow.filter(ImageFilter.GaussianBlur(4.5 * S * k)).resize(img.size, Image.BILINEAR)
     img.paste(glow, (0, 0), glow)
     d = ImageDraw.Draw(img, "RGBA")
     done = 0.0
@@ -460,7 +465,11 @@ def render_activity(con, aid: int, maps=None, big: bool = False) -> bytes | None
         r1, r2 = 11 * S * k, 9 * S * k
         d.ellipse([x - r1, y - r1, x + r1, y + r1], fill=(10, 10, 12))
         d.ellipse([x - r2, y - r2, x + r2, y + r2], fill=col)
-    img = img.resize((W * 2, H * 2) if big else (W, H), Image.LANCZOS)
+    if not big:
+        img = img.resize((W, H), Image.LANCZOS)
     out = io.BytesIO()
-    img.save(out, "PNG", optimize=True)
+    if bg is not None:   # a map photo: JPEG is a fraction of the size of a PNG
+        img.save(out, "JPEG", quality=85)
+    else:
+        img.save(out, "PNG", optimize=True)
     return out.getvalue()
