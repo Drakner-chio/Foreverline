@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths: ["desktop/**", ".github/workflows/desktop.yml"]
     tags: ["app-v*"]
+  release:
+    types: [published]
   workflow_dispatch:
 
 permissions:
@@ -44,6 +46,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" Foreverline.exe Foreverline.exe.sha256 \
-            --title "Foreverline app ${GITHUB_REF_NAME#app-v}" \
-            --notes "Windows app for foreverline.de. Not code-signed: on first start choose 'More info' → 'Run anyway'."
+          tag="${GITHUB_REF#refs/tags/}"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" Foreverline.exe Foreverline.exe.sha256 --clobber
+          else
+            gh release create "$tag" Foreverline.exe Foreverline.exe.sha256 \
+              --title "Foreverline app ${tag#app-v}" \
+              --notes "Windows app for foreverline.de. Not code-signed: on first start choose 'More info' → 'Run anyway'."
+          fi
