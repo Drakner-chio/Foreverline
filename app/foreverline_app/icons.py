@@ -21,6 +21,12 @@ log = logging.getLogger("foreverline.icons")
 SOURCE = "https://wago.tools/api/casc/{id}?download"
 RETRY_MISSING = 7 * 86400
 SIZE = 64
+PAUSE = 1.5            # seconds between two downloads
+BATCH = 40             # at most this many per run; the rest follows in the next run
+
+
+class RateLimited(Exception):
+    """The source asked us to slow down (HTTP 429)."""
 
 
 class Icons:
@@ -46,31 +52,45 @@ class Icons:
 
     def _missing_recently(self, file_id: int) -> bool:
         m = self.dir / f"{file_id}.missing"
-        return m.exists() and time.time() - m.stat().st_mtime < RETRY_MISSING
+        return m.exists() and m.stat().st_size > 0 and time.time() - m.stat().st_mtime < RETRY_MISSING
 
-    async def fetch_many(self, ids) -> int:
-        """Fetches all ids not cached yet (one run at a time). Returns how many were added."""
+    def pending(self, ids) -> int:
+        return sum(1 for i in dict.fromkeys(ids) if self.valid(i) and not self.has(i) and not self._missing_recently(i))
+
+    async def fetch_many(self, ids) -> tuple[int, bool]:
+        """Fetches up to BATCH icons that are not cached yet (one run at a time).
+        Returns (how many were added, whether more are left to do)."""
         todo = [i for i in dict.fromkeys(ids) if self.valid(i) and not self.has(i) and not self._missing_recently(i)]
         if not todo or self._busy:
-            return 0
+            return 0, bool(todo)
         self._busy = True
         added = 0
         try:
             async with httpx.AsyncClient(timeout=20, transport=self.transport, follow_redirects=True,
                                          headers={"User-Agent": "foreverline.de icon cache"}) as h:
-                for i in todo:
-                    if await self._fetch(h, i):
-                        added += 1
-                    await asyncio.sleep(0.2)  # be gentle
+                for n, i in enumerate(todo[:BATCH]):
+                    if n:
+                        await asyncio.sleep(PAUSE)  # be gentle
+                    try:
+                        if await self._fetch(h, i):
+                            added += 1
+                    except RateLimited:
+                        log.info("icon source asks to slow down – continuing later")
+                        break
         finally:
             self._busy = False
         if added:
             log.info("cached %d icons", added)
-        return added
+        return added, self.pending(ids) > 0
 
     async def _fetch(self, h: httpx.AsyncClient, file_id: int) -> bool:
         try:
             r = await h.get(SOURCE.format(id=file_id))
+        except httpx.HTTPError as e:
+            raise RateLimited() from e  # network trouble: just try again later
+        if r.status_code == 429 or r.status_code >= 500:
+            raise RateLimited()
+        try:
             if r.status_code != 200 or len(r.content) > 2_000_000:
                 raise ValueError(f"HTTP {r.status_code}")
             img = Image.open(io.BytesIO(r.content))
@@ -82,7 +102,8 @@ class Icons:
             img.save(tmp, "PNG", optimize=True)
             tmp.replace(self.path(file_id))
             return True
-        except Exception as e:  # noqa: BLE001 – any bad file just stays a glyph
+        except Exception as e:  # noqa: BLE001 – a file that really is not there or not readable
             log.info("icon %s not available: %s", file_id, e)
-            (self.dir / f"{file_id}.missing").touch()
+            # non-empty marker = real failure, retried after a week (empty markers of older versions are retried now)
+            (self.dir / f"{file_id}.missing").write_text(str(e)[:200] or "failed")
             return False

@@ -60,11 +60,13 @@ def create_app(settings=None, discord: DiscordClient | None = None, icons: Icons
                 n = purge_inactive(con, settings.retention_days)
                 if n:
                     log.info("removed %d inactive people (retention %d days)", n, settings.retention_days)
+                more = False
                 try:
-                    await icons.fetch_many(wanted_icons())
+                    _, more = await icons.fetch_many(wanted_icons())
                 except Exception as e:  # noqa: BLE001
                     log.warning("icon fetch failed: %s", e)
-                await asyncio.sleep(6 * 3600)
+                # icons still to do: come back in 10 minutes, otherwise every 6 hours
+                await asyncio.sleep(600 if more else 6 * 3600)
         task = asyncio.create_task(housekeeping())
         yield
         task.cancel()

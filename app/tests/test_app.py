@@ -248,9 +248,16 @@ def test_icons(env, tmp_path):
     client, fake, app = env
     from foreverline_app.icons import Icons
     icons = Icons(str(tmp_path / "ic2"), icon_transport())
-    assert asyncio.run(icons.fetch_many([1, 2, 2])) == 1
+    import foreverline_app.icons as icmod
+    icmod.PAUSE = 0
+    assert asyncio.run(icons.fetch_many([1, 2, 2])) == (1, False)
     assert icons.has(1) and not icons.has(2) and (tmp_path / "ic2" / "2.missing").exists()
-    assert asyncio.run(icons.fetch_many([2])) == 0  # missing ones wait a week
+    assert asyncio.run(icons.fetch_many([2])) == (0, False)  # missing ones wait a week
+    # HTTP 429: nothing is marked missing, the rest stays to do
+    import httpx
+    limited = Icons(str(tmp_path / "ic3"), httpx.MockTransport(lambda req: httpx.Response(429)))
+    assert asyncio.run(limited.fetch_many([5, 6])) == (0, True)
+    assert not list((tmp_path / "ic3").glob("*.missing"))
     login(client, fake)
     token, _ = get_token(client)
     data = upload_data()
