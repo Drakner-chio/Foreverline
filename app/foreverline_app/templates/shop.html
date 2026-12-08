@@ -35,8 +35,8 @@
 
       {% if s.has_quality %}
       <h4>Rarity</h4>
-      {% for key, name in QUALITY %}
-      <label class="fbox q-{{ key }}{% if key in rarity %} on{% endif %}"><input type="checkbox" name="rarity" value="{{ key }}"{% if key in rarity %} checked{% endif %}>{{ name }}</label>
+      {% for key, name in QUALITY if s.rarity_counts.get(key) or key in rarity %}
+      <label class="fbox q-{{ key }}{% if key in rarity %} on{% endif %}"><input type="checkbox" name="rarity" value="{{ key }}"{% if key in rarity %} checked{% endif %}>{{ name }}<span>{{ s.rarity_counts.get(key, 0) }}</span></label>
       {% endfor %}
       {% endif %}
 

@@ -461,7 +461,7 @@ def shop(con, uid: str, q: str = "", profs=(), players=(), cat: str = "all", max
             return False
         if max_cost is not None and (r["cost"] is None or r["cost"] > max_cost):
             return False
-        if rarity and r["quality"] not in rarity:
+        if skip != "rarity" and rarity and r["quality"] not in rarity:
             return False
         return True
 
@@ -486,6 +486,10 @@ def shop(con, uid: str, q: str = "", profs=(), players=(), cat: str = "all", max
     for r in allrec:
         if keep(r, skip="prof"):
             prof_counts[r["prof"]] = prof_counts.get(r["prof"], 0) + 1
+    rarity_counts = {}
+    for r in allrec:
+        if r["quality"] and keep(r, skip="rarity"):
+            rarity_counts[r["quality"]] = rarity_counts.get(r["quality"], 0) + 1
     cat_counts = {}
     for r in allrec:
         if keep(r, skip="cat"):
@@ -497,7 +501,7 @@ def shop(con, uid: str, q: str = "", profs=(), players=(), cat: str = "all", max
     return {"rows": rows[(page - 1) * PAGE_SIZE: page * PAGE_SIZE], "total": len(rows), "page": page,
             "pages": pages, "first": (page - 1) * PAGE_SIZE + 1 if rows else 0,
             "last": min(page * PAGE_SIZE, len(rows)), "prof_counts": prof_counts,
-            "cat_counts": cat_counts, "people": sorted(people.items(), key=lambda kv: kv[1].lower()),
+            "cat_counts": cat_counts, "rarity_counts": rarity_counts, "people": sorted(people.items(), key=lambda kv: kv[1].lower()),
             "has_quality": has_quality, "total_all": len(allrec)}
 
 
