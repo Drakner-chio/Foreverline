@@ -25,4 +25,4 @@ privacy_date_en: December 2026
 
 # app.foreverline.de + Foreverline-App: der Datenschutz-Teil dazu erscheint erst bei true
 # (gleichzeitig mit dem Caddy-Block für app.foreverline.de live schalten). Text von Alex bestätigt am 8.12.2026.
-app_live: false
+app_live: true
