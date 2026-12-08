@@ -87,9 +87,10 @@ def test_gearshare(env2):
     assert client.get("/api/ingame", headers=hs[0]).json()["gearshare"]["wishes"] == {}
 
 
-def test_not_live_by_default(tmp_path):
+def test_modules_not_in_live_stay_closed(tmp_path):
     fake = FakeDiscord()
-    app = create_app(settings(tmp_path), fake, Icons(str(tmp_path / "i"), icon_transport()))
+    app = create_app(settings(tmp_path), fake, Icons(str(tmp_path / "i"), icon_transport()),
+                     live_modules={"craftline", "namescore", "gatherline", "paceline"})
     with TestClient(app, base_url="http://test") as client:
         login(client, fake)
         token, _ = get_token(client)

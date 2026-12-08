@@ -29,7 +29,7 @@ SESSION_DAYS = 7
 
 # Modules whose data the site accepts and shows. A module only goes in here together with its part of
 # the privacy policy (site/templates/datenschutz.html, legal.yml) after Alex confirmed it – see CLAUDE.md.
-LIVE = {"craftline", "namescore", "gatherline", "paceline"}
+LIVE = {"craftline", "namescore", "gatherline", "paceline", "heatline", "gearshare"}
 
 SECURITY_HEADERS = {
     "Content-Security-Policy": "default-src 'self'; img-src 'self' data:; style-src 'self'; font-src 'self'; "

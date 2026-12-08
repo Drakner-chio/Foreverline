@@ -24,10 +24,10 @@ Vorher prüfen, ob ein neuer AV-Vertrag nötig ist und ob die CSP im `docker/Cad
 
 **Stand 8.12.2026:** Der Teil für app.foreverline.de + Foreverline-App (Discord-Login, Craftline,
 NameScore, Gatherline, Paceline, App mit GitHub-Update-Prüfung) steht in `datenschutz.html`, von
-Alex bestätigt, erscheint erst mit `app_live: true` in `legal.yml`. Heatline und GearShare: Module
-gebaut (8.12.), Datenschutztext steht in `datenschutz.html` hinter `heatline_live`/`gearshare_live`
-in `legal.yml`; live erst, wenn Alex den Text bestätigt hat – dann **beides** umstellen: die Schalter in
-`legal.yml` und `LIVE` in `app/foreverline_app/main.py`.
+Alex bestätigt, erscheint erst mit `app_live: true` in `legal.yml`. Heatline und GearShare: Text
+am 8.12. abends von Alex bestätigt, beide live (`heatline_live`/`gearshare_live` in `legal.yml` +
+`LIVE` in `app/foreverline_app/main.py`). Neue Module immer so: Text hinter Schalter, Alex bestätigt,
+dann beide Stellen zusammen umstellen.
 
 **Icons (8.12.2026):** Item-Icons holt der **Server** einmal über die Icon-Datei-ID von wago.tools
 (`/api/casc/<id>?download`, BLP → PNG mit Pillow), speichert sie unter `/data/icons` und liefert sie

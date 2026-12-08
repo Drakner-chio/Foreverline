@@ -29,5 +29,5 @@ app_live: true
 
 # Heatline / GearShare: ihr Teil der Datenschutzerklärung erscheint erst bei true – zusammen mit
 # LIVE in app/foreverline_app/main.py umstellen, nachdem Alex den Text bestätigt hat.
-heatline_live: false
-gearshare_live: false
+heatline_live: true
+gearshare_live: true
