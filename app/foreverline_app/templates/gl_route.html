@@ -3,6 +3,12 @@
 {% block main %}
 <p class="crumb"><a href="/routes">Routes</a> › {{ r.zone or '–' }}</p>
 <h1>{{ r.name or 'Route' }}</h1>
+{% if has_picture %}
+<section class="card act-big">
+  <img src="/routes/img/{{ r.ref }}" alt="Map of {{ r.name or 'the route' }}" width="1000" height="667">
+  <p class="small muted">Gold: the stops · the arrows show which way round the route goes.</p>
+</section>
+{% endif %}
 <div class="cols">
   <section class="card">
     <h2>Import in the game</h2>

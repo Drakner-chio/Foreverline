@@ -34,7 +34,7 @@ dann beide Stellen zusammen umstellen.
 selbst aus (`/icon/<id>.png`). Besucher-Browser fragen nie bei Dritten an → Datenschutz bleibt
 unverändert. Nie Icons direkt von Wowhead/Blizzard/wago einbinden (Hotlinking).
 
-**Zonenkarten (8.12.2026):** Hinter Heatline-Bildern liegt die Weltkarte der Zone. Der Server holt sie
+**Zonenkarten (8.12.2026):** Hinter Heatline-Bildern und den Gatherline-Routenbildern (`/routes/img/<ref>`, Route aus der Teilen-Zeile) liegt die Weltkarte der Zone. Der Server holt sie
 selbst: Zuordnung uiMapID → Kacheln aus wago.tools-Tabellen (`UiMapXMapArt`, `UiMapArtTile`,
 `branch=wow_classic_era`), Kacheln (BLP) über `/api/casc/<id>`, zusammengesetzt zu 1002×668 und unter
 `/data/maps` gespeichert. Darüber kommen alle aufgedeckten Gebiete (`WorldMapOverlay` + `WorldMapOverlayTile`), damit die Karte voll aufgedeckt ist. Auch hier kein Hotlinking.

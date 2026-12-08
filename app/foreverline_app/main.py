@@ -57,7 +57,9 @@ def create_app(settings=None, discord: DiscordClient | None = None, icons: Icons
     maps = maps or Maps(str(Path(settings.db_path).parent / "maps"))
 
     def wanted_maps() -> list[int]:
-        return [r[0] for r in con.execute("SELECT DISTINCT map_id FROM hl_maps")]
+        ids = [r[0] for r in con.execute("SELECT DISTINCT map_id FROM hl_maps")]
+        ids += [r[0] for r in con.execute("SELECT DISTINCT map FROM gl_routes WHERE map > 0")]
+        return list(dict.fromkeys(ids))
 
     def wanted_icons() -> list[int]:
         ids = [r[0] for r in con.execute("SELECT icon FROM items WHERE icon IS NOT NULL")]
@@ -78,7 +80,7 @@ def create_app(settings=None, discord: DiscordClient | None = None, icons: Icons
                     _, more = await icons.fetch_many(wanted_icons())
                 except Exception as e:  # noqa: BLE001
                     log.warning("icon fetch failed: %s", e)
-                if "heatline" in live:
+                if "heatline" in live or "gatherline" in live:
                     try:
                         _, more_maps = await maps.fetch_many(wanted_maps())
                         more = more or more_maps
@@ -329,7 +331,7 @@ def create_app(settings=None, discord: DiscordClient | None = None, icons: Icons
         res = res if isinstance(res, dict) else res.as_dict()
         if module == "craftline":
             asyncio.get_running_loop().create_task(icons.fetch_many(wanted_icons()))
-        if module == "heatline":
+        if module in ("heatline", "gatherline"):
             asyncio.get_running_loop().create_task(maps.fetch_many(wanted_maps()))
         return JSONResponse({"ok": True, **res})
 
@@ -368,7 +370,24 @@ def create_app(settings=None, discord: DiscordClient | None = None, icons: Icons
         if not r:
             return page(request, "message.html", user, status=404, title="Not found",
                         text="This route is not shared (any more).")
-        return page(request, "gl_route.html", user, r=r)
+        return page(request, "gl_route.html", user, r=r, has_picture=gatherline.decode_code(r["code"]) is not None)
+
+    route_cache: dict = {}
+
+    @app.get("/routes/img/{ref}")
+    async def gl_route_png(request: Request, ref: str, user: dict = Depends(require_user)):
+        r = gatherline.route(con, ref)
+        if not r:
+            return Response(status_code=404)
+        key = (ref, r["uploaded"], maps.has(r["map"]))
+        if key not in route_cache:
+            if len(route_cache) > 200:
+                route_cache.clear()
+            route_cache[key] = await asyncio.to_thread(gatherline.render_route, r["code"], maps.image(r["map"]))
+        if not route_cache[key]:
+            return Response(status_code=404)
+        age = 86400 if maps.has(r["map"]) else 300   # without the map yet: ask again soon
+        return Response(route_cache[key], media_type="image/png", headers={"Cache-Control": f"private, max-age={age}"})
 
     # ------------------------------------------------------------- Paceline
     @app.get("/paceline", response_class=HTMLResponse)

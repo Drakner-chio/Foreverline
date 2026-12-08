@@ -100,6 +100,43 @@ def test_gatherline(env):
     assert client.post("/api/gatherline/upload", headers=h, json={"src": "abc123abc123", "format": 2}).status_code == 422
 
 
+def _gl_code(points, line=()):
+    from foreverline_app.gatherline import DIGITS
+
+    def enc(vals):
+        out = ""
+        for v in vals:
+            k = max(0, min(262143, round((v + 0.5) * 10000)))
+            out += DIGITS[k // 4096] + DIGITS[k // 64 % 64] + DIGITS[k % 64]
+        return out
+    flat = [v for p in points for v in p]
+    flat_line = [v for p in line for v in p]
+    return "GL1^000000^2548^Eisen^0.25,0.8,1^0^3^900^1^1.2^Mining=Iron~Gold^" + enc(flat) + "^" + enc(flat_line) + "^"
+
+
+def test_gatherline_picture(env):
+    from foreverline_app import gatherline
+    client, fake, app = env
+    h, _ = setup_user(client, fake, "1", "Alex")
+    pts = [(0.4, 0.4), (0.6, 0.42), (0.5, 0.6)]
+    d = gatherline.decode_code(_gl_code(pts))
+    assert d and d["map"] == 2548 and len(d["stops"]) == 3 and d["line"] is None
+    assert abs(d["stops"][1][0] - 0.6) < 1e-4
+    line = [(0.4, 0.4), (0.5, 0.35), (0.6, 0.42), (0.55, 0.5), (0.5, 0.6)]
+    assert len(gatherline.decode_code(_gl_code(pts, line))["line"]) == 5
+    assert gatherline.decode_code("GL1^abc") is None and gatherline.decode_code("nonsense") is None
+    png = gatherline.render_route(_gl_code(pts, line))
+    assert png and png[:8] == b"\x89PNG\r\n\x1a\n"
+    route = {"uid": "a1b2c3d4e5f6", "code": _gl_code(pts), "name": "Eisen", "map": 2548, "zone": "Flusslande",
+             "kinds": ["Iron Deposit"], "nodes": 3, "length": 900, "walked": True, "updated": NOW}
+    client.post("/api/gatherline/upload", headers=h, json={"src": "abc123abc123", "routes": {"a1b2c3d4e5f6": route}})
+    page = client.get("/routes/1-abc123abc123-a1b2c3d4e5f6").text
+    assert "/routes/img/1-abc123abc123-a1b2c3d4e5f6" in page
+    r = client.get("/routes/img/1-abc123abc123-a1b2c3d4e5f6")
+    assert r.status_code == 200 and r.headers["content-type"] == "image/png"
+    assert client.get("/routes/img/1-abc123abc123-000000000000").status_code == 404
+
+
 def run(char, seg_time, xp=5000, suspicious_time=False, done=True):
     return {"account": "acc00001", "char": char, "class": "WARRIOR", "faction": "Horde", "race": "Orc",
             "startLevel": 1, "level": 12, "time": 99999 if not suspicious_time else 10, "xp": 9000,
