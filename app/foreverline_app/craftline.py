@@ -159,9 +159,15 @@ def parse_upload(data) -> dict:
         iid = _int(raw_id, 1, 10**9)
         if iid not in wanted or not isinstance(it, dict):
             continue
+        slot = it.get("slot")
         items[iid] = {"n": _text(it.get("n")), "i": _int(it.get("i"), 0, 2**40),
                       "ah": _int(it.get("ah"), 1), "v": _int(it.get("v"), 1),
-                      "t": _int(it.get("t"), 0, 2**40)}
+                      "t": _int(it.get("t"), 0, 2**40),
+                      # optional (newer Craftline): quality, item level, required level, class, subclass, slot
+                      "q": _int(it.get("q"), 0, 8), "ilvl": _int(it.get("lvl"), 0, 1000),
+                      "req": _int(it.get("req"), 0, 200), "cls": _int(it.get("cls"), 0, 100),
+                      "sub": _int(it.get("sub"), 0, 100),
+                      "slot": slot if isinstance(slot, str) and re.match(r"^INVTYPE_[A-Z0-9_]{1,30}$", slot) else None}
         if len(items) > MAX_ITEMS:
             raise UploadError("too many items")
 
@@ -243,7 +249,11 @@ def merge_item(con: sqlite3.Connection, iid: int, it: dict, locale: str | None) 
         con.execute("INSERT INTO items (id, name, icon, ah, vendor, t, locale) VALUES (?, ?, ?, ?, ?, ?, ?)",
                     (iid, it["n"], it["i"], it["ah"], it["v"], it["t"] if (it["ah"] or it["v"]) else None,
                      locale))
-        return
+        old = con.execute("SELECT * FROM items WHERE id = ?", (iid,)).fetchone()
+    extra = {k: it.get(k) for k in ("q", "ilvl", "req", "cls", "sub", "slot") if it.get(k) is not None}
+    if extra:
+        con.execute("UPDATE items SET " + ", ".join(f"{k} = ?" for k in extra) + " WHERE id = ?",
+                    (*extra.values(), iid))
     name = it["n"] or old["name"]
     icon = it["i"] or old["icon"]
     ah, vendor, t = old["ah"], old["vendor"], old["t"]
@@ -364,3 +374,162 @@ def money(copper: int | None) -> str:
         parts.append(f"{s}s")
     parts.append(f"{c}c")
     return " ".join(parts)
+
+
+# ------------------------------------------------------------------ the shop
+QUALITY = ["poor", "common", "uncommon", "rare", "epic", "legendary", "artifact", "heirloom"]
+QUALITY_NAMES = ["Poor", "Common", "Uncommon", "Rare", "Epic", "Legendary", "Artifact", "Heirloom"]
+CATEGORIES = [("all", "Everything"), ("weapons", "Weapons"), ("armor", "Armor"), ("consumables", "Consumables"),
+              ("enchants", "Enchants"), ("bags", "Bags"), ("materials", "Materials"), ("other", "Other")]
+CATEGORY_NAMES = dict(CATEGORIES)
+SORTS = [("name", "Name"), ("cost", "Mat cost: low to high"), ("cost_desc", "Mat cost: high to low"),
+         ("crafters", "Most crafters"), ("market", "Auction price")]
+PAGE_SIZE = 24
+
+
+def category(key: str, prof: str | None, cls: int | None) -> str:
+    if key.startswith("e") or (prof == "enchanting" and cls is None):
+        return "enchants"
+    if cls is not None:  # WoW item class ids
+        return {2: "weapons", 4: "armor", 1: "bags", 0: "consumables", 7: "materials", 3: "materials",
+                5: "materials"}.get(cls, "other")
+    # older uploads without item class: a guess by profession
+    if prof in ("alchemy", "cooking", "firstaid", "poisons"):
+        return "consumables"
+    if prof == "mining":
+        return "materials"
+    return "other"
+
+
+def _catalog(con) -> tuple[list[dict], dict]:
+    items = {r["id"]: dict(r) for r in con.execute("SELECT * FROM items")}
+    crafters: dict[str, list] = {}
+    for r in con.execute("""
+        SELECT cr.recipe_key, c.name AS char, c.class, u.name AS player, u.discord_id, p.rank, p.max
+          FROM char_recipes cr
+          JOIN chars c ON c.name = cr.char_name
+          JOIN wow_accounts a ON a.account_id = c.account_id
+          JOIN users u ON u.discord_id = a.discord_id
+          LEFT JOIN char_profs p ON p.char_name = c.name AND p.prof = cr.prof
+         ORDER BY u.name COLLATE NOCASE, c.name COLLATE NOCASE"""):
+        crafters.setdefault(r["recipe_key"], []).append(dict(r))
+    out = []
+    for r in con.execute("SELECT * FROM recipes"):
+        if r["key"] not in crafters:
+            continue
+        it = items.get(r["item"]) or {}
+        cost, complete = 0, True
+        mats = json.loads(r["reagents"])
+        for rid, count in mats:
+            each = unit_price(items[rid]) if rid in items else None
+            if each is None:
+                complete = False
+            else:
+                cost += each * count
+        q = it.get("q")
+        out.append({
+            "key": r["key"], "title": it.get("name") or r["name"] or r["key"], "prof": r["prof"],
+            "made": r["made"], "cost": cost if mats else None, "complete": complete,
+            "market": it.get("ah"), "q": q, "quality": QUALITY[q] if q is not None and q < len(QUALITY) else None,
+            "ilvl": it.get("ilvl"), "req": it.get("req"), "slot": it.get("slot"),
+            "cat": category(r["key"], r["prof"], it.get("cls")),
+            "crafters": crafters[r["key"]],
+        })
+    return out, items
+
+
+def shop(con, uid: str, q: str = "", profs=(), players=(), cat: str = "all", max_cost: int | None = None,
+         mine: bool = False, rarity=(), sort: str = "name", page: int = 1) -> dict:
+    allrec, _ = _catalog(con)
+    has_quality = any(r["q"] is not None for r in allrec)
+    ql = q.strip().lower()
+
+    def keep(r, skip=None):
+        if ql and ql not in r["title"].lower():
+            return False
+        if skip != "cat" and cat != "all" and r["cat"] != cat:
+            return False
+        if skip != "prof" and profs and r["prof"] not in profs:
+            return False
+        if players and not any(c["discord_id"] in players for c in r["crafters"]):
+            return False
+        if mine and not any(c["discord_id"] == uid for c in r["crafters"]):
+            return False
+        if max_cost is not None and (r["cost"] is None or r["cost"] > max_cost):
+            return False
+        if rarity and r["quality"] not in rarity:
+            return False
+        return True
+
+    rows = [r for r in allrec if keep(r)]
+    keyf = {
+        "cost": lambda r: (r["cost"] is None, r["cost"] or 0, r["title"].lower()),
+        "cost_desc": lambda r: (r["cost"] is None, -(r["cost"] or 0), r["title"].lower()),
+        "crafters": lambda r: (-len(r["crafters"]), r["title"].lower()),
+        "market": lambda r: (r["market"] is None, -(r["market"] or 0), r["title"].lower()),
+    }.get(sort, lambda r: r["title"].lower())
+    rows.sort(key=keyf)
+    for r in rows:
+        r["mine"] = any(c["discord_id"] == uid for c in r["crafters"])
+        names = []
+        for c in r["crafters"]:  # one name per person
+            if c["player"] not in names:
+                names.append(c["player"])
+        r["by"] = names
+    pages = max(1, (len(rows) + PAGE_SIZE - 1) // PAGE_SIZE)
+    page = min(max(1, page), pages)
+    prof_counts = {}
+    for r in allrec:
+        if keep(r, skip="prof"):
+            prof_counts[r["prof"]] = prof_counts.get(r["prof"], 0) + 1
+    cat_counts = {}
+    for r in allrec:
+        if keep(r, skip="cat"):
+            cat_counts[r["cat"]] = cat_counts.get(r["cat"], 0) + 1
+    people = {}
+    for r in allrec:
+        for c in r["crafters"]:
+            people[c["discord_id"]] = c["player"]
+    return {"rows": rows[(page - 1) * PAGE_SIZE: page * PAGE_SIZE], "total": len(rows), "page": page,
+            "pages": pages, "first": (page - 1) * PAGE_SIZE + 1 if rows else 0,
+            "last": min(page * PAGE_SIZE, len(rows)), "prof_counts": prof_counts,
+            "cat_counts": cat_counts, "people": sorted(people.items(), key=lambda kv: kv[1].lower()),
+            "has_quality": has_quality, "total_all": len(allrec)}
+
+
+def product(con, uid: str, key: str) -> dict | None:
+    r = recipe(con, key)
+    if not r:
+        return None
+    it = con.execute("SELECT * FROM items WHERE id = ?", (r["item"],)).fetchone() if r["item"] else None
+    q = it["q"] if it else None
+    r["quality"] = QUALITY[q] if q is not None and q < len(QUALITY) else None
+    r["quality_name"] = QUALITY_NAMES[q] if q is not None and q < len(QUALITY_NAMES) else None
+    r["ilvl"] = it["ilvl"] if it else None
+    r["req"] = it["req"] if it else None
+    r["cat"] = category(key, r["prof"], it["cls"] if it else None)
+    r["mine"] = any(c["discord_id"] == uid for c in r["crafters"])
+    names = []
+    for c in r["crafters"]:
+        if c["player"] not in names:
+            names.append(c["player"])
+    r["by"] = names
+    r["saves"] = (r["market"] - r["cost"]) if (r["market"] and r["complete"] and r["cost"]) else None
+    return r
+
+
+def money_html(copper: int | None, unit: str = "") -> str:
+    """Gold, silver and copper with WoW colours (safe HTML)."""
+    from markupsafe import Markup
+    if copper is None:
+        return Markup('<span class="money none">–</span>')
+    g, rest = divmod(int(copper), 10000)
+    s, c = divmod(rest, 100)
+    parts = []
+    if g:
+        parts.append(f'{g:,}<i class="g">g</i>'.replace(",", "."))
+    if s or (g and c):
+        parts.append(f'{s}<i class="s">s</i>')
+    if c or not parts:
+        parts.append(f'{c}<i class="c">c</i>')
+    return Markup('<span class="money">' + " ".join(parts) + "</span>")

@@ -182,7 +182,19 @@ def connect(path: str) -> sqlite3.Connection:
     con.execute("PRAGMA foreign_keys = ON")
     con.execute("PRAGMA journal_mode = WAL")
     con.executescript(SCHEMA)
+    migrate(con)
     return con
+
+
+ITEM_EXTRA = {"q": "INTEGER", "ilvl": "INTEGER", "req": "INTEGER", "cls": "INTEGER", "sub": "INTEGER", "slot": "TEXT"}
+
+
+def migrate(con: sqlite3.Connection) -> None:
+    """Adds columns that came later (item quality, level, type, slot)."""
+    have = {r["name"] for r in con.execute("PRAGMA table_info(items)")}
+    for col, typ in ITEM_EXTRA.items():
+        if col not in have:
+            con.execute(f"ALTER TABLE items ADD COLUMN {col} {typ}")
 
 
 def now() -> int:

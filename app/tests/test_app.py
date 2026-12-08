@@ -120,7 +120,7 @@ def test_upload_flow_and_views(env):
     assert "Bronzene Kettenhandschuhe" in page
     page = client.get("/craftline/recipe/i2851").text
     # 4 x 120 + 2 x 5 = 490 copper
-    assert "4s 90c" in page and "Drakner" in page and "Alex" in page
+    assert '4<i class="s">s</i> 90<i class="c">c</i>' in page and "Drakner" in page and "Alex" in page
     assert "Blacksmithing" in client.get("/craftline/professions").text
 
 
@@ -205,3 +205,21 @@ def test_money():
     assert craftline.money(5) == "5c"
     assert craftline.money(490) == "4s 90c"
     assert craftline.money(1234567) == "123g 45s 67c"
+
+
+def test_shop_filters(env):
+    client, fake, app = env
+    login(client, fake)
+    token, _ = get_token(client)
+    data = upload_data()
+    data["items"]["2851"].update({"q": 2, "cls": 4, "req": 15})
+    client.post("/api/craftline/upload", json=data, headers={"Authorization": f"Bearer {token}"})
+    page = client.get("/craftline").text
+    assert "Bronzene Kettenhandschuhe" in page and "You can craft it yourself" in page
+    assert "Uncommon" in page  # rarity filter appears once qualities are known
+    assert "Bronzene" in client.get("/craftline?cat=armor&rarity=uncommon&sort=cost").text
+    assert "Nothing matches" in client.get("/craftline?cat=weapons").text
+    assert "Nothing matches" in client.get("/craftline?max=0.01").text
+    assert "Bronzene" in client.get("/craftline?max=1&prof=blacksmithing&mine=1").text
+    page = client.get("/craftline/recipe/i2851").text
+    assert "Requires level 15" in page and "/crl Bronzene Kettenhandschuhe" in page

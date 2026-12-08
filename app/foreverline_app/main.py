@@ -67,6 +67,7 @@ def create_app(settings=None, discord: DiscordClient | None = None) -> FastAPI:
 
     templates = Jinja2Templates(directory=HERE / "templates")
     templates.env.filters["money"] = craftline.money
+    templates.env.filters["gold"] = craftline.money_html
     templates.env.filters["date"] = lambda t: (
         datetime.fromtimestamp(t, timezone.utc).strftime("%Y-%m-%d") if t else "–")
     templates.env.globals["PROF_NAMES"] = craftline.PROF_NAMES
@@ -139,11 +140,38 @@ def create_app(settings=None, discord: DiscordClient | None = None) -> FastAPI:
         return page(request, "home.html", user, counts=counts)
 
     @app.get("/craftline", response_class=HTMLResponse)
-    async def craftline_search(request: Request, q: str = "", prof: str = "", user: dict = Depends(require_user)):
-        prof = prof if prof in craftline.PROFS else ""
-        results = craftline.search(con, q, prof or None)
-        return page(request, "search.html", user, q=q, prof=prof, results=results,
-                    profs=craftline.PROFS)
+    async def craftline_shop(request: Request, user: dict = Depends(require_user)):
+        qp = request.query_params
+        profs = [p for p in qp.getlist("prof") if p in craftline.PROFS]
+        players = [p for p in qp.getlist("who") if p.isdigit()]
+        rarity = [r for r in qp.getlist("rarity") if r in craftline.QUALITY]
+        cat = qp.get("cat", "all") if qp.get("cat") in craftline.CATEGORY_NAMES else "all"
+        sort = qp.get("sort") if qp.get("sort") in dict(craftline.SORTS) else "name"
+        try:
+            max_gold = float(qp.get("max", "").replace(",", ".")) if qp.get("max") else None
+        except ValueError:
+            max_gold = None
+        try:
+            pg = int(qp.get("page", "1"))
+        except ValueError:
+            pg = 1
+        q = qp.get("q", "")[:80]
+        res = craftline.shop(con, user["discord_id"], q, profs, players, cat,
+                             int(max_gold * 10000) if max_gold is not None else None,
+                             qp.get("mine") == "1", rarity, sort, pg)
+
+        def link(**change):
+            params = [(k, v) for k, v in qp.multi_items() if k not in change and k != "page"]
+            for k, v in change.items():
+                if v is not None:
+                    params.append((k, v))
+            from urllib.parse import urlencode
+            return "/craftline" + ("?" + urlencode(params) if params else "")
+
+        return page(request, "shop.html", user, s=res, q=q, profs=profs, players=players, rarity=rarity,
+                    cat=cat, sort=sort, max=qp.get("max", ""), mine=qp.get("mine") == "1", link=link,
+                    PROFS=craftline.PROFS, CATEGORIES=craftline.CATEGORIES, SORTS=craftline.SORTS,
+                    QUALITY=list(zip(craftline.QUALITY[:6], craftline.QUALITY_NAMES[:6])))
 
     @app.get("/login")
     async def login(request: Request):
@@ -187,11 +215,11 @@ def create_app(settings=None, discord: DiscordClient | None = None) -> FastAPI:
     # ------------------------------------------------------------- pages
     @app.get("/craftline/recipe/{key}", response_class=HTMLResponse)
     async def recipe_page(request: Request, key: str, user: dict = Depends(require_user)):
-        r = craftline.recipe(con, key) if craftline.KEY_RE.match(key) else None
+        r = craftline.product(con, user["discord_id"], key) if craftline.KEY_RE.match(key) else None
         if not r:
             return page(request, "message.html", user, status=404, title="Not found",
                         text="Nobody in the group knows this recipe (any more).")
-        return page(request, "recipe.html", user, r=r)
+        return page(request, "recipe.html", user, r=r, CATEGORY_NAMES=craftline.CATEGORY_NAMES)
 
     @app.get("/craftline/crafter/{discord_id}", response_class=HTMLResponse)
     async def crafter_page(request: Request, discord_id: str, user: dict = Depends(require_user)):

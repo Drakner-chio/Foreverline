@@ -1,34 +1,58 @@
 {% extends "base.html" %}
-{% block title %}{{ r.title }}{% endblock %}
+{% from "_icons.html" import prof_icon, cart %}
+{% block title %}{{ r.title }} – Craftline{% endblock %}
 {% block main %}
-<p class="crumb"><a href="/craftline">Recipes</a> › {{ PROF_NAMES.get(r.prof, '–') }}</p>
-<h1>{{ r.title }}{% if r.made > 1 %} <span class="muted">×{{ r.made }}</span>{% endif %}</h1>
-<div class="cols">
-  <section class="card">
-    <h2>Materials</h2>
-    <table class="list">
-      <thead><tr><th>Item</th><th class="num">Qty</th><th class="num">Each</th><th class="num">Total</th></tr></thead>
-      <tbody>
-      {% for m in r.mats %}
-      <tr><td>{{ m.name }}</td><td class="num">{{ m.count }}</td><td class="num">{{ m.each|money }}</td><td class="num">{{ m.total|money }}</td></tr>
-      {% else %}
-      <tr><td colspan="4" class="muted">No materials known.</td></tr>
-      {% endfor %}
-      </tbody>
-      <tfoot>
-      <tr><th colspan="3">Material cost{% if not r.complete %} <span class="warn">(some prices missing)</span>{% endif %}</th><th class="num">{{ r.cost|money }}</th></tr>
-      {% if r.market %}<tr><td colspan="3">Auction price of the result</td><td class="num">{{ r.market|money }}</td></tr>{% endif %}
-      </tfoot>
-    </table>
-    <p class="small muted">Prices from Auctionator scans of group members{% if r.price_time %}, oldest from {{ r.price_time|date }}{% endif %}. The cheaper of auction and vendor price counts.</p>
-  </section>
-  <section class="card">
-    <h2>Who can craft it</h2>
-    <ul class="crafters">
-    {% for c in r.crafters %}
-      <li><b>{{ c.char }}</b> <span class="muted">· <a href="/craftline/crafter/{{ c.discord_id }}">{{ c.player }}</a>{% if c.rank %} · {{ c.rank }}{% if c.max %}/{{ c.max }}{% endif %}{% endif %}</span></li>
-    {% endfor %}
-    </ul>
-  </section>
+<div class="shop product">
+  <div class="shop-head slim">
+    <a class="shop-logo" href="/craftline">{{ cart(30) }}<span><b>Craftline</b></span></a>
+    <a class="back" href="/craftline">‹ Back to the shop</a>
+  </div>
+  <div class="pp">
+    <div class="pp-pic q-{{ r.quality or 'none' }}">
+      <div class="ptile big"><span class="pglow"></span><span class="pframe">{{ prof_icon(r.prof, 64) }}</span></div>
+      <p class="pp-crumb">{{ CATEGORY_NAMES.get(r.cat, 'Other') }} › {{ PROF_NAMES.get(r.prof, '–') }}</p>
+      {% if r.ilvl or r.req %}<p class="small muted">{% if r.ilvl %}Item level {{ r.ilvl }}{% endif %}{% if r.ilvl and r.req %} · {% endif %}{% if r.req %}Requires level {{ r.req }}{% endif %}</p>{% endif %}
+    </div>
+
+    <div class="pp-main">
+      <h1 class="pp-name q-{{ r.quality or 'none' }}">{{ r.title }}{% if r.made > 1 %} <small>×{{ r.made }}</small>{% endif %}</h1>
+      <p class="pp-by">by {{ r.by|join(', ') }}</p>
+      {% if r.quality_name %}<p class="small q-{{ r.quality }}">{{ r.quality_name }}</p>{% endif %}
+      <div class="pp-cost">{{ r.cost|gold }} <small>mat cost{% if not r.complete %} (some prices missing){% endif %}</small></div>
+
+      <h4>Crafter</h4>
+      <ul class="pp-crafters">
+        {% for c in r.crafters %}
+        <li{% if c.discord_id == user.discord_id %} class="me"{% endif %}><b>{{ c.char }}</b><span class="muted">{{ c.player }}</span>
+          <span class="skill">{% if c.rank %}{{ c.rank }}{% if c.max %}/{{ c.max }}{% endif %}{% endif %}</span></li>
+        {% endfor %}
+      </ul>
+
+      <h4>Mats for 1×</h4>
+      <ul class="pp-mats">
+        {% for m in r.mats %}
+        <li><span class="dot"></span><span class="qty">{{ m.count }}×</span> {{ m.name }}<span class="mprice">{{ m.total|gold }}</span></li>
+        {% else %}<li class="muted">No materials known.</li>{% endfor %}
+      </ul>
+    </div>
+
+    <aside class="pp-box">
+      <div class="pp-total">{{ r.cost|gold }}</div>
+      <p class="small muted">material cost{% if r.price_time %} · prices from {{ r.price_time|date }}{% endif %}</p>
+      {% if r.market %}
+      <p class="pp-row">Auction price of the item <span>{{ r.market|gold }}</span></p>
+      {% if r.saves is not none %}
+        {% if r.saves > 0 %}<p class="good small">Crafting is {{ r.saves|money }} cheaper than buying it.</p>
+        {% else %}<p class="warn small">Buying it at the auction house is cheaper right now.</p>{% endif %}
+      {% endif %}
+      {% endif %}
+      {% if r.mine %}<p class="good small">You can craft it yourself.</p>{% endif %}
+      <div class="pp-order">
+        <span>Order in the game</span>
+        <code>/crl {{ r.title }}</code>
+      </div>
+      <p class="small muted">Orders, cart and payment work in the Craftline window in the game – this page shows what the group can craft.</p>
+    </aside>
+  </div>
 </div>
 {% endblock %}
