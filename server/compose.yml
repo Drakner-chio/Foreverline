@@ -11,12 +11,23 @@ services:
     volumes:
       - caddy_data:/data
       - caddy_config:/config
-    logging:
+    logging: &logs
       driver: json-file
       options:
         max-size: "5m"
         max-file: "2"
 
+  # app.foreverline.de – needs app.env next to this file (template: app/.env.example).
+  # Reachable from outside only through the web container (Caddy), no own ports.
+  app:
+    image: ghcr.io/drakner-chio/foreverline-app:latest
+    restart: unless-stopped
+    env_file: app.env
+    volumes:
+      - app_data:/data
+    logging: *logs
+
 volumes:
   caddy_data:
   caddy_config:
+  app_data:

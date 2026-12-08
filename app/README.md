@@ -18,5 +18,5 @@ cd app && python -m pytest
 ```
 
 **Not live yet.** Before it goes online the privacy policy (`site/templates/datenschutz.html`)
-must describe it and Alex must confirm – see `CLAUDE.md`. Go-live steps: `server/compose.app.yml`
+must describe it and Alex must confirm – see `CLAUDE.md`. Go-live steps: `server/compose.yml` (service `app`)
 and the commented block in `docker/Caddyfile`.

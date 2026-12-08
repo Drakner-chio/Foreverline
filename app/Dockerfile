@@ -11,4 +11,4 @@ USER app
 VOLUME /data
 EXPOSE 8000
 CMD ["uvicorn", "foreverline_app.main:app_factory", "--factory", "--host", "0.0.0.0", "--port", "8000", \
-     "--proxy-headers", "--forwarded-allow-ips", "*", "--no-server-header"]
+     "--proxy-headers", "--forwarded-allow-ips", "*", "--no-server-header", "--no-access-log"]

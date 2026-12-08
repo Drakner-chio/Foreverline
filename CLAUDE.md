@@ -21,3 +21,8 @@ dem Livegang bestätigen. Beispiele:
 - neue Dienstleister (z. B. anderer Hoster, Mail-Dienst, Discord-Bot auf dem Server)
 
 Vorher prüfen, ob ein neuer AV-Vertrag nötig ist und ob die CSP im `docker/Caddyfile` passt.
+
+**Stand 8.12.2026:** Der Teil für app.foreverline.de + Foreverline-App (Discord-Login, Craftline,
+NameScore, Gatherline, Paceline, App mit GitHub-Update-Prüfung) steht in `datenschutz.html`, von
+Alex bestätigt, erscheint erst mit `app_live: true` in `legal.yml`. **Heatline und GearShare sind
+darin noch nicht enthalten** – bevor deren Module live gehen, Text ergänzen und Alex bestätigen lassen.

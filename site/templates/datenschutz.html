@@ -5,25 +5,37 @@
 {% block path %}/datenschutz/{% endblock %}
 {% block main %}
 {% set addr %}<address>{{ legal.name }}<br>{% for l in legal.address %}{{ l }}<br>{% endfor %}<a href="mailto:{{ legal.email }}">{{ legal.email }}</a></address>{% endset %}
+{% set app = legal.app_live %}
+{% set n = namespace(de=0, en=0) %}
 <article class="wrap legal">
   <h1>Datenschutzerklärung</h1>
   <p class="lang-switch"><a href="#en">English version below</a></p>
 
-  <h2>1. Kurz gesagt</h2>
+  {% set n.de = n.de + 1 %}<h2>{{ n.de }}. Kurz gesagt</h2>
+  {% if app %}
+  <p>Die Infoseiten auf foreverline.de setzen keine Cookies, nutzen kein Tracking und keine
+  Analyse-Werkzeuge und laden nichts von anderen Anbietern nach – Schriften und Bilder kommen vom
+  eigenen Server. Ein Zugriffsprotokoll wird nicht geführt.</p>
+  <p>Zusätzlich gibt es den Bereich <b>app.foreverline.de</b> für die Mitglieder unserer Spielgruppe:
+  Dort meldet man sich mit Discord an und kann Daten aus unseren WoW-Addons teilen, die man mit der
+  <b>Foreverline-App</b> hochlädt. Was dabei verarbeitet wird, steht in den Abschnitten 5 bis 8.</p>
+  {% else %}
   <p>Diese Webseite setzt keine Cookies, nutzt kein Tracking und keine Analyse-Werkzeuge und lädt
   keine Inhalte von anderen Anbietern nach – Schriften und Bilder kommen vom eigenen Server.
   Es gibt keine Benutzerkonten und keine Formulare. Ein Zugriffsprotokoll wird nicht geführt.</p>
+  {% endif %}
 
-  <h2>2. Verantwortlicher</h2>
+  {% set n.de = n.de + 1 %}<h2>{{ n.de }}. Verantwortlicher</h2>
   {{ addr }}
 
-  <h2>3. Hosting</h2>
-  <p>Die Webseite liegt auf einem Server der Hetzner Online GmbH, Industriestr. 25,
+  {% set n.de = n.de + 1 %}<h2>{{ n.de }}. Hosting</h2>
+  <p>{% if app %}foreverline.de und app.foreverline.de liegen{% else %}Die Webseite liegt{% endif %}
+  auf einem Server der Hetzner Online GmbH, Industriestr. 25,
   91710 Gunzenhausen, Deutschland, in einem Rechenzentrum in {{ legal.server_location_de }}.
-  Hetzner verarbeitet die Daten, die beim Aufruf der Seite anfallen, in meinem Auftrag; mit Hetzner
-  besteht ein Vertrag zur Auftragsverarbeitung nach Art. 28 DSGVO.</p>
+  Hetzner verarbeitet die Daten, die beim Aufruf der Seite{% if app %}n und bei Uploads{% endif %} anfallen,
+  in meinem Auftrag; mit Hetzner besteht ein Vertrag zur Auftragsverarbeitung nach Art. 28 DSGVO.</p>
 
-  <h2>4. Aufruf der Webseite</h2>
+  {% set n.de = n.de + 1 %}<h2>{{ n.de }}. Aufruf der Webseite</h2>
   <p>Damit Ihr Browser die Seite anzeigen kann, muss der Server technisch Ihre IP-Adresse, die
   aufgerufene Adresse, den Zeitpunkt und die Angaben verarbeiten, die Ihr Browser mitschickt (z. B.
   Browser-Typ). Diese Daten werden nur für die Auslieferung genutzt und nicht in einem
@@ -34,16 +46,79 @@
   Webseite sicher und funktionsfähig bereitzustellen.</p>
   <p>Die Verbindung ist per TLS (HTTPS) verschlüsselt.</p>
 
-  <h2>5. E-Mail</h2>
+  {% if app %}
+  {% set n.de = n.de + 1 %}<h2>{{ n.de }}. Anmeldung mit Discord (app.foreverline.de)</h2>
+  <p>Der Bereich app.foreverline.de ist nur für Mitglieder unseres Gruppen-Discord-Servers. Zur
+  Anmeldung werden Sie zu Discord weitergeleitet (für Nutzer im EWR ist dort Discord Netherlands BV
+  verantwortlich, sonst Discord Inc., USA; es gilt deren Datenschutzerklärung,
+  <a href="https://discord.com/privacy" rel="noopener" target="_blank">discord.com/privacy</a>).
+  Nach Ihrer Zustimmung bei Discord erhalten wir Ihre Discord-Nutzer-ID, Ihren Anzeigenamen und die
+  Liste der Discord-Server, auf denen Sie sind. Die Serverliste nutzen wir nur, um zu prüfen, ob Sie
+  Mitglied unseres Gruppen-Servers sind; sie wird nicht gespeichert. Die Zugangsberechtigung von
+  Discord geben wir direkt nach der Prüfung zurück. Sind Sie kein Mitglied, speichern wir nichts.</p>
+  <p>Gespeichert werden: Discord-Nutzer-ID, Anzeigename, Zeitpunkt der letzten Anmeldung und des
+  letzten Uploads sowie – wenn Sie einen erzeugen – ein Upload-Schlüssel, und zwar nur als nicht
+  umkehrbarer Hashwert.</p>
+  <p>Für die Anmeldung setzen wir ein Cookie (<code>fl_session</code>), das Ihre Anmeldung 7 Tage lang
+  hält. Es ist technisch notwendig (§ 25 Abs. 2 Nr. 2 TDDDG) und wird nur dafür verwendet.</p>
+  <p>Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO (Sie nutzen den Bereich auf eigenen Wunsch) bzw.
+  lit. f (berechtigtes Interesse, den Bereich auf unsere Gruppe zu beschränken).</p>
+
+  {% set n.de = n.de + 1 %}<h2>{{ n.de }}. Daten aus den Addons</h2>
+  <p>Mit der Foreverline-App laden Sie Daten aus Ihren eigenen Addon-Dateien (SavedVariables) hoch.
+  Die App filtert auf Ihrem PC: Hochgeladen wird nur, was zu Ihren eigenen Charakteren gehört –
+  Informationen, die ein Addon im Spiel über andere Spieler gesammelt hat, verlassen Ihren PC nicht.
+  Je Addon:</p>
+  <ul>
+    <li><b>Craftline:</b> Namen und Klassen Ihrer Charaktere, Berufe mit Stufe, bekannte Rezepte,
+    Materialpreise aus Auctionator.</li>
+    <li><b>NameScore:</b> Namen und Fraktion Ihrer Charaktere, die Bewertungen, die diese abgegeben
+    haben (bewerteter Name, Sterne, Schlagworte, Zeitpunkt), die Anzahl bewerteter Namen sowie Ihre
+    Einstellungen „Mich nicht bewerten“ und „In Richterlisten zeigen“.</li>
+    <li><b>Gatherline:</b> nur Routen, die Sie ausdrücklich zum Teilen markiert haben (Name, Zone,
+    Vorkommen, Koordinaten der Route). Keine Charakternamen.</li>
+    <li><b>Paceline:</b> Ihre Leveling-Runs, sofern Sie sie nicht auf privat gestellt oder das Teilen
+    ausgeschaltet haben (Charaktername, Klasse, Volk, Fraktion, Stufen, Spielzeiten, Erfahrung,
+    Abschnitte pro Guide).</li>
+  </ul>
+  <p>Zusätzlich senden wir zu jedem Upload eine kurze Prüfsumme des WoW-Account-Ordners, damit
+  Uploads mehrerer WoW-Accounts auseinandergehalten werden können; der Ordnername selbst wird nicht
+  übertragen.</p>
+  <p><b>Wer sieht was:</b> Alle Inhalte sind nur für angemeldete Mitglieder des Gruppen-Servers
+  sichtbar, zusammen mit Ihrem Discord-Anzeigenamen. Bei NameScore werden nur Durchschnittswerte,
+  Anzahlen und Schlagworte gezeigt – nie, wer wen wie bewertet hat. Bewertete Namen sind
+  Charakternamen anderer Spieler; wer sich in NameScore abgemeldet hat („Mich nicht bewerten“), wird
+  nirgends angezeigt. Runs, deren Werte nicht plausibel sind, werden ausgeblendet.</p>
+  <p>Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO (Sie laden die Daten selbst hoch, um sie mit der
+  Gruppe zu teilen); für die Anzeige bewerteter Charakternamen anderer Spieler Art. 6 Abs. 1 lit. f
+  DSGVO (berechtigtes Interesse an der Community-Funktion, mit Abmeldemöglichkeit im Addon).</p>
+
+  {% set n.de = n.de + 1 %}<h2>{{ n.de }}. Speicherdauer und Löschen</h2>
+  <p>Unter „My data“ können Sie jederzeit Ihr Konto und alle Uploads löschen. Lädt jemand 12 Monate
+  lang nichts hoch, löschen wir seine Daten automatisch. NameScore-Bewertungen älter als 180 Tage
+  werden gelöscht. Ein Upload ersetzt jeweils den vorherigen Stand: Was Sie im Addon löschen, auf
+  privat stellen oder nicht mehr teilen, verschwindet beim nächsten Upload auch hier.</p>
+
+  {% set n.de = n.de + 1 %}<h2>{{ n.de }}. Die Foreverline-App</h2>
+  <p>Die App läuft auf Ihrem Windows-PC. Sie liest nur die SavedVariables der genannten Addons in Ihrem
+  WoW-Ordner und schreibt dort das Addon „ForeverlineData“ (Daten von der Seite für das Spiel, z. B.
+  Ghosts der Paceline-Bestenlisten). Ihr Upload-Schlüssel wird verschlüsselt für Ihren
+  Windows-Benutzer auf dem PC gespeichert. Die App verbindet sich mit app.foreverline.de und fragt
+  zweimal am Tag bei GitHub (GitHub Inc., USA) nach, ob es eine neue Version gibt; dabei erfährt
+  GitHub Ihre IP-Adresse. Die App selbst wird über GitHub heruntergeladen. Abschalten können Sie die
+  App jederzeit, einzelne Addons in den App-Einstellungen.</p>
+  {% endif %}
+
+  {% set n.de = n.de + 1 %}<h2>{{ n.de }}. E-Mail</h2>
   <p>Wenn Sie mir eine E-Mail schreiben, verarbeite ich Ihre E-Mail-Adresse und den Inhalt Ihrer
   Nachricht, um Ihre Anfrage zu beantworten (Art. 6 Abs. 1 lit. f DSGVO). Die Nachricht wird
   gelöscht, wenn sie erledigt ist und keine gesetzlichen Pflichten zur Aufbewahrung bestehen.</p>
 
-  <h2>6. Links zu anderen Seiten</h2>
-  <p>Die Seite verlinkt auf CurseForge, Wago und GitHub. Erst wenn Sie einen solchen Link anklicken,
+  {% set n.de = n.de + 1 %}<h2>{{ n.de }}. Links zu anderen Seiten</h2>
+  <p>Die Seite verlinkt auf CurseForge, Wago{% if app %}, Discord{% endif %} und GitHub. Erst wenn Sie einen solchen Link anklicken,
   verbindet sich Ihr Browser mit diesen Anbietern; dann gelten deren Datenschutzbestimmungen.</p>
 
-  <h2>7. Ihre Rechte</h2>
+  {% set n.de = n.de + 1 %}<h2>{{ n.de }}. Ihre Rechte</h2>
   <p>Sie haben das Recht auf Auskunft (Art. 15 DSGVO), Berichtigung (Art. 16), Löschung (Art. 17),
   Einschränkung der Verarbeitung (Art. 18), Datenübertragbarkeit (Art. 20) und Widerspruch gegen
   die Verarbeitung (Art. 21). Schreiben Sie dazu einfach an die oben genannte E-Mail-Adresse.
@@ -58,21 +133,30 @@
     <h1>Privacy policy</h1>
     <p class="lang-switch">The German version above is the legally binding one.</p>
 
-    <h2>1. In short</h2>
+    {% set n.en = n.en + 1 %}<h2>{{ n.en }}. In short</h2>
+    {% if app %}
+    <p>The information pages on foreverline.de set no cookies, use no tracking or analytics and load
+    nothing from other providers – fonts and pictures come from their own server. No access log is kept.</p>
+    <p>In addition there is <b>app.foreverline.de</b> for the members of our gaming group: you log in
+    with Discord and can share data from our WoW addons that you upload with the <b>Foreverline app</b>.
+    What is processed there is described in sections 5 to 8.</p>
+    {% else %}
     <p>This website sets no cookies, uses no tracking or analytics and loads nothing from other
     providers – fonts and pictures come from its own server. There are no user accounts and no forms.
     No access log is kept.</p>
+    {% endif %}
 
-    <h2>2. Controller</h2>
+    {% set n.en = n.en + 1 %}<h2>{{ n.en }}. Controller</h2>
     {{ addr }}
 
-    <h2>3. Hosting</h2>
-    <p>The website runs on a server of Hetzner Online GmbH, Industriestr. 25, 91710 Gunzenhausen,
+    {% set n.en = n.en + 1 %}<h2>{{ n.en }}. Hosting</h2>
+    <p>{% if app %}foreverline.de and app.foreverline.de run{% else %}The website runs{% endif %}
+    on a server of Hetzner Online GmbH, Industriestr. 25, 91710 Gunzenhausen,
     Germany, in a data centre in {{ legal.server_location_en }}. Hetzner processes the data that
-    arises when the site is visited on my behalf, under a data processing agreement according to
-    Art. 28 GDPR.</p>
+    arises when the site is visited{% if app %} and when data is uploaded{% endif %} on my behalf,
+    under a data processing agreement according to Art. 28 GDPR.</p>
 
-    <h2>4. Visiting the website</h2>
+    {% set n.en = n.en + 1 %}<h2>{{ n.en }}. Visiting the website</h2>
     <p>To deliver a page to your browser, the server has to process your IP address, the address
     requested, the time and what your browser sends along (e.g. browser type). This is used only to
     deliver the page and is not stored in an access log. Only if a technical error occurs while the
@@ -81,15 +165,71 @@
     <p>Legal basis is Art. 6 (1) (f) GDPR – the legitimate interest in providing the website securely
     and reliably. The connection is encrypted with TLS (HTTPS).</p>
 
-    <h2>5. Email</h2>
+    {% if app %}
+    {% set n.en = n.en + 1 %}<h2>{{ n.en }}. Logging in with Discord (app.foreverline.de)</h2>
+    <p>app.foreverline.de is only for members of our group's Discord server. To log in you are sent to
+    Discord (for users in the EEA the controller there is Discord Netherlands BV, otherwise Discord Inc.,
+    USA; their privacy policy applies, <a href="https://discord.com/privacy" rel="noopener" target="_blank">discord.com/privacy</a>).
+    After you agree at Discord we receive your Discord user ID, your display name and the list of
+    Discord servers you are on. We use the server list only to check that you are a member of our
+    group's server; it is not stored. We hand Discord's access permission back right after the check.
+    If you are not a member, nothing is stored.</p>
+    <p>Stored: Discord user ID, display name, time of the last login and the last upload and – if you
+    make one – an upload key, only as an irreversible hash.</p>
+    <p>For the login we set one cookie (<code>fl_session</code>) that keeps you logged in for 7 days. It
+    is technically necessary (§ 25 (2) no. 2 TDDDG) and used for nothing else.</p>
+    <p>Legal basis is Art. 6 (1) (b) GDPR (you use the area at your own request) and (f) (legitimate
+    interest in limiting the area to our group).</p>
+
+    {% set n.en = n.en + 1 %}<h2>{{ n.en }}. Data from the addons</h2>
+    <p>With the Foreverline app you upload data from your own addon files (SavedVariables). The app
+    filters on your PC: only what belongs to your own characters is uploaded – what an addon learned
+    about other players in the game never leaves your PC. Per addon:</p>
+    <ul>
+      <li><b>Craftline:</b> names and classes of your characters, professions with skill, known recipes,
+      material prices from Auctionator.</li>
+      <li><b>NameScore:</b> names and faction of your characters, the ratings they gave (rated name,
+      stars, tags, time), how many names they rated, and your settings "don't rate me" and "show in
+      judges".</li>
+      <li><b>Gatherline:</b> only routes you explicitly marked for sharing (name, zone, nodes,
+      coordinates of the route). No character names.</li>
+      <li><b>Paceline:</b> your leveling runs unless you set them private or switched sharing off
+      (character name, class, race, faction, levels, play times, experience, sections per guide).</li>
+    </ul>
+    <p>With every upload we also send a short checksum of the WoW account folder so uploads of
+    several WoW accounts can be told apart; the folder name itself is not sent.</p>
+    <p><b>Who sees what:</b> everything is visible only to logged-in members of the group's server,
+    together with your Discord display name. NameScore only shows averages, counts and tags – never
+    who rated whom or how. Rated names are character names of other players; anyone who opted out in
+    NameScore ("don't rate me") is shown nowhere. Runs whose numbers do not add up are hidden.</p>
+    <p>Legal basis is Art. 6 (1) (b) GDPR (you upload the data yourself to share it with the group);
+    for showing rated character names of other players Art. 6 (1) (f) GDPR (legitimate interest in the
+    community feature, with an opt-out in the addon).</p>
+
+    {% set n.en = n.en + 1 %}<h2>{{ n.en }}. Retention and deletion</h2>
+    <p>Under "My data" you can delete your account and all uploads at any time. If someone uploads
+    nothing for 12 months, their data is deleted automatically. NameScore ratings older than 180 days
+    are deleted. Each upload replaces the previous state: what you delete, set private or stop sharing
+    in the addon disappears here with the next upload.</p>
+
+    {% set n.en = n.en + 1 %}<h2>{{ n.en }}. The Foreverline app</h2>
+    <p>The app runs on your Windows PC. It only reads the SavedVariables of the addons above in your
+    WoW folder and writes the addon "ForeverlineData" there (data from the site for the game, e.g.
+    ghosts of the Paceline leaderboards). Your upload key is stored on the PC, encrypted for your
+    Windows user. The app connects to app.foreverline.de and asks GitHub (GitHub Inc., USA) twice a
+    day whether there is a new version; GitHub learns your IP address. The app itself is downloaded
+    from GitHub. You can quit the app at any time and switch off single addons in its settings.</p>
+    {% endif %}
+
+    {% set n.en = n.en + 1 %}<h2>{{ n.en }}. Email</h2>
     <p>If you send me an email, I process your address and your message to answer it
     (Art. 6 (1) (f) GDPR) and delete it once it is dealt with, unless the law requires keeping it.</p>
 
-    <h2>6. Links to other sites</h2>
-    <p>The site links to CurseForge, Wago and GitHub. Your browser only connects to them when you
+    {% set n.en = n.en + 1 %}<h2>{{ n.en }}. Links to other sites</h2>
+    <p>The site links to CurseForge, Wago{% if app %}, Discord{% endif %} and GitHub. Your browser only connects to them when you
     click such a link; their privacy policies apply from then on.</p>
 
-    <h2>7. Your rights</h2>
+    {% set n.en = n.en + 1 %}<h2>{{ n.en }}. Your rights</h2>
     <p>You have the right of access (Art. 15 GDPR), rectification (Art. 16), erasure (Art. 17),
     restriction of processing (Art. 18), data portability (Art. 20) and to object (Art. 21) – just
     write to the email address above. You can also lodge a complaint with a data protection
