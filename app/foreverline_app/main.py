@@ -21,6 +21,7 @@ from . import config as config_mod
 from . import craftline, gatherline, namescore, paceline
 from .db import connect, delete_user, now, purge_inactive
 from .discord import DiscordClient, DiscordError, authorize_url
+from .icons import Icons
 
 log = logging.getLogger("foreverline")
 HERE = Path(__file__).parent
@@ -40,9 +41,15 @@ def token_hash(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
 
-def create_app(settings=None, discord: DiscordClient | None = None) -> FastAPI:
+def create_app(settings=None, discord: DiscordClient | None = None, icons: Icons | None = None) -> FastAPI:
     settings = settings or config_mod.load()
     con = connect(settings.db_path)
+    icons = icons or Icons(str(Path(settings.db_path).parent / "icons"))
+
+    def wanted_icons() -> list[int]:
+        ids = [r[0] for r in con.execute("SELECT icon FROM items WHERE icon IS NOT NULL")]
+        ids += [r[0] for r in con.execute("SELECT icon FROM recipes WHERE icon IS NOT NULL")]
+        return [int(i) for i in ids]
     discord = discord or DiscordClient(settings.discord_client_id, settings.discord_client_secret,
                                        settings.redirect_uri)
 
@@ -53,7 +60,11 @@ def create_app(settings=None, discord: DiscordClient | None = None) -> FastAPI:
                 n = purge_inactive(con, settings.retention_days)
                 if n:
                     log.info("removed %d inactive people (retention %d days)", n, settings.retention_days)
-                await asyncio.sleep(24 * 3600)
+                try:
+                    await icons.fetch_many(wanted_icons())
+                except Exception as e:  # noqa: BLE001
+                    log.warning("icon fetch failed: %s", e)
+                await asyncio.sleep(6 * 3600)
         task = asyncio.create_task(housekeeping())
         yield
         task.cancel()
@@ -68,6 +79,7 @@ def create_app(settings=None, discord: DiscordClient | None = None) -> FastAPI:
     templates = Jinja2Templates(directory=HERE / "templates")
     templates.env.filters["money"] = craftline.money
     templates.env.filters["gold"] = craftline.money_html
+    templates.env.globals["icon_url"] = icons.url
     templates.env.filters["date"] = lambda t: (
         datetime.fromtimestamp(t, timezone.utc).strftime("%Y-%m-%d") if t else "–")
     templates.env.globals["PROF_NAMES"] = craftline.PROF_NAMES
@@ -287,6 +299,8 @@ def create_app(settings=None, discord: DiscordClient | None = None) -> FastAPI:
         except craftline.UploadError as e:
             return JSONResponse({"error": str(e)}, 422)
         res = res if isinstance(res, dict) else res.as_dict()
+        if module == "craftline":
+            asyncio.get_running_loop().create_task(icons.fetch_many(wanted_icons()))
         return JSONResponse({"ok": True, **res})
 
     @app.get("/api/ingame")
@@ -342,6 +356,15 @@ def create_app(settings=None, discord: DiscordClient | None = None) -> FastAPI:
         if not txt or row["suspicious"]:
             return page(request, "message.html", user, status=404, title="Not found", text="This run is not shared.")
         return page(request, "pl_export.html", user, txt=txt, char=row["char"])
+
+    @app.get("/icon/{name}")
+    async def icon(name: str):
+        from fastapi.responses import FileResponse
+        stem = name[:-4] if name.endswith(".png") else ""
+        if not stem.isdigit() or not icons.has(int(stem)):
+            return Response(status_code=404)
+        return FileResponse(icons.path(int(stem)), media_type="image/png",
+                            headers={"Cache-Control": "public, max-age=2592000, immutable"})
 
     @app.get("/healthz")
     async def healthz():

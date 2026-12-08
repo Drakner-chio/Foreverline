@@ -64,7 +64,7 @@
         {% for r in s.rows %}
         <a class="pcard q-{{ r.quality or 'none' }}" href="/craftline/recipe/{{ r.key }}">
           {% if r.mine %}<span class="pband">You can craft it</span>{% endif %}
-          <div class="ptile"><span class="pglow"></span><span class="pframe">{{ prof_icon(r.prof, 34) }}</span></div>
+          <div class="ptile"><span class="pglow"></span><span class="pframe">{% set u = icon_url(r.icon) %}{% if u %}<img src="{{ u }}" alt="" width="60" height="60" loading="lazy">{% else %}{{ prof_icon(r.prof, 34) }}{% endif %}</span></div>
           <h3 class="pname">{{ r.title }}{% if r.made > 1 %} <small>×{{ r.made }}</small>{% endif %}</h3>
           <div class="pprof">{{ PROF_NAMES.get(r.prof, '–') }}{% if r.req %} · Level {{ r.req }}{% endif %}</div>
           <div class="pprice">{{ r.cost|gold }} <small>mats{% if not r.complete %} *{% endif %}</small></div>

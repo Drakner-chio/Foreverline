@@ -9,7 +9,7 @@
   </div>
   <div class="pp">
     <div class="pp-pic q-{{ r.quality or 'none' }}">
-      <div class="ptile big"><span class="pglow"></span><span class="pframe">{{ prof_icon(r.prof, 64) }}</span></div>
+      <div class="ptile big"><span class="pglow"></span><span class="pframe">{% set u = icon_url(r.icon) %}{% if u %}<img src="{{ u }}" alt="" width="114" height="114">{% else %}{{ prof_icon(r.prof, 64) }}{% endif %}</span></div>
       <p class="pp-crumb">{{ CATEGORY_NAMES.get(r.cat, 'Other') }} › {{ PROF_NAMES.get(r.prof, '–') }}</p>
       {% if r.ilvl or r.req %}<p class="small muted">{% if r.ilvl %}Item level {{ r.ilvl }}{% endif %}{% if r.ilvl and r.req %} · {% endif %}{% if r.req %}Requires level {{ r.req }}{% endif %}</p>{% endif %}
     </div>
@@ -31,7 +31,7 @@
       <h4>Mats for 1×</h4>
       <ul class="pp-mats">
         {% for m in r.mats %}
-        <li><span class="dot"></span><span class="qty">{{ m.count }}×</span> {{ m.name }}<span class="mprice">{{ m.total|gold }}</span></li>
+        <li>{% set u = icon_url(m.icon) %}{% if u %}<img class="dot" src="{{ u }}" alt="" width="26" height="26" loading="lazy">{% else %}<span class="dot"></span>{% endif %}<span class="qty">{{ m.count }}×</span> {{ m.name }}<span class="mprice">{{ m.total|gold }}</span></li>
         {% else %}<li class="muted">No materials known.</li>{% endfor %}
       </ul>
     </div>

@@ -150,7 +150,8 @@ def parse_upload(data) -> dict:
             continue
         prof = r.get("prof") if r.get("prof") in PROFS else None
         recipes[key] = {"item": item, "spell": spell, "made": _int(r.get("made"), 1, 1000) or 1,
-                        "prof": prof, "name": _text(r.get("name")), "reagents": reagents}
+                        "prof": prof, "name": _text(r.get("name")), "reagents": reagents,
+                        "icon": _int(r.get("icon"), 1, 99_999_999)}
 
     wanted = {r["item"] for r in recipes.values() if r["item"]}
     wanted |= {rid for r in recipes.values() for rid, _ in r["reagents"]}
@@ -220,12 +221,12 @@ def import_upload(con: sqlite3.Connection, discord_id: str, up: dict) -> ImportR
 
         for key, r in up["recipes"].items():
             con.execute(
-                "INSERT INTO recipes (key, item, spell, made, prof, name, reagents, updated) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(key) DO UPDATE SET item = excluded.item, "
+                "INSERT INTO recipes (key, item, spell, made, prof, name, reagents, updated, icon) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(key) DO UPDATE SET item = excluded.item, "
                 "spell = excluded.spell, made = excluded.made, prof = COALESCE(excluded.prof, recipes.prof), "
                 "name = COALESCE(excluded.name, recipes.name), reagents = excluded.reagents, "
-                "updated = excluded.updated",
-                (key, r["item"], r["spell"], r["made"], r["prof"], r["name"], json.dumps(r["reagents"]), t))
+                "updated = excluded.updated, icon = COALESCE(excluded.icon, recipes.icon)",
+                (key, r["item"], r["spell"], r["made"], r["prof"], r["name"], json.dumps(r["reagents"]), t, r["icon"]))
             res.recipes += 1
 
         for iid, it in up["items"].items():
@@ -297,7 +298,7 @@ def search(con: sqlite3.Connection, q: str = "", prof: str | None = None, limit:
 
 
 def recipe(con: sqlite3.Connection, key: str) -> dict | None:
-    r = con.execute("""SELECT r.*, i.name AS item_name, i.ah, i.vendor, i.t
+    r = con.execute("""SELECT r.*, i.name AS item_name, i.ah, i.vendor, i.t, i.icon AS icon_item
                          FROM recipes r LEFT JOIN items i ON i.id = r.item WHERE r.key = ?""",
                     (key,)).fetchone()
     if not r:
@@ -313,6 +314,7 @@ def recipe(con: sqlite3.Connection, key: str) -> dict | None:
         if it and it["t"]:
             oldest = it["t"] if oldest is None else min(oldest, it["t"])
         mats.append({"id": rid, "name": (it["name"] if it else None) or f"Item {rid}", "count": count,
+                     "icon": it["icon"] if it else None,
                      "each": each, "total": each * count if each is not None else None})
     crafters = [dict(row) for row in con.execute("""
         SELECT c.name AS char, c.class, u.name AS player, u.discord_id, p.rank, p.max
@@ -324,6 +326,7 @@ def recipe(con: sqlite3.Connection, key: str) -> dict | None:
          WHERE cr.recipe_key = ?
          ORDER BY u.name COLLATE NOCASE, c.name COLLATE NOCASE""", (key,))]
     return {"key": key, "title": recipe_title(r), "prof": r["prof"], "made": r["made"],
+            "icon": r["icon_item"] or r["icon"],
             "item": r["item"], "market": r["ah"], "mats": mats, "cost": total,
             "complete": complete, "price_time": oldest, "crafters": crafters}
 
@@ -433,6 +436,7 @@ def _catalog(con) -> tuple[list[dict], dict]:
             "market": it.get("ah"), "q": q, "quality": QUALITY[q] if q is not None and q < len(QUALITY) else None,
             "ilvl": it.get("ilvl"), "req": it.get("req"), "slot": it.get("slot"),
             "cat": category(r["key"], r["prof"], it.get("cls")),
+            "icon": it.get("icon") or r["icon"],
             "crafters": crafters[r["key"]],
         })
     return out, items

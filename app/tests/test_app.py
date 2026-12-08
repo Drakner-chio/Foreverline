@@ -33,10 +33,28 @@ def settings(tmp_path):
                     secure_cookies=False)
 
 
+def png_bytes():
+    import io
+    from PIL import Image
+    b = io.BytesIO()
+    Image.new("RGBA", (64, 64), (200, 120, 40, 255)).save(b, "PNG")
+    return b.getvalue()
+
+
+def icon_transport():
+    import httpx
+    def handler(req):
+        if "/casc/1/" in str(req.url) or str(req.url).split("/casc/")[1].startswith("1?"):
+            return httpx.Response(200, content=png_bytes())
+        return httpx.Response(404)
+    return httpx.MockTransport(handler)
+
+
 @pytest.fixture
 def env(tmp_path):
+    from foreverline_app.icons import Icons
     fake = FakeDiscord()
-    app = create_app(settings(tmp_path), fake)
+    app = create_app(settings(tmp_path), fake, Icons(str(tmp_path / "icons"), icon_transport()))
     with TestClient(app, base_url="http://test") as c:
         yield c, fake, app
 
@@ -223,3 +241,25 @@ def test_shop_filters(env):
     assert "Bronzene" in client.get("/craftline?max=1&prof=blacksmithing&mine=1").text
     page = client.get("/craftline/recipe/i2851").text
     assert "Requires level 15" in page and "/crl Bronzene Kettenhandschuhe" in page
+
+
+def test_icons(env, tmp_path):
+    import asyncio
+    client, fake, app = env
+    from foreverline_app.icons import Icons
+    icons = Icons(str(tmp_path / "ic2"), icon_transport())
+    assert asyncio.run(icons.fetch_many([1, 2, 2])) == 1
+    assert icons.has(1) and not icons.has(2) and (tmp_path / "ic2" / "2.missing").exists()
+    assert asyncio.run(icons.fetch_many([2])) == 0  # missing ones wait a week
+    login(client, fake)
+    token, _ = get_token(client)
+    data = upload_data()
+    data["items"]["2851"]["i"] = 1
+    client.post("/api/craftline/upload", json=data, headers={"Authorization": f"Bearer {token}"})
+    import time; time.sleep(0.5)
+    page = client.get("/craftline").text
+    assert '<img src="/icon/1.png"' in page
+    r = client.get("/icon/1.png")
+    assert r.status_code == 200 and r.headers["content-type"] == "image/png"
+    assert client.get("/icon/../x.png").status_code == 404
+    assert client.get("/icon/999.png").status_code == 404

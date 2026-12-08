@@ -26,3 +26,8 @@ Vorher prüfen, ob ein neuer AV-Vertrag nötig ist und ob die CSP im `docker/Cad
 NameScore, Gatherline, Paceline, App mit GitHub-Update-Prüfung) steht in `datenschutz.html`, von
 Alex bestätigt, erscheint erst mit `app_live: true` in `legal.yml`. **Heatline und GearShare sind
 darin noch nicht enthalten** – bevor deren Module live gehen, Text ergänzen und Alex bestätigen lassen.
+
+**Icons (8.12.2026):** Item-Icons holt der **Server** einmal über die Icon-Datei-ID von wago.tools
+(`/api/casc/<id>?download`, BLP → PNG mit Pillow), speichert sie unter `/data/icons` und liefert sie
+selbst aus (`/icon/<id>.png`). Besucher-Browser fragen nie bei Dritten an → Datenschutz bleibt
+unverändert. Nie Icons direkt von Wowhead/Blizzard/wago einbinden (Hotlinking).

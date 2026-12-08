@@ -195,6 +195,8 @@ def migrate(con: sqlite3.Connection) -> None:
     for col, typ in ITEM_EXTRA.items():
         if col not in have:
             con.execute(f"ALTER TABLE items ADD COLUMN {col} {typ}")
+    if "icon" not in {r["name"] for r in con.execute("PRAGMA table_info(recipes)")}:
+        con.execute("ALTER TABLE recipes ADD COLUMN icon INTEGER")
 
 
 def now() -> int:
