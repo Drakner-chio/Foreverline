@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Judges – NameScore{% endblock %}
+{% block main %}
+<h1>NameScore <span class="muted small">Judges</span></h1>
+<p class="crumb"><a href="/namescore">Hall of fame</a> · <a href="/namescore/judges">Judges</a></p>
+{% if rows %}
+<table class="list">
+  <thead><tr><th>#</th><th>Judge</th><th>Rank</th><th class="num">Names rated</th></tr></thead>
+  <tbody>{% for r in rows %}
+  <tr><td class="muted">{{ loop.index }}</td><td><b>{{ r.name }}</b></td><td>{{ r.rank_name or '–' }}</td><td class="num">{{ r.count }}</td></tr>
+  {% endfor %}</tbody>
+</table>
+{% else %}<p class="empty">No judges yet.</p>{% endif %}
+<p class="small muted">Players who switched off “show in judges” in NameScore are not listed.</p>
+{% endblock %}

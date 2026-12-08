@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block title %}{{ r.title }}{% endblock %}
 {% block main %}
-<p class="crumb"><a href="/">Recipes</a> › {{ PROF_NAMES.get(r.prof, '–') }}</p>
+<p class="crumb"><a href="/craftline">Recipes</a> › {{ PROF_NAMES.get(r.prof, '–') }}</p>
 <h1>{{ r.title }}{% if r.made > 1 %} <span class="muted">×{{ r.made }}</span>{% endif %}</h1>
 <div class="cols">
   <section class="card">
@@ -26,7 +26,7 @@
     <h2>Who can craft it</h2>
     <ul class="crafters">
     {% for c in r.crafters %}
-      <li><b>{{ c.char }}</b> <span class="muted">· <a href="/crafter/{{ c.discord_id }}">{{ c.player }}</a>{% if c.rank %} · {{ c.rank }}{% if c.max %}/{{ c.max }}{% endif %}{% endif %}</span></li>
+      <li><b>{{ c.char }}</b> <span class="muted">· <a href="/craftline/crafter/{{ c.discord_id }}">{{ c.player }}</a>{% if c.rank %} · {{ c.rank }}{% if c.max %}/{{ c.max }}{% endif %}{% endif %}</span></li>
     {% endfor %}
     </ul>
   </section>

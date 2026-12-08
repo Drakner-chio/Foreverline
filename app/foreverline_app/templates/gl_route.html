@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}{{ r.name or 'Route' }} – Gatherline{% endblock %}
+{% block main %}
+<p class="crumb"><a href="/routes">Routes</a> › {{ r.zone or '–' }}</p>
+<h1>{{ r.name or 'Route' }}</h1>
+<div class="cols">
+  <section class="card">
+    <h2>Import in the game</h2>
+    <p class="small">Select the line, copy it (Ctrl+C), then in Gatherline: <b>Routes → Import</b>.</p>
+    <textarea class="code" readonly rows="6">{{ r.code }}</textarea>
+  </section>
+  <section class="card">
+    <h2>Details</h2>
+    <table class="list">
+      <tr><td>Zone</td><td>{{ r.zone or '–' }}</td></tr>
+      <tr><td>Nodes</td><td>{{ r.kinds|join(', ') or '–' }}</td></tr>
+      <tr><td>Spawns</td><td>{{ r.nodes or '–' }}</td></tr>
+      <tr><td>Length</td><td>{% if r.length %}{{ r.length }} yards{% else %}–{% endif %}{% if r.walked %} <span class="muted">(real walking paths)</span>{% endif %}</td></tr>
+      <tr><td>Shared by</td><td>{{ r.player }}</td></tr>
+      <tr><td>Last change</td><td>{{ r.updated|date }}</td></tr>
+    </table>
+  </section>
+</div>
+{% endblock %}

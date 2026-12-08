@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block main %}
-<form class="search" method="get" action="/">
+<form class="search" method="get" action="/craftline">
   <input type="search" name="q" value="{{ q }}" placeholder="Search a recipe or item …" aria-label="Search">
   <select name="prof" aria-label="Profession">
     <option value="">All professions</option>
@@ -14,7 +14,7 @@
   <thead><tr><th>Recipe</th><th>Profession</th><th class="num">Crafters</th></tr></thead>
   <tbody>
   {% for r in results %}
-  <tr><td><a href="/recipe/{{ r.key }}">{{ r.title }}</a></td><td>{{ PROF_NAMES.get(r.prof, '–') }}</td><td class="num">{{ r.crafters }}</td></tr>
+  <tr><td><a href="/craftline/recipe/{{ r.key }}">{{ r.title }}</a></td><td>{{ PROF_NAMES.get(r.prof, '–') }}</td><td class="num">{{ r.crafters }}</td></tr>
   {% endfor %}
   </tbody>
 </table>

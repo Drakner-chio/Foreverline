@@ -4,18 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>{% block title %}Craftline{% endblock %} – Foreverline</title>
+<title>{% block title %}App{% endblock %} – Foreverline</title>
 <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/static/app.css">
 </head>
 <body>
 <header class="top">
   <div class="wrap top-in">
-    <a class="brand" href="/"><img src="/static/favicon.svg" alt="" width="26" height="26"><span>Foreverline <b>Craftline</b></span></a>
+    <a class="brand" href="/"><img src="/static/favicon.svg" alt="" width="26" height="26"><span>Foreverline <b>App</b></span></a>
     {% if user %}
     <nav class="nav">
-      <a href="/">Recipes</a>
-      <a href="/professions">Professions</a>
+      <a href="/craftline">Craftline</a>
+      <a href="/namescore">NameScore</a>
+      <a href="/routes">Routes</a>
+      <a href="/paceline">Paceline</a>
       <a href="/me">My data</a>
       <form method="post" action="/logout"><input type="hidden" name="csrf_token" value="{{ csrf }}"><button class="link">Log out</button></form>
     </nav>

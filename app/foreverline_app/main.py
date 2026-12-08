@@ -18,7 +18,7 @@ from fastapi.templating import Jinja2Templates
 from starlette.middleware.sessions import SessionMiddleware
 
 from . import config as config_mod
-from . import craftline
+from . import craftline, gatherline, namescore, paceline
 from .db import connect, delete_user, now, purge_inactive
 from .discord import DiscordClient, DiscordError, authorize_url
 
@@ -71,6 +71,15 @@ def create_app(settings=None, discord: DiscordClient | None = None) -> FastAPI:
         datetime.fromtimestamp(t, timezone.utc).strftime("%Y-%m-%d") if t else "–")
     templates.env.globals["PROF_NAMES"] = craftline.PROF_NAMES
 
+    def duration(sec):
+        if sec is None:
+            return "–"
+        sec = int(sec)
+        h, rest = divmod(sec, 3600)
+        m, s_ = divmod(rest, 60)
+        return f"{h}:{m:02d}:{s_:02d}" if h else f"{m}:{s_:02d}"
+    templates.env.filters["dur"] = duration
+
     @app.middleware("http")
     async def headers(request: Request, call_next):
         resp = await call_next(request)
@@ -105,16 +114,32 @@ def create_app(settings=None, discord: DiscordClient | None = None) -> FastAPI:
         if not hmac.compare_digest(token or "", request.session.get("csrf", "")):
             raise HTTPException(status_code=400, detail="invalid form token – reload the page")
 
+    def mine(user: dict) -> dict:
+        uid = user["discord_id"]
+        return {"c": craftline.crafter(con, uid), "ns": namescore.mine(con, uid),
+                "my_routes": con.execute("SELECT COUNT(*) FROM gl_routes WHERE discord_id = ?", (uid,)).fetchone()[0],
+                "my_runs": paceline.my_runs(con, uid)}
+
     def page(request: Request, name: str, user: dict | None, status: int = 200, **ctx) -> HTMLResponse:
         return templates.TemplateResponse(request, name, {"user": user, "csrf": csrf(request), **ctx},
                                           status_code=status)
 
     # ------------------------------------------------------------- login
     @app.get("/", response_class=HTMLResponse)
-    async def home(request: Request, q: str = "", prof: str = ""):
+    async def home(request: Request):
         user = current_user(request)
         if not user:
             return page(request, "login.html", None)
+        counts = {
+            "recipes": con.execute("SELECT COUNT(DISTINCT recipe_key) FROM char_recipes").fetchone()[0],
+            "names": len(namescore.scores(con)),
+            "routes": con.execute("SELECT COUNT(*) FROM gl_routes").fetchone()[0],
+            "boards": len(paceline.boards(con)),
+        }
+        return page(request, "home.html", user, counts=counts)
+
+    @app.get("/craftline", response_class=HTMLResponse)
+    async def craftline_search(request: Request, q: str = "", prof: str = "", user: dict = Depends(require_user)):
         prof = prof if prof in craftline.PROFS else ""
         results = craftline.search(con, q, prof or None)
         return page(request, "search.html", user, q=q, prof=prof, results=results,
@@ -160,7 +185,7 @@ def create_app(settings=None, discord: DiscordClient | None = None) -> FastAPI:
         return RedirectResponse("/", 303)
 
     # ------------------------------------------------------------- pages
-    @app.get("/recipe/{key}", response_class=HTMLResponse)
+    @app.get("/craftline/recipe/{key}", response_class=HTMLResponse)
     async def recipe_page(request: Request, key: str, user: dict = Depends(require_user)):
         r = craftline.recipe(con, key) if craftline.KEY_RE.match(key) else None
         if not r:
@@ -168,7 +193,7 @@ def create_app(settings=None, discord: DiscordClient | None = None) -> FastAPI:
                         text="Nobody in the group knows this recipe (any more).")
         return page(request, "recipe.html", user, r=r)
 
-    @app.get("/crafter/{discord_id}", response_class=HTMLResponse)
+    @app.get("/craftline/crafter/{discord_id}", response_class=HTMLResponse)
     async def crafter_page(request: Request, discord_id: str, user: dict = Depends(require_user)):
         c = craftline.crafter(con, discord_id) if discord_id.isdigit() else None
         if not c:
@@ -176,14 +201,14 @@ def create_app(settings=None, discord: DiscordClient | None = None) -> FastAPI:
                         text="This person has not uploaded anything.")
         return page(request, "crafter.html", user, c=c)
 
-    @app.get("/professions", response_class=HTMLResponse)
+    @app.get("/craftline/professions", response_class=HTMLResponse)
     async def professions_page(request: Request, user: dict = Depends(require_user)):
         return page(request, "professions.html", user, profs=craftline.professions(con))
 
     # --------------------------------------------------- my data / tokens
     @app.get("/me", response_class=HTMLResponse)
     async def me_page(request: Request, user: dict = Depends(require_user)):
-        return page(request, "me.html", user, c=craftline.crafter(con, user["discord_id"]), new_token=None)
+        return page(request, "me.html", user, **mine(user), new_token=None)
 
     @app.post("/me/token", response_class=HTMLResponse)
     async def new_token(request: Request, csrf_token: str = Form(""), user: dict = Depends(require_user)):
@@ -191,7 +216,7 @@ def create_app(settings=None, discord: DiscordClient | None = None) -> FastAPI:
         token = "flu_" + secrets.token_urlsafe(32)
         con.execute("UPDATE users SET token_hash = ? WHERE discord_id = ?", (token_hash(token), user["discord_id"]))
         user["has_token"] = True
-        return page(request, "me.html", user, c=craftline.crafter(con, user["discord_id"]), new_token=token)
+        return page(request, "me.html", user, **mine(user), new_token=token)
 
     @app.post("/me/delete", response_class=HTMLResponse)
     async def delete_me(request: Request, csrf_token: str = Form(""), confirm: str = Form(""),
@@ -205,26 +230,90 @@ def create_app(settings=None, discord: DiscordClient | None = None) -> FastAPI:
                     text="Your account and everything you uploaded have been deleted.")
 
     # ------------------------------------------------------------- upload
-    @app.post("/api/craftline/upload")
-    async def upload(request: Request):
+    MODULES = {"craftline": craftline, "namescore": namescore, "gatherline": gatherline, "paceline": paceline}
+
+    def token_user(request: Request) -> str | None:
         auth = request.headers.get("authorization", "")
         if not auth.lower().startswith("bearer "):
-            return JSONResponse({"error": "missing upload key"}, 401)
+            return None
         row = con.execute("SELECT discord_id FROM users WHERE token_hash = ?",
                           (token_hash(auth[7:].strip()),)).fetchone()
-        if not row:
-            return JSONResponse({"error": "unknown upload key"}, 401)
+        return row["discord_id"] if row else None
+
+    @app.post("/api/{module}/upload")
+    async def upload(request: Request, module: str):
+        mod = MODULES.get(module)
+        if not mod:
+            return JSONResponse({"error": "unknown module"}, 404)
+        uid = token_user(request)
+        if not uid:
+            return JSONResponse({"error": "missing or unknown upload key"}, 401)
         body = await request.body()
         if len(body) > settings.max_upload_bytes:
             return JSONResponse({"error": "upload too large"}, 413)
         try:
-            up = craftline.parse_upload(json.loads(body))
-            res = craftline.import_upload(con, row["discord_id"], up)
+            up = mod.parse_upload(json.loads(body))
+            res = mod.import_upload(con, uid, up)
         except json.JSONDecodeError:
             return JSONResponse({"error": "not JSON"}, 400)
         except craftline.UploadError as e:
             return JSONResponse({"error": str(e)}, 422)
-        return JSONResponse({"ok": True, **res.as_dict()})
+        res = res if isinstance(res, dict) else res.as_dict()
+        return JSONResponse({"ok": True, **res})
+
+    @app.get("/api/ingame")
+    async def ingame(request: Request):
+        if not token_user(request):
+            return JSONResponse({"error": "missing or unknown upload key"}, 401)
+        return JSONResponse({"interface": "16001", "paceline": {"ghosts": paceline.ghosts(con)}})
+
+    # ------------------------------------------------------------ NameScore
+    @app.get("/namescore", response_class=HTMLResponse)
+    async def ns_fame(request: Request, kind: str = "", q: str = "", user: dict = Depends(require_user)):
+        rows = namescore.lookup(con, q) if q else namescore.scores(con)
+        if kind in ("player", "guild", "pet"):
+            rows = [r for r in rows if r["kind"] == kind]
+        return page(request, "ns_fame.html", user, rows=rows[:200], kind=kind, q=q, week=namescore.week(con))
+
+    @app.get("/namescore/judges", response_class=HTMLResponse)
+    async def ns_judges(request: Request, user: dict = Depends(require_user)):
+        return page(request, "ns_judges.html", user, rows=namescore.judges(con))
+
+    # ----------------------------------------------------------- Gatherline
+    @app.get("/routes", response_class=HTMLResponse)
+    async def gl_list(request: Request, zone: str = "", kind: str = "", user: dict = Depends(require_user)):
+        zones, kinds = gatherline.filters(con)
+        return page(request, "gl_list.html", user, rows=gatherline.routes(con, zone, kind),
+                    zones=zones, kinds=kinds, zone=zone, kind=kind)
+
+    @app.get("/routes/{ref}", response_class=HTMLResponse)
+    async def gl_route(request: Request, ref: str, user: dict = Depends(require_user)):
+        r = gatherline.route(con, ref)
+        if not r:
+            return page(request, "message.html", user, status=404, title="Not found",
+                        text="This route is not shared (any more).")
+        return page(request, "gl_route.html", user, r=r)
+
+    # ------------------------------------------------------------- Paceline
+    @app.get("/paceline", response_class=HTMLResponse)
+    async def pl_boards(request: Request, user: dict = Depends(require_user)):
+        return page(request, "pl_boards.html", user, rows=paceline.boards(con))
+
+    @app.get("/paceline/board", response_class=HTMLResponse)
+    async def pl_board(request: Request, key: str = "", user: dict = Depends(require_user)):
+        b = paceline.board(con, key)
+        if not b:
+            return page(request, "message.html", user, status=404, title="Not found",
+                        text="Nobody has finished this guide yet.")
+        return page(request, "pl_board.html", user, b=b)
+
+    @app.get("/paceline/export", response_class=HTMLResponse)
+    async def pl_export(request: Request, account: str = "", run: str = "", user: dict = Depends(require_user)):
+        txt = paceline.export(con, account, run)
+        row = con.execute("SELECT char, suspicious FROM pl_runs WHERE account = ? AND id = ?", (account, run)).fetchone()
+        if not txt or row["suspicious"]:
+            return page(request, "message.html", user, status=404, title="Not found", text="This run is not shared.")
+        return page(request, "pl_export.html", user, txt=txt, char=row["char"])
 
     @app.get("/healthz")
     async def healthz():

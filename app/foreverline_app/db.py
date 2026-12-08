@@ -61,6 +61,107 @@ CREATE TABLE IF NOT EXISTS recipes (
     updated      INTEGER NOT NULL
 );
 
+-- ---------------------------------------------------------------- NameScore
+CREATE TABLE IF NOT EXISTS ns_profile (
+    discord_id     TEXT PRIMARY KEY REFERENCES users(discord_id) ON DELETE CASCADE,
+    opt_out        INTEGER NOT NULL DEFAULT 0,
+    opt_out_ts     INTEGER,
+    show_in_judges INTEGER NOT NULL DEFAULT 1
+);
+CREATE TABLE IF NOT EXISTS ns_chars (
+    name         TEXT PRIMARY KEY,           -- Vorname-Nachname
+    discord_id   TEXT NOT NULL REFERENCES users(discord_id) ON DELETE CASCADE,
+    faction      TEXT,
+    judge_count  INTEGER NOT NULL DEFAULT 0, -- never goes down
+    updated      INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS ns_conflicts (     -- a second person claimed a character
+    name         TEXT NOT NULL,
+    discord_id   TEXT NOT NULL REFERENCES users(discord_id) ON DELETE CASCADE,
+    at           INTEGER NOT NULL,
+    PRIMARY KEY (name, discord_id)
+);
+CREATE TABLE IF NOT EXISTS ns_votes (
+    key          TEXT NOT NULL,              -- player, G:guild or P:owner:pet
+    voter        TEXT NOT NULL,              -- own character that voted
+    discord_id   TEXT NOT NULL REFERENCES users(discord_id) ON DELETE CASCADE,
+    s            INTEGER NOT NULL,           -- 1..10, 0 = vote deleted (kept as marker)
+    tags         TEXT NOT NULL DEFAULT '[]',
+    ts           INTEGER NOT NULL,
+    PRIMARY KEY (key, voter)
+);
+CREATE INDEX IF NOT EXISTS ns_votes_key ON ns_votes(key);
+
+-- --------------------------------------------------------------- Gatherline
+CREATE TABLE IF NOT EXISTS gl_routes (
+    discord_id   TEXT NOT NULL REFERENCES users(discord_id) ON DELETE CASCADE,
+    src          TEXT NOT NULL,              -- hash of the WoW account folder
+    uid          TEXT NOT NULL,
+    code         TEXT NOT NULL,
+    name         TEXT,
+    map          INTEGER,
+    zone         TEXT,
+    kinds        TEXT NOT NULL DEFAULT '[]',
+    nodes        INTEGER,
+    length       INTEGER,
+    walked       INTEGER,
+    own          INTEGER,
+    updated      INTEGER,
+    locale       TEXT,
+    uploaded     INTEGER NOT NULL,
+    PRIMARY KEY (discord_id, src, uid)
+);
+
+-- ----------------------------------------------------------------- Paceline
+CREATE TABLE IF NOT EXISTS pl_accounts (
+    account      TEXT PRIMARY KEY,
+    discord_id   TEXT NOT NULL REFERENCES users(discord_id) ON DELETE CASCADE
+);
+CREATE TABLE IF NOT EXISTS pl_runs (
+    account      TEXT NOT NULL REFERENCES pl_accounts(account) ON DELETE CASCADE,
+    id           TEXT NOT NULL,
+    char         TEXT NOT NULL,
+    realm        TEXT,
+    class        TEXT,
+    race         TEXT,
+    faction      TEXT,
+    start_level  INTEGER,
+    level        INTEGER,
+    time         INTEGER,
+    xp           INTEGER,
+    started      TEXT,
+    started_at   INTEGER,
+    finished_at  INTEGER,
+    finished     INTEGER NOT NULL DEFAULT 0,
+    game         TEXT,
+    addon        TEXT,
+    locale       TEXT,
+    levels       TEXT NOT NULL DEFAULT '{}',
+    suspicious   TEXT,                       -- reason, if the numbers do not add up
+    uploaded     INTEGER NOT NULL,
+    PRIMARY KEY (account, id)
+);
+CREATE TABLE IF NOT EXISTS pl_segs (
+    account      TEXT NOT NULL,
+    run_id       TEXT NOT NULL,
+    idx          INTEGER NOT NULL,
+    key          TEXT NOT NULL,
+    gid          TEXT,
+    rxp          TEXT,
+    label        TEXT,
+    total        INTEGER,
+    step         INTEGER,
+    time         INTEGER,
+    xp           INTEGER,
+    done         INTEGER NOT NULL DEFAULT 0,
+    at           INTEGER,
+    done_at      INTEGER,
+    marks        TEXT NOT NULL DEFAULT '{}',
+    PRIMARY KEY (account, run_id, idx),
+    FOREIGN KEY (account, run_id) REFERENCES pl_runs(account, id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS pl_segs_key ON pl_segs(key, done);
+
 CREATE TABLE IF NOT EXISTS items (
     id           INTEGER PRIMARY KEY,
     name         TEXT,
@@ -97,6 +198,8 @@ def purge_inactive(con: sqlite3.Connection, retention_days: int) -> int:
     n = cur.rowcount
     if n:
         prune_game_data(con)
+    # NameScore: votes older than 180 days no longer count (the addon drops them too)
+    con.execute("DELETE FROM ns_votes WHERE ts < ?", (now() - 180 * 86400,))
     return n
 
 

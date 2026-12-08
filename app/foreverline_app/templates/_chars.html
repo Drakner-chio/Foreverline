@@ -5,7 +5,7 @@
     {% if ch.profs %}
     <table class="list">
       {% for p in ch.profs %}
-      <tr><td><a href="/?prof={{ p.prof }}">{{ PROF_NAMES.get(p.prof, p.prof) }}</a></td><td class="num">{{ p.rank or '–' }}{% if p.max %}/{{ p.max }}{% endif %}</td><td class="num muted">{{ p.count }} recipe{{ "" if p.count == 1 else "s" }}</td></tr>
+      <tr><td><a href="/craftline?prof={{ p.prof }}">{{ PROF_NAMES.get(p.prof, p.prof) }}</a></td><td class="num">{{ p.rank or '–' }}{% if p.max %}/{{ p.max }}{% endif %}</td><td class="num muted">{{ p.count }} recipe{{ "" if p.count == 1 else "s" }}</td></tr>
       {% endfor %}
     </table>
     {% else %}<p class="muted">No professions scanned.</p>{% endif %}

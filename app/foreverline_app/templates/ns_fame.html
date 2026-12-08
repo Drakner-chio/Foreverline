@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}NameScore{% endblock %}
+{% block main %}
+<h1>NameScore <span class="muted small">Hall of fame</span></h1>
+<p class="crumb"><a href="/namescore">Hall of fame</a> · <a href="/namescore/judges">Judges</a></p>
+<div class="cols">
+<section>
+<form class="search" method="get" action="/namescore">
+  <input type="search" name="q" value="{{ q }}" placeholder="Look up a name …" aria-label="Name">
+  <select name="kind" aria-label="Type">
+    <option value="">Everything</option>
+    <option value="player"{% if kind == 'player' %} selected{% endif %}>Players</option>
+    <option value="guild"{% if kind == 'guild' %} selected{% endif %}>Guilds</option>
+    <option value="pet"{% if kind == 'pet' %} selected{% endif %}>Companions</option>
+  </select>
+  <button class="btn primary">Show</button>
+</form>
+{% if rows %}
+<table class="list">
+  <thead><tr><th>#</th><th>Name</th><th class="num">Score</th><th class="num">Votes</th><th>Tags</th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+  <tr><td class="muted">{{ loop.index }}</td>
+      <td><b class="q-{{ r.quality }}">{{ r.label }}</b><br><span class="muted small">{{ r.sub }}</span></td>
+      <td class="num"><b class="q-{{ r.quality }}">{{ r.score }}</b> <span class="muted small">{{ r.quality_name }}</span></td>
+      <td class="num">{{ r.votes }}</td><td class="small muted">{{ r.tags|join(', ') }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}<p class="empty">{% if q %}No rated name found (a name needs 2 votes).{% else %}No name has 2 votes yet.{% endif %}</p>{% endif %}
+<p class="small muted">Score = average rating out of 10 over the last 180 days, from 2 votes on. One vote per person counts. Who rated whom is never shown.</p>
+</section>
+<section class="card">
+  <h2>This week</h2>
+  <p><span class="big">{{ week.votes }}</span> <span class="muted">new votes</span></p>
+  {% if week.name_of_week %}<p>Name of the week:<br><b class="q-{{ week.name_of_week.quality }}">{{ week.name_of_week.label }}</b> <span class="muted">({{ week.name_of_week.score }})</span></p>{% endif %}
+  {% if week.busiest %}<p>Busiest judge:<br><b>{{ week.busiest.name }}</b> <span class="muted">({{ week.busiest.n }} votes)</span></p>{% endif %}
+  {% if week.tag %}<p>Most used tag: <b>{{ week.tag }}</b></p>{% endif %}
+  {% if week.new_in_fame %}<h2>New in the hall of fame</h2><ul class="crafters">{% for r in week.new_in_fame %}<li><b class="q-{{ r.quality }}">{{ r.label }}</b> <span class="muted">{{ r.score }}</span></li>{% endfor %}</ul>{% endif %}
+</section>
+</div>
+{% endblock %}

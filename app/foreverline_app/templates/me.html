@@ -2,29 +2,64 @@
 {% block title %}My data{% endblock %}
 {% block main %}
 <h1>My data</h1>
+<div class="cols">
 <section class="card">
-  <h2>Upload key</h2>
+  <h2>1 · Foreverline app</h2>
+  <p>The app runs next to the clock and uploads your own addon data when you log out or <code>/reload</code>.</p>
+  <p><a class="btn primary" href="https://github.com/Drakner-chio/Foreverline/releases/latest">Download for Windows</a></p>
+  <p class="small muted">Not code-signed: on first start Windows shows “Windows protected your PC” → <i>More info</i> → <i>Run anyway</i>.</p>
+</section>
+<section class="card">
+  <h2>2 · Upload key</h2>
   {% if new_token %}
-  <p>Your new upload key – copy it into the Foreverline uploader now. It is shown <b>only once</b>;
-  the old key no longer works.</p>
+  <p>Your new key – paste it into the app now. It is shown <b>only once</b>; the old key no longer works.</p>
   <p><code class="token">{{ new_token }}</code></p>
   {% elif user.has_token %}
-  <p>You have an upload key. If you lost it or think someone else has it, make a new one – the old one stops working.</p>
+  <p>You have a key. Lost it, or someone else has it? Make a new one – the old one stops working.</p>
   {% else %}
-  <p>To upload your Craftline data you need an upload key for the uploader.</p>
+  <p>The app needs a key to upload for you.</p>
   {% endif %}
   <form method="post" action="/me/token"><input type="hidden" name="csrf_token" value="{{ csrf }}">
     <button class="btn">{{ 'Make a new key' if user.has_token else 'Make an upload key' }}</button></form>
   <p class="small muted">Last upload: {{ user.last_upload|date }}. Data of people who upload nothing for 12 months is deleted automatically.</p>
 </section>
+</div>
 
-<h2>My characters</h2>
+<h2>Craftline – my characters</h2>
 {% include "_chars.html" %}
+
+<div class="grid">
+<section class="card">
+  <h2>NameScore</h2>
+  {% if ns.chars %}
+  <table class="list">{% for c in ns.chars %}
+    <tr><td><b>{{ c.name }}</b><br><span class="small muted">{{ c.rank_name or 'no rank yet' }}{% if c.next %} · next at {{ c.next }}{% endif %}</span></td>
+        <td class="num">{{ c.count }} rated</td>
+        <td class="num">{% if c.score %}<b class="q-{{ c.score.quality }}">{{ c.score.score }}</b>{% else %}<span class="muted">–</span>{% endif %}</td></tr>
+  {% endfor %}</table>
+  {% if ns.opt_out %}<p class="small warn">You opted out: your characters are shown nowhere.</p>{% endif %}
+  {% if ns.conflicts %}<p class="small warn">Already claimed by someone else (an admin will check): {{ ns.conflicts|join(', ') }}</p>{% endif %}
+  {% else %}<p class="muted">Nothing uploaded.</p>{% endif %}
+</section>
+<section class="card">
+  <h2>Gatherline</h2>
+  <p><span class="big">{{ my_routes }}</span> <span class="muted">shared routes</span></p>
+  <p class="small muted">Switch “Share on Foreverline” off in Gatherline to remove a route.</p>
+</section>
+<section class="card">
+  <h2>Paceline</h2>
+  {% if my_runs %}
+  <table class="list">{% for r in my_runs %}
+    <tr><td><b>{{ r.char }}</b> <span class="small muted">{{ r.start_level }}–{{ r.level }}</span>{% if r.suspicious %}<br><span class="small warn">hidden: {{ r.suspicious }}</span>{% endif %}</td><td class="num">{{ r.time|dur }}</td></tr>
+  {% endfor %}</table>
+  {% else %}<p class="muted">No runs shared.</p>{% endif %}
+  <p class="small muted">Set a run to private in Paceline to remove it.</p>
+</section>
+</div>
 
 <section class="card danger">
   <h2>Delete everything</h2>
-  <p>Deletes your account here and all characters, professions and recipes you uploaded. Your Craftline
-  addon in the game is not affected.</p>
+  <p>Deletes your account here and everything you uploaded (Craftline, NameScore, routes, runs). Your addons in the game are not affected.</p>
   <form method="post" action="/me/delete"><input type="hidden" name="csrf_token" value="{{ csrf }}">
     <label><input type="checkbox" name="confirm" value="yes" required> Yes, delete all my data</label>
     <button class="btn warn">Delete</button></form>

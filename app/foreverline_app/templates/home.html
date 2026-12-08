@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block main %}
+<h1>Hello, {{ user.name }}</h1>
+<p class="muted">Everything our group shares from the game. Upload your own data with the
+<a href="/me">Foreverline app</a>.</p>
+<div class="grid tiles">
+  <a class="card tile c-craftline" href="/craftline"><h2>Craftline</h2><p>Who can craft what, and what the materials cost.</p><span class="big">{{ counts.recipes }}</span> <span class="muted">recipes</span></a>
+  <a class="card tile c-namescore" href="/namescore"><h2>NameScore</h2><p>Hall of fame, name of the week and the judges.</p><span class="big">{{ counts.names }}</span> <span class="muted">rated names</span></a>
+  <a class="card tile c-gatherline" href="/routes"><h2>Gatherline routes</h2><p>Shared gathering routes to import in the game.</p><span class="big">{{ counts.routes }}</span> <span class="muted">routes</span></a>
+  <a class="card tile c-paceline" href="/paceline"><h2>Paceline</h2><p>Leveling leaderboards per RestedXP guide, ghosts for the game.</p><span class="big">{{ counts.boards }}</span> <span class="muted">guides</span></a>
+</div>
+{% endblock %}

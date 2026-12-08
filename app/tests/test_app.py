@@ -95,7 +95,7 @@ def test_login_rejects_wrong_state(env):
 
 def test_pages_need_login(env):
     client, _, _ = env
-    r = client.get("/professions", follow_redirects=False)
+    r = client.get("/craftline/professions", follow_redirects=False)
     assert r.status_code == 303 and r.headers["location"] == "/"
 
 
@@ -116,12 +116,12 @@ def test_upload_flow_and_views(env):
     assert con.execute("SELECT COUNT(*) FROM recipes WHERE key = 'i2580'").fetchone()[0] == 0
     assert con.execute("SELECT vendor FROM items WHERE id = 2880").fetchone()[0] == 5  # 4.6 rounded
 
-    page = client.get("/?q=bronze").text
+    page = client.get("/craftline?q=bronze").text
     assert "Bronzene Kettenhandschuhe" in page
-    page = client.get("/recipe/i2851").text
+    page = client.get("/craftline/recipe/i2851").text
     # 4 x 120 + 2 x 5 = 490 copper
     assert "4s 90c" in page and "Drakner" in page and "Alex" in page
-    assert "Blacksmithing" in client.get("/professions").text
+    assert "Blacksmithing" in client.get("/craftline/professions").text
 
 
 def test_prices_merge_keeps_known_and_newest(tmp_path):
