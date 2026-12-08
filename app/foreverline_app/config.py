@@ -15,7 +15,7 @@ class Settings:
     db_path: str
     secure_cookies: bool = True
     retention_days: int = 365      # delete a person's data after this long without upload
-    max_upload_bytes: int = 4 * 1024 * 1024
+    max_upload_bytes: int = 16 * 1024 * 1024
 
     @property
     def redirect_uri(self) -> str:

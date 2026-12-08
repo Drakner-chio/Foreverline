@@ -308,7 +308,7 @@ func summary(res map[string]any) string {
 		return "uploaded"
 	}
 	parts := ""
-	for _, k := range []string{"chars", "recipes", "votes", "routes", "runs"} {
+	for _, k := range []string{"chars", "recipes", "votes", "routes", "runs", "drops", "items"} {
 		if v, ok := res[k].(float64); ok {
 			if parts != "" {
 				parts += ", "

@@ -55,11 +55,21 @@
   {% else %}<p class="muted">No runs shared.</p>{% endif %}
   <p class="small muted">Set a run to private in Paceline to remove it.</p>
 </section>
+{% if 'heatline' in LIVE %}<section class="card">
+  <h2>Heatline</h2>
+  <p><span class="big">{{ my_hl }}</span> <span class="muted">shared characters</span> · <a href="/heatline/player/{{ user.discord_id }}">show</a></p>
+  <p class="small muted">In Heatline: Settings → foreverline.de → “Share this character” off removes it.</p>
+</section>{% endif %}
+{% if 'gearshare' in LIVE %}<section class="card">
+  <h2>GearShare</h2>
+  <p><span class="big">{{ my_wishes }}</span> <span class="muted">wishes</span></p>
+  <p class="small muted">In GearShare: Settings → Foreverline to stop sharing wish lists or drops.</p>
+</section>{% endif %}
 </div>
 
 <section class="card danger">
   <h2>Delete everything</h2>
-  <p>Deletes your account here and everything you uploaded (Craftline, NameScore, routes, runs). Your addons in the game are not affected.</p>
+  <p>Deletes your account here and everything you uploaded. Your addons in the game are not affected.</p>
   <form method="post" action="/me/delete"><input type="hidden" name="csrf_token" value="{{ csrf }}">
     <label><input type="checkbox" name="confirm" value="yes" required> Yes, delete all my data</label>
     <button class="btn warn">Delete</button></form>

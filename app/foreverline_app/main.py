@@ -18,7 +18,7 @@ from fastapi.templating import Jinja2Templates
 from starlette.middleware.sessions import SessionMiddleware
 
 from . import config as config_mod
-from . import craftline, gatherline, namescore, paceline
+from . import craftline, gatherline, gearshare, heatline, namescore, paceline
 from .db import connect, delete_user, now, purge_inactive
 from .discord import DiscordClient, DiscordError, authorize_url
 from .icons import Icons
@@ -26,6 +26,10 @@ from .icons import Icons
 log = logging.getLogger("foreverline")
 HERE = Path(__file__).parent
 SESSION_DAYS = 7
+
+# Modules whose data the site accepts and shows. A module only goes in here together with its part of
+# the privacy policy (site/templates/datenschutz.html, legal.yml) after Alex confirmed it – see CLAUDE.md.
+LIVE = {"craftline", "namescore", "gatherline", "paceline"}
 
 SECURITY_HEADERS = {
     "Content-Security-Policy": "default-src 'self'; img-src 'self' data:; style-src 'self'; font-src 'self'; "
@@ -41,9 +45,13 @@ def token_hash(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
 
-def create_app(settings=None, discord: DiscordClient | None = None, icons: Icons | None = None) -> FastAPI:
+def create_app(settings=None, discord: DiscordClient | None = None, icons: Icons | None = None,
+               live_modules=None) -> FastAPI:
     settings = settings or config_mod.load()
     con = connect(settings.db_path)
+    con.executescript(heatline.SCHEMA)
+    con.executescript(gearshare.SCHEMA)
+    live = set(live_modules or LIVE)
     icons = icons or Icons(str(Path(settings.db_path).parent / "icons"))
 
     def wanted_icons() -> list[int]:
@@ -85,6 +93,8 @@ def create_app(settings=None, discord: DiscordClient | None = None, icons: Icons
     templates.env.filters["date"] = lambda t: (
         datetime.fromtimestamp(t, timezone.utc).strftime("%Y-%m-%d") if t else "–")
     templates.env.globals["PROF_NAMES"] = craftline.PROF_NAMES
+    templates.env.globals["LIVE"] = live
+    templates.env.filters["km"] = heatline.km
 
     def duration(sec):
         if sec is None:
@@ -133,7 +143,9 @@ def create_app(settings=None, discord: DiscordClient | None = None, icons: Icons
         uid = user["discord_id"]
         return {"c": craftline.crafter(con, uid), "ns": namescore.mine(con, uid),
                 "my_routes": con.execute("SELECT COUNT(*) FROM gl_routes WHERE discord_id = ?", (uid,)).fetchone()[0],
-                "my_runs": paceline.my_runs(con, uid)}
+                "my_runs": paceline.my_runs(con, uid),
+                "my_hl": con.execute("SELECT COUNT(*) FROM hl_chars c JOIN hl_accounts a USING (account) WHERE a.discord_id = ?", (uid,)).fetchone()[0],
+                "my_wishes": con.execute("SELECT COUNT(*) FROM gs_wishes WHERE discord_id = ?", (uid,)).fetchone()[0]}
 
     def page(request: Request, name: str, user: dict | None, status: int = 200, **ctx) -> HTMLResponse:
         return templates.TemplateResponse(request, name, {"user": user, "csrf": csrf(request), **ctx},
@@ -150,6 +162,8 @@ def create_app(settings=None, discord: DiscordClient | None = None, icons: Icons
             "names": len(namescore.scores(con)),
             "routes": con.execute("SELECT COUNT(*) FROM gl_routes").fetchone()[0],
             "boards": len(paceline.boards(con)),
+            "zones": len(heatline.overview(con)["zones"]) if "heatline" in live else 0,
+            "wishes": con.execute("SELECT COUNT(*) FROM gs_wishes").fetchone()[0] if "gearshare" in live else 0,
         }
         return page(request, "home.html", user, counts=counts)
 
@@ -272,7 +286,8 @@ def create_app(settings=None, discord: DiscordClient | None = None, icons: Icons
                     text="Your account and everything you uploaded have been deleted.")
 
     # ------------------------------------------------------------- upload
-    MODULES = {"craftline": craftline, "namescore": namescore, "gatherline": gatherline, "paceline": paceline}
+    MODULES = {"craftline": craftline, "namescore": namescore, "gatherline": gatherline, "paceline": paceline,
+               "heatline": heatline, "gearshare": gearshare}
 
     def token_user(request: Request) -> str | None:
         auth = request.headers.get("authorization", "")
@@ -284,7 +299,7 @@ def create_app(settings=None, discord: DiscordClient | None = None, icons: Icons
 
     @app.post("/api/{module}/upload")
     async def upload(request: Request, module: str):
-        mod = MODULES.get(module)
+        mod = MODULES.get(module) if module in live else None
         if not mod:
             return JSONResponse({"error": "unknown module"}, 404)
         uid = token_user(request)
@@ -309,7 +324,11 @@ def create_app(settings=None, discord: DiscordClient | None = None, icons: Icons
     async def ingame(request: Request):
         if not token_user(request):
             return JSONResponse({"error": "missing or unknown upload key"}, 401)
-        return JSONResponse({"interface": "16001", "paceline": {"ghosts": paceline.ghosts(con)}})
+        uid = token_user(request)
+        out = {"interface": "16001", "paceline": {"ghosts": paceline.ghosts(con)}}
+        if "gearshare" in live:
+            out["gearshare"] = gearshare.ingame(con, uid)
+        return JSONResponse(out)
 
     # ------------------------------------------------------------ NameScore
     @app.get("/namescore", response_class=HTMLResponse)
@@ -367,6 +386,68 @@ def create_app(settings=None, discord: DiscordClient | None = None, icons: Icons
             return Response(status_code=404)
         return FileResponse(icons.path(int(stem)), media_type="image/png",
                             headers={"Cache-Control": "public, max-age=2592000, immutable"})
+
+    # ------------------------------------------------------------- Heatline
+    def need(module: str):
+        if module not in live:
+            raise HTTPException(status_code=404)
+
+    zone_cache: dict[tuple, bytes] = {}
+
+    @app.get("/heatline", response_class=HTMLResponse)
+    async def hl_overview(request: Request, user: dict = Depends(require_user)):
+        need("heatline")
+        return page(request, "hl_overview.html", user, o=heatline.overview(con))
+
+    @app.get("/heatline/zone/{map_id}", response_class=HTMLResponse)
+    async def hl_zone(request: Request, map_id: int, who: str = "", user: dict = Depends(require_user)):
+        need("heatline")
+        z = heatline.zone(con, map_id, who if who.isdigit() else None)
+        if not z:
+            return page(request, "message.html", user, status=404, title="Not found", text="Nobody shares this zone.")
+        return page(request, "hl_zone.html", user, z=z, who=who if who.isdigit() else "")
+
+    @app.get("/heatline/img/zone/{map_id}")
+    async def hl_zone_png(request: Request, map_id: int, who: str = "", user: dict = Depends(require_user)):
+        need("heatline")
+        z = heatline.zone(con, map_id, who if who.isdigit() else None)
+        if not z or not z["rows"]:
+            return Response(status_code=404)
+        stamp = con.execute("SELECT MAX(uploaded) FROM hl_chars").fetchone()[0]
+        key = (map_id, who, stamp)
+        if key not in zone_cache:
+            if len(zone_cache) > 200:
+                zone_cache.clear()
+            zone_cache[key] = await asyncio.to_thread(heatline.render_zone, z["rows"])
+        return Response(zone_cache[key], media_type="image/png", headers={"Cache-Control": "private, max-age=600"})
+
+    @app.get("/heatline/player/{discord_id}", response_class=HTMLResponse)
+    async def hl_player(request: Request, discord_id: str, user: dict = Depends(require_user)):
+        need("heatline")
+        p = heatline.player(con, discord_id) if discord_id.isdigit() else None
+        if not p:
+            return page(request, "message.html", user, status=404, title="Not found", text="Nothing shared.")
+        return page(request, "hl_player.html", user, p=p)
+
+    @app.get("/heatline/img/activity/{aid}")
+    async def hl_activity_png(request: Request, aid: int, user: dict = Depends(require_user)):
+        need("heatline")
+        png = await asyncio.to_thread(heatline.render_activity, con, aid)
+        if not png:
+            return Response(status_code=404)
+        return Response(png, media_type="image/png", headers={"Cache-Control": "private, max-age=3600"})
+
+    # ------------------------------------------------------------ GearShare
+    @app.get("/gearshare", response_class=HTMLResponse)
+    async def gs_planner(request: Request, instance: str = "", user: dict = Depends(require_user)):
+        need("gearshare")
+        inst = int(instance) if instance.isdigit() else None
+        return page(request, "gs_planner.html", user, p=gearshare.planner(con, inst), instance=inst)
+
+    @app.get("/gearshare/drops", response_class=HTMLResponse)
+    async def gs_drops(request: Request, q: str = "", user: dict = Depends(require_user)):
+        need("gearshare")
+        return page(request, "gs_drops.html", user, rows=gearshare.drops(con, q[:80]), q=q)
 
     @app.get("/healthz")
     async def healthz():

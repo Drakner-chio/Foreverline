@@ -23,6 +23,8 @@ type Module struct {
 var All = []Module{
 	{ID: "craftline", Name: "Craftline", File: "Craftline.lua", Global: "CraftlineDB", Extract: Craftline},
 	{ID: "gatherline", Name: "Gatherline", File: "Gatherline.lua", Global: "GatherlineDB", Extract: Gatherline},
+	{ID: "gearshare", Name: "GearShare", File: "GearShare.lua", Global: "GearShareDB", Extract: GearShare},
+	{ID: "heatline", Name: "Heatline", File: "Heatline.lua", Global: "HeatlineDB", Extract: Heatline},
 	{ID: "namescore", Name: "NameScore", File: "NameScore.lua", Global: "NameScoreDB", Extract: NameScore},
 	{ID: "paceline", Name: "Paceline", File: "Paceline.lua", Global: "PacelineDB", Extract: Paceline},
 }

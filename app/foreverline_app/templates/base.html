@@ -18,6 +18,8 @@
       <a href="/namescore">NameScore</a>
       <a href="/routes">Routes</a>
       <a href="/paceline">Paceline</a>
+      {% if 'heatline' in LIVE %}<a href="/heatline">Heatline</a>{% endif %}
+      {% if 'gearshare' in LIVE %}<a href="/gearshare">GearShare</a>{% endif %}
       <a href="/me">My data</a>
       <form method="post" action="/logout"><input type="hidden" name="csrf_token" value="{{ csrf }}"><button class="link">Log out</button></form>
     </nav>

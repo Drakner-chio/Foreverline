@@ -30,6 +30,8 @@ var describe = map[string]string{
 	"gatherline": "Only routes you marked “Share on Foreverline” in Gatherline.",
 	"namescore":  "Your own characters, the ratings they gave and your opt-out setting – never other players' votes.",
 	"paceline":   "Your own runs, unless you set them private or switched sharing off in Paceline.",
+	"heatline":   "Where your shared characters have been in the game world (heatmap, activities of the last 30 days).",
+	"gearshare":  "Your characters' wish lists and the drops you saw in instances – each switchable in GearShare.",
 }
 
 type Server struct {

@@ -188,3 +188,16 @@ textarea.code{width:100%;background:var(--bg2);border:1px dashed var(--gold);bor
 @media (max-width:720px){.shop-body{grid-template-columns:1fr}}
 .pframe img{display:block;width:100%;height:100%;border-radius:2px;image-rendering:auto}
 img.dot{border:1px solid var(--sh-edge);border-radius:3px;background:none}
+.c-heatline{--c:#ff6a2b}.c-gearshare{--c:#9d7bff}
+.heatmap{background:#0b0d10;border:1px solid var(--line);border-radius:var(--r);padding:8px;margin:8px 0;text-align:center}
+.heatmap img{max-width:100%;height:auto;border-radius:8px}
+.acts{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.act{margin:0;background:var(--bg2);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.act img{display:block;width:100%;height:auto}
+.act figcaption{padding:8px 10px}
+.wish-item{display:flex;align-items:center;gap:8px}
+.wish-item img{border-radius:3px;border:1px solid var(--line)}
+.who{display:inline-block;margin:2px 6px 2px 0;padding:2px 8px;border-radius:99px;background:var(--bg2);border:1px solid var(--line);font-size:13px}
+.who.have{opacity:.4;text-decoration:line-through}
+.cls-warrior{color:#c69b6d}.cls-paladin{color:#f48cba}.cls-hunter{color:#aad372}.cls-rogue{color:#fff468}.cls-priest{color:#fff}
+.cls-shaman{color:#0070dd}.cls-mage{color:#3fc7eb}.cls-warlock{color:#8788ee}.cls-druid{color:#ff7c0a}

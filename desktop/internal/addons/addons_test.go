@@ -124,3 +124,28 @@ func TestPaceline(t *testing.T) {
 		t.Fatal("share=false must upload nothing")
 	}
 }
+
+func TestHeatlineAndGearShare(t *testing.T) {
+	if _, err := Heatline(map[string]any{}); err != ErrNothing {
+		t.Fatal("no table must mean nothing")
+	}
+	db := parse(t, `HeatlineDB = { ["settings"] = {}, ["foreverline"] = { ["format"] = 1, ["account"] = "4o226hm1",
+		["chars"] = { ["Tank-Forever"] = { ["name"] = "Tank", ["maps"] = { { ["cells"] = "5,1.3" } } } } } }`, "HeatlineDB")
+	out, err := Heatline(db)
+	if err != nil || out["account"] != "4o226hm1" || out["chars"].(map[string]any)["Tank-Forever"] == nil {
+		t.Fatalf("heatline: %v %v", out, err)
+	}
+	if _, ok := out["settings"]; ok {
+		t.Fatal("settings must not be uploaded")
+	}
+	out, _ = GearShare(map[string]any{"wishes": 1})
+	if len(out["wishlists"].(map[string]any)) != 0 {
+		t.Fatal("no table = empty wish lists")
+	}
+	db = parse(t, `GearShareDB = { ["foreverline"] = { ["format"] = 1, ["locale"] = "deDE",
+		["drops"] = { [7719] = { ["iid"] = 189, ["n"] = 3 } }, ["wishlists"] = { ["A-B"] = { ["name"] = "A" } } } }`, "GearShareDB")
+	out, _ = GearShare(db)
+	if out["drops"].(map[string]any)["7719"] == nil || out["wishlists"].(map[string]any)["A-B"] == nil {
+		t.Fatalf("gearshare: %v", out)
+	}
+}

@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}GearShare{% endblock %}
+{% block main %}
+<h1>GearShare <span class="muted small">Wish lists</span></h1>
+<p class="crumb"><a href="/gearshare">Wish lists</a> · <a href="/gearshare/drops">Drop database</a></p>
+<form class="search" method="get">
+  <select name="instance" aria-label="Instance"><option value="">All instances</option>
+    {% for id, name in p.instances %}<option value="{{ id }}"{% if id == instance %} selected{% endif %}>{{ name }}</option>{% endfor %}</select>
+  <button class="btn primary">Show</button>
+</form>
+{% for g in p.groups %}
+<section class="card">
+  <h2>{{ g.instance }}{% if g.boss %} <span class="muted">› {{ g.boss }}</span>{% endif %}</h2>
+  <table class="list">
+    {% for it in g.entries %}
+    <tr><td class="wish-item">{% set u = icon_url(it.icon) %}{% if u %}<img src="{{ u }}" alt="" width="28" height="28" loading="lazy">{% endif %}
+        <b class="{% if it.q is not none %}q-{{ ['poor','common','uncommon','rare','epic','legendary'][it.q] if it.q < 6 else 'epic' }}{% endif %}">{{ it.name }}</b>
+        {% if it.slot %}<span class="muted small">{{ it.slot }}</span>{% endif %}</td>
+      <td>{% for w in it.who %}<span class="who cls-{{ (w.class or '')|lower }}{% if w.have %} have{% endif %}" title="{{ w.player }}">{{ w.char }}</span>{% endfor %}</td></tr>
+    {% endfor %}
+  </table>
+</section>
+{% else %}
+<p class="empty">No wish lists shared yet.</p>
+{% endfor %}
+<p class="small muted">Greyed out = already has it. Item names appear once GearShare sends them; until then items show their number.</p>
+{% endblock %}

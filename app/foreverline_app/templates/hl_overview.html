@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Heatline{% endblock %}
+{% block main %}
+<h1>Heatline</h1>
+<p class="muted">Where the group's characters have been. Only game-world positions; shared per character in Heatline.</p>
+<div class="cols">
+<section class="card">
+  <h2>This week</h2>
+  {% if o.people %}
+  <table class="list">
+    <thead><tr><th>#</th><th>Player</th><th class="num">7 days</th><th class="num">All time</th></tr></thead>
+    <tbody>{% for p in o.people %}
+    <tr><td class="muted">{{ loop.index }}</td><td><a href="/heatline/player/{{ p.discord_id }}">{{ p.player }}</a></td>
+        <td class="num"><b>{{ p.week|km }} km</b></td><td class="num muted">{{ p.total|km }} km</td></tr>
+    {% endfor %}</tbody>
+  </table>
+  {% else %}<p class="empty">Nobody shares yet.</p>{% endif %}
+</section>
+<section class="card">
+  <h2>Zones</h2>
+  {% if o.zones %}
+  <table class="list">
+    <thead><tr><th>Zone</th><th class="num">Players</th><th class="num">Distance</th></tr></thead>
+    <tbody>{% for z in o.zones %}
+    <tr><td><a href="/heatline/zone/{{ z.map_id }}">{{ z.name or 'Map ' ~ z.map_id }}</a></td><td class="num">{{ z.people }}</td><td class="num">{{ z.yards|km }} km</td></tr>
+    {% endfor %}</tbody>
+  </table>
+  {% else %}<p class="muted">–</p>{% endif %}
+</section>
+</div>
+{% endblock %}

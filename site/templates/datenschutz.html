@@ -80,6 +80,15 @@
     <li><b>Paceline:</b> Ihre Leveling-Runs, sofern Sie sie nicht auf privat gestellt oder das Teilen
     ausgeschaltet haben (Charaktername, Klasse, Volk, Fraktion, Stufen, Spielzeiten, Erfahrung,
     Abschnitte pro Guide).</li>
+    {% if legal.heatline_live %}<li><b>Heatline:</b> für jeden Charakter, den Sie im Addon zum Teilen freigegeben haben
+    (Standard: an): Name, Realm, Klasse, wo er in der Spielwelt unterwegs war (Heatmap-Felder pro Zone,
+    Routen der Aktivitäten der letzten 30 Tage mit Zeitpunkten), zurückgelegte Strecken und Zeiten pro Tag
+    und Fortbewegungsart. Es handelt sich nur um Positionen im Spiel, keine echten Standorte.</li>{% endif %}
+    {% if legal.gearshare_live %}<li><b>GearShare:</b> die Wunschlisten Ihrer Charaktere (Name, Realm, Klasse, Fraktion,
+    gewünschte Gegenstände mit Herkunft, ob Sie sie schon besitzen, Zeitpunkte) sowie anonyme
+    Drop-Beobachtungen (Gegenstand, Instanz, Boss, Anzahl, Zeitpunkt – ohne Namen). Beides ist im Addon
+    abschaltbar. Wer in der Gruppe einen Gegenstand wünscht, kommt mit dem Charakternamen über
+    „ForeverlineData“ auch ins Spiel der anderen Mitglieder.</li>{% endif %}
   </ul>
   <p>Zusätzlich senden wir zu jedem Upload eine kurze Prüfsumme des WoW-Account-Ordners, damit
   Uploads mehrerer WoW-Accounts auseinandergehalten werden können; der Ordnername selbst wird nicht
@@ -102,7 +111,7 @@
   {% set n.de = n.de + 1 %}<h2>{{ n.de }}. Die Foreverline-App</h2>
   <p>Die App läuft auf Ihrem Windows-PC. Sie liest nur die SavedVariables der genannten Addons in Ihrem
   WoW-Ordner und schreibt dort das Addon „ForeverlineData“ (Daten von der Seite für das Spiel, z. B.
-  Ghosts der Paceline-Bestenlisten). Ihr Upload-Schlüssel wird verschlüsselt für Ihren
+  Ghosts der Paceline-Bestenlisten{% if legal.gearshare_live %}, Herkunft und Wünsche für GearShare{% endif %}). Ihr Upload-Schlüssel wird verschlüsselt für Ihren
   Windows-Benutzer auf dem PC gespeichert. Die App verbindet sich mit app.foreverline.de und fragt
   zweimal am Tag bei GitHub (GitHub Inc., USA) nach, ob es eine neue Version gibt; dabei erfährt
   GitHub Ihre IP-Adresse. Die App selbst wird über GitHub heruntergeladen. Abschalten können Sie die
@@ -195,6 +204,15 @@
       coordinates of the route). No character names.</li>
       <li><b>Paceline:</b> your leveling runs unless you set them private or switched sharing off
       (character name, class, race, faction, levels, play times, experience, sections per guide).</li>
+      {% if legal.heatline_live %}<li><b>Heatline:</b> for every character you share in the addon (on by default): name,
+      realm, class, where it went in the game world (heatmap cells per zone, tracks of activities of the
+      last 30 days with times), distances and times per day and way of travel. These are positions in the
+      game only, no real locations.</li>{% endif %}
+      {% if legal.gearshare_live %}<li><b>GearShare:</b> your characters' wish lists (name, realm, class, faction, wanted
+      items with their origin, whether you already have them, times) and anonymous drop observations
+      (item, instance, boss, count, time – no names). Both can be switched off in the addon. Who in the
+      group wants an item also reaches the other members' game with the character name via
+      "ForeverlineData".</li>{% endif %}
     </ul>
     <p>With every upload we also send a short checksum of the WoW account folder so uploads of
     several WoW accounts can be told apart; the folder name itself is not sent.</p>
@@ -215,7 +233,7 @@
     {% set n.en = n.en + 1 %}<h2>{{ n.en }}. The Foreverline app</h2>
     <p>The app runs on your Windows PC. It only reads the SavedVariables of the addons above in your
     WoW folder and writes the addon "ForeverlineData" there (data from the site for the game, e.g.
-    ghosts of the Paceline leaderboards). Your upload key is stored on the PC, encrypted for your
+    ghosts of the Paceline leaderboards{% if legal.gearshare_live %}, origins and wishes for GearShare{% endif %}). Your upload key is stored on the PC, encrypted for your
     Windows user. The app connects to app.foreverline.de and asks GitHub (GitHub Inc., USA) twice a
     day whether there is a new version; GitHub learns your IP address. The app itself is downloaded
     from GitHub. You can quit the app at any time and switch off single addons in its settings.</p>
