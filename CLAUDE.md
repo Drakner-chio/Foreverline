@@ -38,3 +38,11 @@ unverändert. Nie Icons direkt von Wowhead/Blizzard/wago einbinden (Hotlinking).
 selbst: Zuordnung uiMapID → Kacheln aus wago.tools-Tabellen (`UiMapXMapArt`, `UiMapArtTile`,
 `branch=wow_classic_era`), Kacheln (BLP) über `/api/casc/<id>`, zusammengesetzt zu 1002×668 und unter
 `/data/maps` gespeichert. Darüber kommen alle aufgedeckten Gebiete (`WorldMapOverlay` + `WorldMapOverlayTile`), damit die Karte voll aufgedeckt ist. Auch hier kein Hotlinking.
+
+**Discord-Bot (9.12.2026):** Ein Bot „Foreverline“ (gleiche Discord-App wie der Login) ersetzt den
+NameScore-Bot auf Unraid: `app/foreverline_app/discordbot.py`. Ohne Gateway: Posts/Rollen über die
+REST-API (Bot-Token), Slash-Befehle (`/namescore`, `/craft`, `/foreverline channel`) kommen als
+signierte HTTP-Requests an `/discord/interactions` (Ed25519, Public Key). Was gepostet wird, ergibt sich
+aus dem Vergleich vor/nach einem Upload; Wochenrückblick sonntags 19 Uhr. Wer unter /me „Don't mention
+me“ wählt, wird nirgends genannt und bekommt keine Rangrolle. Schalter: `bot_live` in `legal.yml` +
+`"bot"` in `LIVE` – erst nach Alex' Bestätigung des Datenschutztexts.

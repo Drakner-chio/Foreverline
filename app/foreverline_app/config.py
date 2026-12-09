@@ -16,6 +16,11 @@ class Settings:
     secure_cookies: bool = True
     retention_days: int = 365      # delete a person's data after this long without upload
     max_upload_bytes: int = 16 * 1024 * 1024
+    bot_token: str = ""            # Discord bot (optional): token, app public key, language
+    bot_public_key: str = ""
+    bot_lang: str = "de"
+    recap_day: int = 6             # weekly recap: 0 = Monday … 6 = Sunday, -1 = off
+    recap_hour: int = 19
 
     @property
     def redirect_uri(self) -> str:
@@ -41,4 +46,9 @@ def load() -> Settings:
         db_path=os.environ.get("DB_PATH", "/data/app.db"),
         secure_cookies=os.environ.get("SECURE_COOKIES", "1") != "0",
         retention_days=int(os.environ.get("RETENTION_DAYS", "365")),
+        bot_token=os.environ.get("DISCORD_BOT_TOKEN", "").strip(),
+        bot_public_key=os.environ.get("DISCORD_PUBLIC_KEY", "").strip(),
+        bot_lang=os.environ.get("BOT_LANG", "de").strip() or "de",
+        recap_day=int(os.environ.get("RECAP_DAY", "6")),
+        recap_hour=int(os.environ.get("RECAP_HOUR", "19")),
     )

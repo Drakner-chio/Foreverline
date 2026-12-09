@@ -60,6 +60,16 @@
   <p><span class="big">{{ my_hl }}</span> <span class="muted">shared characters</span> · <a href="/heatline/player/{{ user.discord_id }}">show</a></p>
   <p class="small muted">In Heatline: Settings → foreverline.de → “Share this character” off removes it.</p>
 </section>{% endif %}
+{% if 'bot' in LIVE %}<section class="card">
+  <h2>Discord bot</h2>
+  <p>The Foreverline bot posts news from the addons in our Discord (new recipes, records, level milestones,
+  shared routes, NameScore ranks, weekly recaps) and gives NameScore judge ranks as roles.</p>
+  <p>{% if quiet %}<b>You are left out:</b> the bot doesn't mention you and you get no rank role.{% else %}You are mentioned with your Discord name.{% endif %}</p>
+  <form method="post" action="/me/discord"><input type="hidden" name="csrf_token" value="{{ csrf }}">
+    {% if quiet %}<button class="btn" name="mention" value="yes">Mention me again</button>
+    {% else %}<button class="btn" name="mention" value="no">Don't mention me in Discord</button>{% endif %}
+  </form>
+</section>{% endif %}
 {% if 'gearshare' in LIVE %}<section class="card">
   <h2>GearShare</h2>
   <p><span class="big">{{ my_wishes }}</span> <span class="muted">wishes</span></p>

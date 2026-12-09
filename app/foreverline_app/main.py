@@ -21,6 +21,7 @@ from . import config as config_mod
 from . import craftline, gatherline, gearshare, heatline, namescore, paceline
 from .db import connect, delete_user, now, purge_inactive
 from .discord import DiscordClient, DiscordError, authorize_url
+from .discordbot import SCHEMA as BOT_SCHEMA, Bot, verify as verify_interaction
 from .icons import Icons
 from .maps import Maps
 
@@ -47,14 +48,20 @@ def token_hash(token: str) -> str:
 
 
 def create_app(settings=None, discord: DiscordClient | None = None, icons: Icons | None = None,
-               live_modules=None, maps: Maps | None = None) -> FastAPI:
+               live_modules=None, maps: Maps | None = None, bot_transport=None) -> FastAPI:
     settings = settings or config_mod.load()
     con = connect(settings.db_path)
     con.executescript(heatline.SCHEMA)
     con.executescript(gearshare.SCHEMA)
+    con.executescript(BOT_SCHEMA)
     live = set(live_modules or LIVE)
     icons = icons or Icons(str(Path(settings.db_path).parent / "icons"))
     maps = maps or Maps(str(Path(settings.db_path).parent / "maps"))
+    # the Discord bot only runs when it is live (privacy text confirmed) and has its keys
+    bot = Bot(con, settings.bot_token, settings.discord_client_id, settings.discord_guild_id,
+              settings.bot_public_key, settings.base_url, settings.bot_lang, settings.recap_day,
+              settings.recap_hour, bot_transport) \
+        if "bot" in live and settings.bot_token and settings.bot_public_key else None
 
     def wanted_maps() -> list[int]:
         ids = [r[0] for r in con.execute("SELECT DISTINCT map_id FROM hl_maps")]
@@ -88,16 +95,32 @@ def create_app(settings=None, discord: DiscordClient | None = None, icons: Icons
                         log.warning("map fetch failed: %s", e)
                 # icons still to do: come back in 10 minutes, otherwise every 6 hours
                 await asyncio.sleep(600 if more else 6 * 3600)
-        task = asyncio.create_task(housekeeping())
+        async def bot_loop():
+            with contextlib.suppress(Exception):
+                await bot.register()
+            last_sync = 0.0
+            while True:
+                try:
+                    if asyncio.get_running_loop().time() - last_sync > 6 * 3600:
+                        last_sync = asyncio.get_running_loop().time()
+                        await bot.sync_roles()
+                    await bot.pump()
+                except Exception as e:  # noqa: BLE001
+                    log.warning("bot: %s", e)
+                await asyncio.sleep(20)
+        tasks = [asyncio.create_task(housekeeping())]
+        if bot:
+            tasks.append(asyncio.create_task(bot_loop()))
         yield
-        task.cancel()
+        for t in tasks:
+            t.cancel()
 
     app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
     app.add_middleware(SessionMiddleware, secret_key=settings.session_secret,
                        session_cookie="fl_session", max_age=SESSION_DAYS * 86400,
                        same_site="lax", https_only=settings.secure_cookies)
     app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
-    app.state.con, app.state.settings = con, settings
+    app.state.con, app.state.settings, app.state.bot = con, settings, bot
 
     templates = Jinja2Templates(directory=HERE / "templates")
     templates.env.filters["money"] = craftline.money
@@ -158,7 +181,8 @@ def create_app(settings=None, discord: DiscordClient | None = None, icons: Icons
                 "my_routes": con.execute("SELECT COUNT(*) FROM gl_routes WHERE discord_id = ?", (uid,)).fetchone()[0],
                 "my_runs": paceline.my_runs(con, uid),
                 "my_hl": con.execute("SELECT COUNT(*) FROM hl_chars c JOIN hl_accounts a USING (account) WHERE a.discord_id = ?", (uid,)).fetchone()[0],
-                "my_wishes": con.execute("SELECT COUNT(*) FROM gs_wishes WHERE discord_id = ?", (uid,)).fetchone()[0]}
+                "my_wishes": con.execute("SELECT COUNT(*) FROM gs_wishes WHERE discord_id = ?", (uid,)).fetchone()[0],
+                "quiet": con.execute("SELECT 1 FROM bot_quiet WHERE discord_id = ?", (uid,)).fetchone() is not None}
 
     def page(request: Request, name: str, user: dict | None, status: int = 200, **ctx) -> HTMLResponse:
         return templates.TemplateResponse(request, name, {"user": user, "csrf": csrf(request), **ctx},
@@ -294,9 +318,33 @@ def create_app(settings=None, discord: DiscordClient | None = None, icons: Icons
         if confirm != "yes":
             return RedirectResponse("/me", 303)
         delete_user(con, user["discord_id"])
+        if bot:  # take the rank role away again
+            asyncio.get_running_loop().create_task(bot.sync_roles({user["discord_id"]}))
         request.session.clear()
         return page(request, "message.html", None, title="Deleted",
                     text="Your account and everything you uploaded have been deleted.")
+
+    @app.post("/me/discord")
+    async def me_discord(request: Request, csrf_token: str = Form(""), mention: str = Form(""),
+                         user: dict = Depends(require_user)):
+        check_csrf(request, csrf_token)
+        if mention == "no":
+            con.execute("INSERT OR IGNORE INTO bot_quiet (discord_id) VALUES (?)", (user["discord_id"],))
+        else:
+            con.execute("DELETE FROM bot_quiet WHERE discord_id = ?", (user["discord_id"],))
+        if bot:
+            asyncio.get_running_loop().create_task(bot.sync_roles({user["discord_id"]}))
+        return RedirectResponse("/me", 303)
+
+    @app.post("/discord/interactions")
+    async def interactions(request: Request):
+        if not bot:
+            return JSONResponse({"error": "not here"}, 404)
+        body = await request.body()
+        if not verify_interaction(bot.public_key, request.headers.get("x-signature-ed25519", ""),
+                                  request.headers.get("x-signature-timestamp", ""), body):
+            return JSONResponse({"error": "bad signature"}, 401)
+        return JSONResponse(bot.handle(json.loads(body)))
 
     # ------------------------------------------------------------- upload
     MODULES = {"craftline": craftline, "namescore": namescore, "gatherline": gatherline, "paceline": paceline,
@@ -323,12 +371,22 @@ def create_app(settings=None, discord: DiscordClient | None = None, icons: Icons
             return JSONResponse({"error": "upload too large"}, 413)
         try:
             up = mod.parse_upload(json.loads(body))
+            snap = bot.snapshot(module, uid) if bot else None
             res = mod.import_upload(con, uid, up)
         except json.JSONDecodeError:
             return JSONResponse({"error": "not JSON"}, 400)
         except craftline.UploadError as e:
             return JSONResponse({"error": str(e)}, 422)
         res = res if isinstance(res, dict) else res.as_dict()
+        if bot:
+            roles = bot.after_upload(module, uid, snap)
+
+            async def tell():
+                with contextlib.suppress(Exception):
+                    if roles:
+                        await bot.sync_roles({uid})
+                    await bot.pump()
+            asyncio.get_running_loop().create_task(tell())
         if module == "craftline":
             asyncio.get_running_loop().create_task(icons.fetch_many(wanted_icons()))
         if module in ("heatline", "gatherline"):

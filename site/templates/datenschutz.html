@@ -18,7 +18,7 @@
   eigenen Server. Ein Zugriffsprotokoll wird nicht geführt.</p>
   <p>Zusätzlich gibt es den Bereich <b>app.foreverline.de</b> für die Mitglieder unserer Spielgruppe:
   Dort meldet man sich mit Discord an und kann Daten aus unseren WoW-Addons teilen, die man mit der
-  <b>Foreverline-App</b> hochlädt. Was dabei verarbeitet wird, steht in den Abschnitten 5 bis 8.</p>
+  <b>Foreverline-App</b> hochlädt. Was dabei verarbeitet wird, steht in den Abschnitten 5 bis {{ 9 if legal.bot_live else 8 }}.</p>
   {% else %}
   <p>Diese Webseite setzt keine Cookies, nutzt kein Tracking und keine Analyse-Werkzeuge und lädt
   keine Inhalte von anderen Anbietern nach – Schriften und Bilder kommen vom eigenen Server.
@@ -102,6 +102,29 @@
   Gruppe zu teilen); für die Anzeige bewerteter Charakternamen anderer Spieler Art. 6 Abs. 1 lit. f
   DSGVO (berechtigtes Interesse an der Community-Funktion, mit Abmeldemöglichkeit im Addon).</p>
 
+  {% if legal.bot_live %}
+  {% set n.de = n.de + 1 %}<h2>{{ n.de }}. Discord-Bot</h2>
+  <p>Unser Bot „Foreverline“ postet auf dem Gruppen-Discord-Server Neuigkeiten aus den hochgeladenen
+  Daten: neu gelernte Rezepte (Craftline), neue Gruppenrekorde und Level-Meilensteine (Paceline), neu
+  geteilte Routen (Gatherline), Aufstiege im Richterrang und neue Einträge in der Ruhmeshalle
+  (NameScore) sowie einmal pro Woche einen Rückblick, unter anderem mit den zurückgelegten Kilometern
+  aus Heatline. Genannt werden dabei Charakternamen und Ihr Discord-Name (als Erwähnung, ohne
+  Benachrichtigung). Außerdem vergibt der Bot Ihren NameScore-Richterrang als Rolle auf dem Server.</p>
+  <p>Mit Befehlen wie <code>/craft</code> oder <code>/namescore</code> können Mitglieder im Discord
+  Daten abfragen, die sie auch auf app.foreverline.de sehen. Discord übermittelt uns dafür den Befehl,
+  die Discord-Nutzer-ID, die Berechtigungen auf dem Server und den Kanal. Wir speichern davon nichts –
+  außer bei dem Admin-Befehl, der festlegt, in welchem Kanal gepostet wird, den Kanal.</p>
+  <p>Posts und Rollen liegen danach bei Discord (Discord Netherlands BV bzw. Discord Inc., USA; es gilt
+  <a href="https://discord.com/privacy" rel="noopener" target="_blank">discord.com/privacy</a>) und sind
+  für die Mitglieder des Gruppen-Servers sichtbar. Unter „My data“ können Sie einstellen, dass der Bot
+  Sie nicht erwähnt; dann bekommen Sie auch keine Rangrolle. Bereits gepostete Nachrichten löscht ein
+  Admin auf Wunsch.</p>
+  <p>Für den Bot speichern wir: die Posts der letzten 30 Tage (für den Wochenrückblick), den Richterrang,
+  den Sie zuletzt als Rolle bekommen haben, und Ihre Einstellung „nicht erwähnen“. Rechtsgrundlage ist
+  Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an Community-Funktionen innerhalb der Gruppe, mit
+  Widerspruchsmöglichkeit unter „My data“).</p>
+  {% endif %}
+
   {% set n.de = n.de + 1 %}<h2>{{ n.de }}. Speicherdauer und Löschen</h2>
   <p>Unter „My data“ können Sie jederzeit Ihr Konto und alle Uploads löschen. Lädt jemand 12 Monate
   lang nichts hoch, löschen wir seine Daten automatisch. NameScore-Bewertungen älter als 180 Tage
@@ -148,7 +171,7 @@
     nothing from other providers – fonts and pictures come from their own server. No access log is kept.</p>
     <p>In addition there is <b>app.foreverline.de</b> for the members of our gaming group: you log in
     with Discord and can share data from our WoW addons that you upload with the <b>Foreverline app</b>.
-    What is processed there is described in sections 5 to 8.</p>
+    What is processed there is described in sections 5 to {{ 9 if legal.bot_live else 8 }}.</p>
     {% else %}
     <p>This website sets no cookies, uses no tracking or analytics and loads nothing from other
     providers – fonts and pictures come from its own server. There are no user accounts and no forms.
@@ -223,6 +246,28 @@
     <p>Legal basis is Art. 6 (1) (b) GDPR (you upload the data yourself to share it with the group);
     for showing rated character names of other players Art. 6 (1) (f) GDPR (legitimate interest in the
     community feature, with an opt-out in the addon).</p>
+
+    {% if legal.bot_live %}
+    {% set n.en = n.en + 1 %}<h2>{{ n.en }}. Discord bot</h2>
+    <p>Our bot "Foreverline" posts news from the uploaded data on the group's Discord server: newly
+    learned recipes (Craftline), new group records and level milestones (Paceline), newly shared routes
+    (Gatherline), judge rank-ups and new hall-of-fame entries (NameScore), and once a week a recap,
+    among others with the distances from Heatline. Character names and your Discord name (as a mention,
+    without notification) are named. The bot also gives your NameScore judge rank as a role on the
+    server.</p>
+    <p>With commands like <code>/craft</code> or <code>/namescore</code> members can look up data in
+    Discord that they can also see on app.foreverline.de. For this Discord sends us the command, the
+    Discord user ID, the permissions on the server and the channel. We store none of it – except, for
+    the admin command that sets where to post, the channel.</p>
+    <p>Posts and roles are then held by Discord (Discord Netherlands BV or Discord Inc., USA; see
+    <a href="https://discord.com/privacy" rel="noopener" target="_blank">discord.com/privacy</a>) and are
+    visible to the members of the group's server. Under "My data" you can tell the bot not to mention
+    you; you then also get no rank role. An admin deletes messages already posted on request.</p>
+    <p>For the bot we store: the posts of the last 30 days (for the weekly recap), the judge rank you
+    last got as a role, and your "don't mention me" setting. Legal basis is Art. 6 (1) (f) GDPR
+    (legitimate interest in community features within the group, with an objection option under
+    "My data").</p>
+    {% endif %}
 
     {% set n.en = n.en + 1 %}<h2>{{ n.en }}. Retention and deletion</h2>
     <p>Under "My data" you can delete your account and all uploads at any time. If someone uploads
