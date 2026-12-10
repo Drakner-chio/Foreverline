@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"time"
 
@@ -121,7 +122,7 @@ func (s *Server) handle(w http.ResponseWriter, r *http.Request) {
 	}
 	data := map[string]any{
 		"Version": s.App.Version, "Saved": r.URL.Query().Get("saved") != "",
-		"HasKey": s.Cfg.Key() != "", "Server": s.Cfg.ServerURL(),
+		"HasKey": s.Cfg.Key() != "", "Server": s.Cfg.ServerURL(), "Mac": runtime.GOOS == "darwin",
 		"GameDir": s.Cfg.GameDir, "GameOK": wow.IsGameDir(s.Cfg.GameDir), "Candidates": wow.Candidates(),
 		"Modules": mods, "Statuses": s.App.Statuses(), "Problem": s.App.Problem(),
 		"InGame": s.App.InGameMessage(), "Autostart": s.Cfg.AutostartOn(), "Update": upd,

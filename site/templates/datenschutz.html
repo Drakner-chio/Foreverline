@@ -132,10 +132,10 @@
   privat stellen oder nicht mehr teilen, verschwindet beim nächsten Upload auch hier.</p>
 
   {% set n.de = n.de + 1 %}<h2>{{ n.de }}. Die Foreverline-App</h2>
-  <p>Die App läuft auf Ihrem Windows-PC. Sie liest nur die SavedVariables der genannten Addons in Ihrem
+  <p>Die App läuft auf Ihrem Windows-PC{% if legal.mac_live %} oder Mac{% endif %}. Sie liest nur die SavedVariables der genannten Addons in Ihrem
   WoW-Ordner und schreibt dort das Addon „ForeverlineData“ (Daten von der Seite für das Spiel, z. B.
   Ghosts der Paceline-Bestenlisten{% if legal.gearshare_live %}, Herkunft und Wünsche für GearShare{% endif %}). Ihr Upload-Schlüssel wird verschlüsselt für Ihren
-  Windows-Benutzer auf dem PC gespeichert. Die App verbindet sich mit app.foreverline.de und fragt
+  Windows-Benutzer auf dem PC gespeichert{% if legal.mac_live %}, auf dem Mac im Schlüsselbund Ihres Benutzers{% endif %}. Die App verbindet sich mit app.foreverline.de und fragt
   zweimal am Tag bei GitHub (GitHub Inc., USA) nach, ob es eine neue Version gibt; dabei erfährt
   GitHub Ihre IP-Adresse. Die App selbst wird über GitHub heruntergeladen. Abschalten können Sie die
   App jederzeit, einzelne Addons in den App-Einstellungen.</p>
@@ -276,10 +276,10 @@
     in the addon disappears here with the next upload.</p>
 
     {% set n.en = n.en + 1 %}<h2>{{ n.en }}. The Foreverline app</h2>
-    <p>The app runs on your Windows PC. It only reads the SavedVariables of the addons above in your
+    <p>The app runs on your Windows PC{% if legal.mac_live %} or Mac{% endif %}. It only reads the SavedVariables of the addons above in your
     WoW folder and writes the addon "ForeverlineData" there (data from the site for the game, e.g.
     ghosts of the Paceline leaderboards{% if legal.gearshare_live %}, origins and wishes for GearShare{% endif %}). Your upload key is stored on the PC, encrypted for your
-    Windows user. The app connects to app.foreverline.de and asks GitHub (GitHub Inc., USA) twice a
+    Windows user{% if legal.mac_live %}; on the Mac it is kept in your user's keychain{% endif %}. The app connects to app.foreverline.de and asks GitHub (GitHub Inc., USA) twice a
     day whether there is a new version; GitHub learns your IP address. The app itself is downloaded
     from GitHub. You can quit the app at any time and switch off single addons in its settings.</p>
     {% endif %}

@@ -4,7 +4,6 @@ package main
 
 import (
 	"context"
-	_ "embed"
 	"flag"
 	"io"
 	"log"
@@ -24,9 +23,6 @@ import (
 )
 
 var version = "dev" // set by the build: -ldflags "-X main.version=1.0.0"
-
-//go:embed icon.ico
-var icon []byte
 
 func setupLog() {
 	dir := config.Dir()
@@ -78,8 +74,7 @@ func main() {
 	srv.Update = func() (string, string) { upd.Lock(); defer upd.Unlock(); return upd.v, upd.url }
 
 	onReady := func() {
-		systray.SetIcon(icon)
-		systray.SetTitle("Foreverline")
+		setTrayIcon()
 		systray.SetTooltip("Foreverline")
 		mStatus := systray.AddMenuItem("Starting …", "")
 		mStatus.Disable()

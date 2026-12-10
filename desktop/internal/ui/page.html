@@ -44,7 +44,7 @@ th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;le
 <form method="post" action="save">
 <section class="card">
   <h2>1 · Upload key</h2>
-  {{if .HasKey}}<p class="small muted">A key is stored (encrypted for your Windows user). Paste a new one only if you made a new key on the website.</p>{{else}}
+  {{if .HasKey}}<p class="small muted">A key is stored ({{if .Mac}}in your macOS keychain{{else}}encrypted for your Windows user{{end}}). Paste a new one only if you made a new key on the website.</p>{{else}}
   <p>Log in on the website with Discord, open <b>My data</b>, make an upload key and paste it here.</p>{{end}}
   <input type="password" name="key" placeholder="{{if .HasKey}}•••••••• (unchanged){{else}}flu_…{{end}}" autocomplete="off">
   <p class="small"><button class="link" formaction="open-site" formnovalidate>Open the website</button>
@@ -54,9 +54,9 @@ th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;le
 <section class="card">
   <h2>2 · WoW folder</h2>
   <p class="small muted">The folder that contains <code>WTF</code> and <code>Interface</code> (for example <code>…\World of Warcraft\_classic_era_</code>).</p>
-  <input type="text" name="gamedir" value="{{.GameDir}}" placeholder="C:\…">
+  <input type="text" name="gamedir" value="{{.GameDir}}" placeholder="{{if .Mac}}/Applications/World of Warcraft/…{{else}}C:\…{{end}}">
   {{if and .GameDir (not .GameOK)}}<p class="small" style="color:var(--warn)">There is no WTF\Account folder here.</p>{{end}}
-  {{if .Candidates}}<p class="small muted" style="margin:8px 0 0">Found on this PC:</p><ul class="cands">{{range .Candidates}}<li><code>{{.}}</code></li>{{end}}</ul>{{end}}
+  {{if .Candidates}}<p class="small muted" style="margin:8px 0 0">Found on this computer:</p><ul class="cands">{{range .Candidates}}<li><code>{{.}}</code></li>{{end}}</ul>{{end}}
 </section>
 
 <section class="card">
@@ -70,7 +70,7 @@ th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;le
 
 <section class="card">
   <label class="row" style="border:0;padding:0"><input type="checkbox" name="autostart" value="1"{{if .Autostart}} checked{{end}}>
-    <span>Start with Windows <span class="small muted">(runs quietly next to the clock)</span></span></label>
+    <span>{{if .Mac}}Start when you log in <span class="small muted">(runs quietly in the menu bar)</span>{{else}}Start with Windows <span class="small muted">(runs quietly next to the clock)</span>{{end}}</span></label>
 </section>
 
 <div class="actions">

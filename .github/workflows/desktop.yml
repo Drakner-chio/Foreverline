@@ -52,5 +52,53 @@ jobs:
           else
             gh release create "$tag" Foreverline.exe Foreverline.exe.sha256 \
               --title "Foreverline app ${tag#app-v}" \
-              --notes "Windows app for foreverline.de. Not code-signed: on first start choose 'More info' → 'Run anyway'."
+              --notes "App for foreverline.de – Foreverline.exe for Windows, Foreverline-mac.zip for macOS 11+ (Apple chips and Intel). Not code-signed: Windows – on first start choose 'More info' → 'Run anyway'. Mac – move Foreverline.app to Applications, open it, then System Settings → Privacy & Security → 'Open Anyway'."
           fi
+
+  mac:
+    needs: build
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.23"
+          cache-dependency-path: desktop/go.sum
+      - name: Vet (macOS)
+        run: go vet ./...
+      - name: Build Foreverline.app
+        run: |
+          v=dev
+          case "$GITHUB_REF" in refs/tags/app-v*) v="${GITHUB_REF#refs/tags/app-v}";; esac
+          for arch in arm64 amd64; do
+            GOOS=darwin GOARCH=$arch CGO_ENABLED=1 go build -trimpath \
+              -ldflags "-s -w -X main.version=$v" -o "fl-$arch" ./cmd/foreverline
+          done
+          app=Foreverline.app
+          mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
+          lipo -create -output "$app/Contents/MacOS/Foreverline" fl-arm64 fl-amd64
+          sed "s/__VERSION__/${v/dev/0.0.0}/g" packaging/mac/Info.plist > "$app/Contents/Info.plist"
+          mkdir AppIcon.iconset
+          for s in 16 32 128 256 512; do
+            sips -z $s $s packaging/mac/icon.png --out "AppIcon.iconset/icon_${s}x${s}.png" >/dev/null
+            sips -z $((s*2)) $((s*2)) packaging/mac/icon.png --out "AppIcon.iconset/icon_${s}x${s}@2x.png" >/dev/null
+          done
+          iconutil -c icns AppIcon.iconset -o "$app/Contents/Resources/AppIcon.icns"
+          codesign --force --deep -s - "$app"     # ad-hoc: no Apple ID, but a valid signature
+          ditto -c -k --keepParent "$app" Foreverline-mac.zip
+          shasum -a 256 Foreverline-mac.zip > Foreverline-mac.zip.sha256
+          lipo -info "$app/Contents/MacOS/Foreverline"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Foreverline-mac
+          path: |
+            desktop/Foreverline-mac.zip
+            desktop/Foreverline-mac.zip.sha256
+      - name: Release
+        if: startsWith(github.ref, 'refs/tags/app-v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${GITHUB_REF#refs/tags/}" Foreverline-mac.zip Foreverline-mac.zip.sha256 --clobber

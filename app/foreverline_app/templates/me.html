@@ -5,9 +5,12 @@
 <div class="cols">
 <section class="card">
   <h2>1 · Foreverline app</h2>
-  <p>The app runs next to the clock and uploads your own addon data when you log out or <code>/reload</code>.</p>
-  <p><a class="btn primary" href="https://github.com/Drakner-chio/Foreverline/releases/latest">Download for Windows</a></p>
-  <p class="small muted">Not code-signed: on first start Windows shows “Windows protected your PC” → <i>More info</i> → <i>Run anyway</i>.</p>
+  <p>The app runs next to the clock{% if 'mac' in LIVE %} (Windows) or in the menu bar (Mac){% endif %} and uploads your own addon data when you log out or <code>/reload</code>.</p>
+  <p><a class="btn primary" href="https://github.com/Drakner-chio/Foreverline/releases/latest/download/Foreverline.exe">Download for Windows</a>
+  {% if 'mac' in LIVE %}<a class="btn primary" href="https://github.com/Drakner-chio/Foreverline/releases/latest/download/Foreverline-mac.zip">Download for Mac</a>{% endif %}
+  <span class="small muted">· <a href="https://github.com/Drakner-chio/Foreverline/releases/latest">all versions</a></span></p>
+  <p class="small muted">Not code-signed: on first start Windows shows “Windows protected your PC” → <i>More info</i> → <i>Run anyway</i>.{% if 'mac' in LIVE %}
+  Mac: unzip, move <i>Foreverline.app</i> to <i>Applications</i>, open it once, then <i>System Settings</i> → <i>Privacy &amp; Security</i> → <i>Open Anyway</i>.{% endif %}</p>
 </section>
 <section class="card">
   <h2>2 · Upload key</h2>
