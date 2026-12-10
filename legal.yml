@@ -34,4 +34,4 @@ gearshare_live: true
 
 # Discord-Bot „Foreverline“ (Posts, Rang-Rollen, Slash-Befehle): Datenschutz-Teil erscheint erst bei true –
 # zusammen mit "bot" in LIVE (app/foreverline_app/main.py) umstellen, nachdem Alex den Text bestätigt hat.
-bot_live: false
+bot_live: true

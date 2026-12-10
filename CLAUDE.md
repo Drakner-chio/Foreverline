@@ -45,4 +45,4 @@ REST-API (Bot-Token), Slash-Befehle (`/namescore`, `/craft`, `/foreverline chann
 signierte HTTP-Requests an `/discord/interactions` (Ed25519, Public Key). Was gepostet wird, ergibt sich
 aus dem Vergleich vor/nach einem Upload; Wochenrückblick sonntags 19 Uhr. Wer unter /me „Don't mention
 me“ wählt, wird nirgends genannt und bekommt keine Rangrolle. Schalter: `bot_live` in `legal.yml` +
-`"bot"` in `LIVE` – erst nach Alex' Bestätigung des Datenschutztexts.
+`"bot"` in `LIVE` – Text am 10.12.2026 von Alex bestätigt, beide umgestellt (live).
