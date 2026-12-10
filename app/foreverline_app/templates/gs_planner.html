@@ -1,12 +1,12 @@
 {% extends "base.html" %}
-{% block title %}GearShare{% endblock %}
+{% block title %}{{ t("GearShare") }}{% endblock %}
 {% block main %}
-<h1>GearShare <span class="muted small">Wish lists</span></h1>
-<p class="crumb"><a href="/gearshare">Wish lists</a> · <a href="/gearshare/drops">Drop database</a></p>
+<h1>{{ t("GearShare") }} <span class="muted small">{{ t("Wish lists") }}</span></h1>
+<p class="crumb"><a href="/gearshare">{{ t("Wish lists") }}</a> · <a href="/gearshare/drops">{{ t("Drop database") }}</a></p>
 <form class="search" method="get">
-  <select name="instance" aria-label="Instance"><option value="">All instances</option>
+  <select name="instance" aria-label="{{ t("Instance") }}"><option value="">{{ t("All instances") }}</option>
     {% for id, name in p.instances %}<option value="{{ id }}"{% if id == instance %} selected{% endif %}>{{ name }}</option>{% endfor %}</select>
-  <button class="btn primary">Show</button>
+  <button class="btn primary">{{ t("Show") }}</button>
 </form>
 {% for g in p.groups %}
 <section class="card">
@@ -21,7 +21,7 @@
   </table>
 </section>
 {% else %}
-<p class="empty">No wish lists shared yet.</p>
+<p class="empty">{{ t("No wish lists shared yet.") }}</p>
 {% endfor %}
-<p class="small muted">Greyed out = already has it. Item names appear once GearShare sends them; until then items show their number.</p>
+<p class="small muted">{{ t("Greyed out = already has it. Item names appear once GearShare sends them; until then items show their number.") }}</p>
 {% endblock %}

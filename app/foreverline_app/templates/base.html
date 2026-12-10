@@ -1,27 +1,28 @@
 <!doctype html>
-<html lang="en">
+<html lang="{{ lang }}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>{% block title %}App{% endblock %} – Foreverline</title>
+<title>{% block title %}{{ t("App") }}{% endblock %} – {{ t("Foreverline") }}</title>
 <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/static/app.css">
 </head>
 <body>
 <header class="top">
   <div class="wrap top-in">
-    <a class="brand" href="/"><img src="/static/favicon.svg" alt="" width="26" height="26"><span>Foreverline <b>App</b></span></a>
+    <a class="brand" href="/"><img src="/static/favicon.svg" alt="" width="26" height="26"><span>{{ t("Foreverline") }} <b>{{ t("App") }}</b></span></a>
     {% if user %}
     <nav class="nav">
-      <a href="/craftline">Craftline</a>
-      <a href="/namescore">NameScore</a>
-      <a href="/routes">Routes</a>
-      <a href="/paceline">Paceline</a>
-      {% if 'heatline' in LIVE %}<a href="/heatline">Heatline</a>{% endif %}
-      {% if 'gearshare' in LIVE %}<a href="/gearshare">GearShare</a>{% endif %}
-      <a href="/me">My data</a>
-      <form method="post" action="/logout"><input type="hidden" name="csrf_token" value="{{ csrf }}"><button class="link">Log out</button></form>
+      <a href="/craftline">{{ t("Craftline") }}</a>
+      <a href="/namescore">{{ t("NameScore") }}</a>
+      <a href="/routes">{{ t("Routes") }}</a>
+      <a href="/paceline">{{ t("Paceline") }}</a>
+      {% if 'heatline' in LIVE %}<a href="/heatline">{{ t("Heatline") }}</a>{% endif %}
+      {% if 'gearshare' in LIVE %}<a href="/gearshare">{{ t("GearShare") }}</a>{% endif %}
+      <a href="/me">{{ t("My data") }}</a>
+      {% if 'lang' in LIVE %}<form method="post" action="/lang"><input type="hidden" name="csrf_token" value="{{ csrf }}"><input type="hidden" name="next" value="{{ request.url.path }}{% if request.url.query %}?{{ request.url.query }}{% endif %}"><button class="link" name="lang" value="{{ 'en' if lang == 'de' else 'de' }}" title="{{ t('Language') }}">{{ 'English' if lang == 'de' else 'Deutsch' }}</button></form>{% endif %}
+      <form method="post" action="/logout"><input type="hidden" name="csrf_token" value="{{ csrf }}"><button class="link">{{ t("Log out") }}</button></form>
     </nav>
     {% endif %}
   </div>
@@ -31,9 +32,9 @@
 </main>
 <footer class="foot">
   <div class="wrap">
-    <a href="https://foreverline.de/">foreverline.de</a>
-    <a href="https://foreverline.de/impressum/">Impressum / Legal notice</a>
-    <a href="https://foreverline.de/datenschutz/">Datenschutz / Privacy</a>
+    <a href="https://foreverline.de/">{{ t("foreverline.de") }}</a>
+    <a href="https://foreverline.de/impressum/">{{ t("Impressum / Legal notice") }}</a>
+    <a href="https://foreverline.de/datenschutz/">{{ t("Datenschutz / Privacy") }}</a>
   </div>
 </footer>
 </body>

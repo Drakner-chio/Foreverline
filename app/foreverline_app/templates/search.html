@@ -1,24 +1,24 @@
 {% extends "base.html" %}
 {% block main %}
 <form class="search" method="get" action="/craftline">
-  <input type="search" name="q" value="{{ q }}" placeholder="Search a recipe or item …" aria-label="Search">
-  <select name="prof" aria-label="Profession">
-    <option value="">All professions</option>
-    {% for p in profs %}<option value="{{ p }}"{% if p == prof %} selected{% endif %}>{{ PROF_NAMES[p] }}</option>{% endfor %}
+  <input type="search" name="q" value="{{ q }}" placeholder="{{ t("Search a recipe or item …") }}" aria-label="{{ t("Search") }}">
+  <select name="prof" aria-label="{{ t("Profession") }}">
+    <option value="">{{ t("All professions") }}</option>
+    {% for p in profs %}<option value="{{ p }}"{% if p == prof %} selected{% endif %}>{{ t(PROF_NAMES[p]) }}</option>{% endfor %}
   </select>
-  <button class="btn primary">Search</button>
+  <button class="btn primary">{{ t("Search") }}</button>
 </form>
 {% if results %}
-<p class="muted">{{ results|length }} recipe{{ '' if results|length == 1 else 's' }}{% if results|length >= 300 %} (first 300){% endif %}</p>
+<p class="muted">{{ results|length }} {{ tn("recipe", "recipes", results|length) }}{% if results|length >= 300 %} ({{ t("first 300") }}){% endif %}</p>
 <table class="list">
-  <thead><tr><th>Recipe</th><th>Profession</th><th class="num">Crafters</th></tr></thead>
+  <thead><tr><th>{{ t("Recipe") }}</th><th>{{ t("Profession") }}</th><th class="num">{{ t("Crafters") }}</th></tr></thead>
   <tbody>
   {% for r in results %}
-  <tr><td><a href="/craftline/recipe/{{ r.key }}">{{ r.title }}</a></td><td>{{ PROF_NAMES.get(r.prof, '–') }}</td><td class="num">{{ r.crafters }}</td></tr>
+  <tr><td><a href="/craftline/recipe/{{ r.key }}">{{ r.title }}</a></td><td>{{ t(PROF_NAMES.get(r.prof, '–')) }}</td><td class="num">{{ r.crafters }}</td></tr>
   {% endfor %}
   </tbody>
 </table>
 {% else %}
-<p class="empty">{% if q or prof %}Nothing found.{% else %}Nobody has uploaded anything yet. Get your upload key under <a href="/me">My data</a>.{% endif %}</p>
+<p class="empty">{% if q or prof %}{{ t("Nothing found.") }}{% else %}{{ t("Nobody has uploaded anything yet. Get your upload key under") }} <a href="/me">{{ t("My data") }}</a>.{% endif %}</p>
 {% endif %}
 {% endblock %}

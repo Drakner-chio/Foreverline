@@ -1,29 +1,29 @@
 {% extends "base.html" %}
-{% block title %}{{ r.name or 'Route' }} – Gatherline{% endblock %}
+{% block title %}{{ r.name or 'Route' }} – {{ t("Gatherline") }}{% endblock %}
 {% block main %}
-<p class="crumb"><a href="/routes">Routes</a> › {{ r.zone or '–' }}</p>
+<p class="crumb"><a href="/routes">{{ t("Routes") }}</a> › {{ r.zone or '–' }}</p>
 <h1>{{ r.name or 'Route' }}</h1>
 {% if has_picture %}
 <section class="card act-big">
   <img src="/routes/img/{{ r.ref }}" alt="Map of {{ r.name or 'the route' }}" width="1000" height="667">
-  <p class="small muted">Gold: the stops · the arrows show which way round the route goes.</p>
+  <p class="small muted">{{ t("Gold: the stops · the arrows show which way round the route goes.") }}</p>
 </section>
 {% endif %}
 <div class="cols">
   <section class="card">
-    <h2>Import in the game</h2>
-    <p class="small">Select the line, copy it (Ctrl+C), then in Gatherline: <b>Routes → Import</b>.</p>
+    <h2>{{ t("Import in the game") }}</h2>
+    <p class="small">{{ t("Select the line, copy it (Ctrl+C), then in Gatherline") }}: <b>{{ t("Routes → Import") }}</b>.</p>
     <textarea class="code" readonly rows="6">{{ r.code }}</textarea>
   </section>
   <section class="card">
-    <h2>Details</h2>
+    <h2>{{ t("Details") }}</h2>
     <table class="list">
-      <tr><td>Zone</td><td>{{ r.zone or '–' }}</td></tr>
-      <tr><td>Nodes</td><td>{{ r.kinds|join(', ') or '–' }}</td></tr>
-      <tr><td>Spawns</td><td>{{ r.nodes or '–' }}</td></tr>
-      <tr><td>Length</td><td>{% if r.length %}{{ r.length }} yards{% else %}–{% endif %}{% if r.walked %} <span class="muted">(real walking paths)</span>{% endif %}</td></tr>
-      <tr><td>Shared by</td><td>{{ r.player }}</td></tr>
-      <tr><td>Last change</td><td>{{ r.updated|date }}</td></tr>
+      <tr><td>{{ t("Zone") }}</td><td>{{ r.zone or '–' }}</td></tr>
+      <tr><td>{{ t("Nodes") }}</td><td>{{ r.kinds|join(', ') or '–' }}</td></tr>
+      <tr><td>{{ t("Spawns") }}</td><td>{{ r.nodes or '–' }}</td></tr>
+      <tr><td>{{ t("Length") }}</td><td>{% if r.length %}{{ r.length }} {{ t("yards") }}{% else %}–{% endif %}{% if r.walked %} <span class="muted">({{ t("real walking paths") }})</span>{% endif %}</td></tr>
+      <tr><td>{{ t("Shared by") }}</td><td>{{ r.player }}</td></tr>
+      <tr><td>{{ t("Last change") }}</td><td>{{ r.updated|date }}</td></tr>
     </table>
   </section>
 </div>

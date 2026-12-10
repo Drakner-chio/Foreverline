@@ -1,21 +1,21 @@
 {% extends "base.html" %}
-{% block title %}{{ p.user.name }} – Heatline{% endblock %}
+{% block title %}{{ p.user.name }} – {{ t("Heatline") }}{% endblock %}
 {% block main %}
-<p class="crumb"><a href="/heatline">Heatline</a></p>
+<p class="crumb"><a href="/heatline">{{ t("Heatline") }}</a></p>
 <h1>{{ p.user.name }}</h1>
 {% for c in p.chars %}
 <section class="card">
-  <h2>{{ c.name }} <span class="muted small">{{ (c.class or '')|capitalize }} · last logout {{ c.updated|date }}</span></h2>
-  <p><span class="big">{{ c.total.yards|km }} km</span> <span class="muted">· {{ (c.total.moving or 0)|dur }} moving</span></p>
-  <p class="small muted">{% for m, y in (c.total.modes or {}).items() %}{{ m }} {{ y|km }} km{% if not loop.last %} · {% endif %}{% endfor %}</p>
-  {% if c.maps %}<p class="small">Zones: {% for m in c.maps[:8] %}<a href="/heatline/zone/{{ m.map_id }}?who={{ p.user.discord_id }}">{{ m.name or m.map_id }}</a> ({{ m.yards|km }} km){% if not loop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+  <h2>{{ c.name }} <span class="muted small">{{ t((c.class or '')|capitalize) }} · {{ t("last logout") }} {{ c.updated|date }}</span></h2>
+  <p><span class="big">{{ c.total.yards|km }} {{ t("km") }}</span> <span class="muted">· {{ (c.total.moving or 0)|dur }} {{ t("moving") }}</span></p>
+  <p class="small muted">{% for m, y in (c.total.modes or {}).items() %}{{ t(m) }} {{ y|km }} {{ t("km") }}{% if not loop.last %} · {% endif %}{% endfor %}</p>
+  {% if c.maps %}<p class="small">{{ t("Zones") }}: {% for m in c.maps[:8] %}<a href="/heatline/zone/{{ m.map_id }}?who={{ p.user.discord_id }}">{{ m.name or m.map_id }}</a> ({{ m.yards|km }} {{ t("km") }}){% if not loop.last %}, {% endif %}{% endfor %}</p>{% endif %}
   {% if c.acts %}
-  <h2 style="margin-top:18px">Activities (last 30 days)</h2>
+  <h2 style="margin-top:18px">{{ t("Activities (last 30 days") }})</h2>
   <div class="acts">
   {% for a in c.acts[:12] %}
     <a class="act" href="/heatline/activity/{{ a.aid }}">
       <img src="/heatline/img/activity/{{ a.aid }}" alt="" loading="lazy">
-      <span class="cap"><b>{{ a.name or a.auto or 'Activity' }}</b><br><span class="small muted">{{ a.start|date }} · {{ a.yards|km }} km · {{ (a.moving or 0)|dur }}</span></span>
+      <span class="cap"><b>{{ a.name or a.auto or 'Activity' }}</b><br><span class="small muted">{{ a.start|date }} · {{ a.yards|km }} {{ t("km") }} · {{ (a.moving or 0)|dur }}</span></span>
     </a>
   {% endfor %}
   </div>

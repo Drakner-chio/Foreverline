@@ -140,6 +140,9 @@ TEXT = {
         "craft_title": "Wer kann das herstellen?",
         "channel_set": "{addon}: Posts gehen jetzt in diesen Kanal.",
         "channel_off": "{addon}: keine Posts mehr.",
+        "member_set": "Wer sich auf app.foreverline.de anmeldet, bekommt jetzt die Rolle <@&{role}>. "
+                      "Alle bisherigen bekommen sie in den nächsten Sekunden.",
+        "member_off": "Es wird keine Rolle mehr vergeben (die bisher vergebenen bleiben).",
         "quiet": "Du hast eingestellt, dass der Bot dich nicht erwähnt.",
         "unknown": "Das kenne ich nicht.",
         "week_quiet": "Diese Woche war es ruhig.",
@@ -182,6 +185,9 @@ TEXT = {
         "craft_title": "Who can craft this?",
         "channel_set": "{addon}: posts now go to this channel.",
         "channel_off": "{addon}: no more posts.",
+        "member_set": "Everyone who logs in on app.foreverline.de now gets <@&{role}>. "
+                      "Everyone so far gets it in the next seconds.",
+        "member_off": "No role is given any more (roles already given stay).",
         "quiet": "You asked the bot not to mention you.",
         "unknown": "I don't know that one.",
         "week_quiet": "A quiet week.",
@@ -203,7 +209,11 @@ COMMANDS = [
      "options": [{"type": 1, "name": "channel", "description": "Admin: post an addon's news in this channel",
                   "options": [{"type": 3, "name": "addon", "description": "Which addon", "required": True,
                                "choices": [{"name": a, "value": a} for a in ADDONS + ["all"]]},
-                              {"type": 5, "name": "off", "description": "Stop posting for this addon"}]}]},
+                              {"type": 5, "name": "off", "description": "Stop posting for this addon"}]},
+                 {"type": 1, "name": "memberrole",
+                  "description": "Admin: give this role to everyone who logs in on app.foreverline.de",
+                  "options": [{"type": 8, "name": "role", "description": "The role (e.g. one that unlocks the addon channels)"},
+                              {"type": 5, "name": "off", "description": "Stop giving a role"}]}]},
 ]
 
 
@@ -236,6 +246,7 @@ class Bot:
         self.recap_day, self.recap_hour = recap_day, recap_hour
         self.transport = transport
         self.lock = asyncio.Lock()
+        self.members_due = True       # give the member role to everyone once after start / a change
         con.executescript(SCHEMA)
 
     # ------------------------------------------------------------ settings, people
@@ -561,6 +572,32 @@ class Bot:
                         who=self.who(uid), rank=rank_name(rank, faction, self.lang), n=n, char=char.replace("-", " ")))
         return changed
 
+    async def member_role(self, uids: list[str] | None = None, give: bool = True) -> int:
+        """Gives (or takes away) the role an admin chose for people who log in on the site."""
+        role = self.get("member_role")
+        if not role:
+            return 0
+        if uids is None:
+            uids = [r[0] for r in self.con.execute("SELECT discord_id FROM users")]
+        done = 0
+        async with self.lock, self._client() as h:
+            for uid in uids:
+                m = await self._req(h, "GET", f"/guilds/{self.guild}/members/{uid}")
+                if m.status_code >= 300:
+                    continue
+                has = role in m.json().get("roles", [])
+                if give and not has:
+                    r = await self._req(h, "PUT", f"/guilds/{self.guild}/members/{uid}/roles/{role}")
+                elif not give and has:
+                    r = await self._req(h, "DELETE", f"/guilds/{self.guild}/members/{uid}/roles/{role}")
+                else:
+                    continue
+                if r.status_code >= 300:
+                    log.warning("bot: member role for %s: HTTP %s (is the bot's role above it?)", uid, r.status_code)
+                else:
+                    done += 1
+        return done
+
     # ------------------------------------------------------------ slash commands
     def interaction(self, data: dict) -> dict:
         if data.get("type") == 1:
@@ -656,7 +693,15 @@ class Bot:
             args = {o["name"]: o.get("value") for o in sub.get("options") or []}
             if not perms & (1 << 5):
                 text = self.T["unknown"]
+            elif sub.get("name") == "memberrole":
+                if args.get("off") or not args.get("role"):
+                    self.set("member_role", None)
+                    text = self.T["member_off"]
+                else:
+                    self.set("member_role", str(args["role"]))
+                    self.members_due = True
+                    text = self.T["member_set"].format(role=args["role"])
             else:
                 text = self.set_channel(str(args.get("addon")), str(data.get("channel_id")), bool(args.get("off")))
-            return {"type": 4, "data": {"content": text, "flags": EPHEMERAL}}
+            return {"type": 4, "data": {"content": text, "flags": EPHEMERAL, "allowed_mentions": {"parse": []}}}
         return self.interaction(data)

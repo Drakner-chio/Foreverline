@@ -1,19 +1,19 @@
 {% extends "base.html" %}
-{% block title %}{{ a.name }} – Heatline{% endblock %}
+{% block title %}{{ a.name }} – {{ t("Heatline") }}{% endblock %}
 {% block main %}
-<p class="crumb"><a href="/heatline">Heatline</a> · <a href="/heatline/player/{{ a.discord_id }}">{{ a.player }}</a></p>
+<p class="crumb"><a href="/heatline">{{ t("Heatline") }}</a> · <a href="/heatline/player/{{ a.discord_id }}">{{ a.player }}</a></p>
 <h1>{{ a.name }}</h1>
 <p class="muted">{{ a.char }} · {{ a.start|date }}</p>
 <section class="card act-big">
   <img src="/heatline/img/activity/{{ a.aid }}?big=1" alt="Route of {{ a.name }}" width="1800" height="1000">
   <div class="stats">
-    <div><span class="big">{{ a.yards|km }} km</span><span class="small muted">distance</span></div>
-    <div><span class="big">{{ (a.moving or 0)|dur }}</span><span class="small muted">moving</span></div>
-    {% if a.stop and a.start %}<div><span class="big">{{ (a.stop - a.start)|dur }}</span><span class="small muted">total time</span></div>{% endif %}
-    {% if a.moving %}<div><span class="big">{{ '%.1f'|format(a.yards * 0.9144 / a.moving * 3.6) }}</span><span class="small muted">km/h moving</span></div>{% endif %}
+    <div><span class="big">{{ a.yards|km }} {{ t("km") }}</span><span class="small muted">{{ t("distance") }}</span></div>
+    <div><span class="big">{{ (a.moving or 0)|dur }}</span><span class="small muted">{{ t("moving") }}</span></div>
+    {% if a.stop and a.start %}<div><span class="big">{{ (a.stop - a.start)|dur }}</span><span class="small muted">{{ t("total time") }}</span></div>{% endif %}
+    {% if a.moving %}<div><span class="big">{{ '%.1f'|format(a.yards * 0.9144 / a.moving * 3.6) }}</span><span class="small muted">{{ t("km/h moving") }}</span></div>{% endif %}
   </div>
-  {% if a.modes %}<p class="small muted">{% for m, y in a.modes.items() %}{{ m }} {{ y|km }} km{% if not loop.last %} · {% endif %}{% endfor %}</p>{% endif %}
-  {% if a.zones|length > 1 %}<p class="small">Zones: {% for n, y in a.zones %}{{ n }} ({{ y|km }} km){% if not loop.last %}, {% endif %}{% endfor %}</p>{% endif %}
-  <p class="small muted">Green: start · red: end.</p>
+  {% if a.modes %}<p class="small muted">{% for m, y in a.modes.items() %}{{ t(m) }} {{ y|km }} {{ t("km") }}{% if not loop.last %} · {% endif %}{% endfor %}</p>{% endif %}
+  {% if a.zones|length > 1 %}<p class="small">{{ t("Zones") }}: {% for n, y in a.zones %}{{ n }} ({{ y|km }} {{ t("km") }}){% if not loop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+  <p class="small muted">{{ t("Green: start · red: end.") }}</p>
 </section>
 {% endblock %}

@@ -1,61 +1,61 @@
 {% extends "base.html" %}
 {% from "_icons.html" import prof_icon, cart %}
-{% block title %}Craftline{% endblock %}
+{% block title %}{{ t("Craftline") }}{% endblock %}
 {% block main %}
 <form class="shop" method="get" action="/craftline">
   <input type="hidden" name="cat" value="{{ cat }}">
   <div class="shop-head">
-    <a class="shop-logo" href="/craftline">{{ cart(38) }}<span><b>Craftline</b><small>Crafting shop of your group</small></span></a>
+    <a class="shop-logo" href="/craftline">{{ cart(38) }}<span><b>{{ t("Craftline") }}</b><small>{{ t("Crafting shop of your group") }}</small></span></a>
     <div class="shop-search">
-      <input type="search" name="q" value="{{ q }}" placeholder="Search the shop …" aria-label="Search the shop">
-      <button aria-label="Search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M20 20l-4.5-4.5"/></svg></button>
+      <input type="search" name="q" value="{{ q }}" placeholder="{{ t("Search the shop …") }}" aria-label="{{ t("Search the shop") }}">
+      <button aria-label="{{ t("Search") }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M20 20l-4.5-4.5"/></svg></button>
     </div>
-    <a class="shop-hello" href="/craftline/crafter/{{ user.discord_id }}"><small>Hello, {{ user.name }}</small><b>My characters</b></a>
-    <a class="shop-hello" href="/craftline/professions"><small>Who can do what</small><b>Crafters</b></a>
+    <a class="shop-hello" href="/craftline/crafter/{{ user.discord_id }}"><small>{{ t("Hello") }}, {{ user.name }}</small><b>{{ t("My characters") }}</b></a>
+    <a class="shop-hello" href="/craftline/professions"><small>{{ t("Who can do what") }}</small><b>{{ t("Crafters") }}</b></a>
   </div>
   <nav class="shop-cats">
     {% for key, name in CATEGORIES %}
       {% set n = s.total_all if key == 'all' else s.cat_counts.get(key, 0) %}
-      {% if key == 'all' or n %}<a href="{{ link(cat=key) }}"{% if cat == key %} class="on"{% endif %}>{{ name }}</a>{% endif %}
+      {% if key == 'all' or n %}<a href="{{ link(cat=key) }}"{% if cat == key %} class="on"{% endif %}>{{ t(name) }}</a>{% endif %}
     {% endfor %}
-    <span class="shop-group">{{ s.people|length }} in the group</span>
+    <span class="shop-group">{{ s.people|length }} {{ t("in the group") }}</span>
   </nav>
 
   <div class="shop-body">
     <aside class="shop-filters">
-      <h4>Professions</h4>
+      <h4>{{ t("Professions") }}</h4>
       {% for p in PROFS if s.prof_counts.get(p) %}
-      <label class="fbox{% if p in profs %} on{% endif %}"><input type="checkbox" name="prof" value="{{ p }}"{% if p in profs %} checked{% endif %}>{{ PROF_NAMES[p] }}<span>{{ s.prof_counts[p] }}</span></label>
+      <label class="fbox{% if p in profs %} on{% endif %}"><input type="checkbox" name="prof" value="{{ p }}"{% if p in profs %} checked{% endif %}>{{ t(PROF_NAMES[p]) }}<span>{{ s.prof_counts[p] }}</span></label>
       {% endfor %}
 
-      <h4>Crafters</h4>
+      <h4>{{ t("Crafters") }}</h4>
       {% for id, name in s.people %}
       <label class="fbox{% if id in players %} on{% endif %}"><input type="checkbox" name="who" value="{{ id }}"{% if id in players %} checked{% endif %}>{{ name }}</label>
       {% endfor %}
 
       {% if s.has_quality %}
-      <h4>Rarity</h4>
+      <h4>{{ t("Rarity") }}</h4>
       {% for key, name in QUALITY if s.rarity_counts.get(key) or key in rarity %}
-      <label class="fbox q-{{ key }}{% if key in rarity %} on{% endif %}"><input type="checkbox" name="rarity" value="{{ key }}"{% if key in rarity %} checked{% endif %}>{{ name }}<span>{{ s.rarity_counts.get(key, 0) }}</span></label>
+      <label class="fbox q-{{ key }}{% if key in rarity %} on{% endif %}"><input type="checkbox" name="rarity" value="{{ key }}"{% if key in rarity %} checked{% endif %}>{{ t(name) }}<span>{{ s.rarity_counts.get(key, 0) }}</span></label>
       {% endfor %}
       {% endif %}
 
-      <h4>Mat cost up to</h4>
-      <div class="fmax"><input type="text" inputmode="decimal" name="max" value="{{ max }}" placeholder="any" aria-label="Mat cost up to (gold)"><span>gold</span></div>
+      <h4>{{ t("Mat cost up to") }}</h4>
+      <div class="fmax"><input type="text" inputmode="decimal" name="max" value="{{ max }}" placeholder="{{ t("any") }}" aria-label="{{ t("Mat cost up to (gold)") }}"><span>{{ t("gold") }}</span></div>
 
-      <h4>More</h4>
-      <label class="fbox{% if mine %} on{% endif %}"><input type="checkbox" name="mine" value="1"{% if mine %} checked{% endif %}>Only what I can craft</label>
+      <h4>{{ t("More") }}</h4>
+      <label class="fbox{% if mine %} on{% endif %}"><input type="checkbox" name="mine" value="1"{% if mine %} checked{% endif %}>{{ t("Only what I can craft") }}</label>
 
-      <button class="fapply">Apply filters</button>
-      {% if profs or players or rarity or max or mine or q %}<a class="freset" href="/craftline{% if cat != 'all' %}?cat={{ cat }}{% endif %}">Reset filters</a>{% endif %}
+      <button class="fapply">{{ t("Apply filters") }}</button>
+      {% if profs or players or rarity or max or mine or q %}<a class="freset" href="/craftline{% if cat != 'all' %}?cat={{ cat }}{% endif %}">{{ t("Reset filters") }}</a>{% endif %}
     </aside>
 
     <section class="shop-results">
       <div class="shop-bar">
-        <span>{% if s.total %}{{ s.first }}–{{ s.last }} of {{ s.total }} results{% else %}No results{% endif %}{% if q %} for “{{ q }}”{% endif %}</span>
-        <label class="shop-sort">Sort:
-          <select name="sort" aria-label="Sort">{% for key, name in SORTS %}<option value="{{ key }}"{% if key == sort %} selected{% endif %}>{{ name }}</option>{% endfor %}</select>
-          <button class="fapply small">Go</button>
+        <span>{% if s.total %}{{ s.first }}–{{ s.last }} {{ t("of") }} {{ s.total }} {{ t("results") }}{% else %}{{ t("No results") }}{% endif %}{% if q %} {{ t("for “") }}{{ q }}”{% endif %}</span>
+        <label class="shop-sort">{{ t("Sort") }}:
+          <select name="sort" aria-label="{{ t("Sort") }}">{% for key, name in SORTS %}<option value="{{ key }}"{% if key == sort %} selected{% endif %}>{{ t(name) }}</option>{% endfor %}</select>
+          <button class="fapply small">{{ t("Go") }}</button>
         </label>
       </div>
 
@@ -63,27 +63,27 @@
       <div class="pgrid">
         {% for r in s.rows %}
         <a class="pcard q-{{ r.quality or 'none' }}" href="/craftline/recipe/{{ r.key }}">
-          {% if r.mine %}<span class="pband">You can craft it</span>{% endif %}
+          {% if r.mine %}<span class="pband">{{ t("You can craft it") }}</span>{% endif %}
           <div class="ptile"><span class="pglow"></span><span class="pframe">{% set u = icon_url(r.icon) %}{% if u %}<img src="{{ u }}" alt="" width="60" height="60" loading="lazy">{% else %}{{ prof_icon(r.prof, 34) }}{% endif %}</span></div>
           <h3 class="pname">{{ r.title }}{% if r.made > 1 %} <small>×{{ r.made }}</small>{% endif %}</h3>
-          <div class="pprof">{{ PROF_NAMES.get(r.prof, '–') }}{% if r.req %} · Level {{ r.req }}{% endif %}</div>
-          <div class="pprice">{{ r.cost|gold }} <small>mats{% if not r.complete %} *{% endif %}</small></div>
-          {% if r.mine %}<div class="pline good">You can craft it yourself</div>
-          {% else %}<div class="pline">{{ r.crafters|length }} crafter{{ '' if r.crafters|length == 1 else 's' }} in the group</div>{% endif %}
-          <div class="pby">by {{ r.by[0] }}{% if r.by|length > 1 %} +{{ r.by|length - 1 }}{% endif %}</div>
+          <div class="pprof">{{ t(PROF_NAMES.get(r.prof, '–')) }}{% if r.req %} · {{ t("Level") }} {{ r.req }}{% endif %}</div>
+          <div class="pprice">{{ r.cost|gold }} <small>{{ t("mats") }}{% if not r.complete %} *{% endif %}</small></div>
+          {% if r.mine %}<div class="pline good">{{ t("You can craft it yourself") }}</div>
+          {% else %}<div class="pline">{{ r.crafters|length }} {{ tn("crafter in the group", "crafters in the group", r.crafters|length) }}</div>{% endif %}
+          <div class="pby">{{ t("by") }} {{ r.by[0] }}{% if r.by|length > 1 %} +{{ r.by|length - 1 }}{% endif %}</div>
         </a>
         {% endfor %}
       </div>
       {% if s.pages > 1 %}
       <nav class="pager">
-        {% if s.page > 1 %}<a href="{{ link(page=s.page - 1) }}">‹ Previous</a>{% endif %}
+        {% if s.page > 1 %}<a href="{{ link(page=s.page - 1) }}">{{ t("‹ Previous") }}</a>{% endif %}
         {% for n in range(1, s.pages + 1) %}{% if n == s.page %}<b>{{ n }}</b>{% elif n <= 2 or n > s.pages - 2 or (n - s.page)|abs <= 2 %}<a href="{{ link(page=n) }}">{{ n }}</a>{% elif n == 3 or n == s.pages - 2 %}<span>…</span>{% endif %}{% endfor %}
-        {% if s.page < s.pages %}<a href="{{ link(page=s.page + 1) }}">Next ›</a>{% endif %}
+        {% if s.page < s.pages %}<a href="{{ link(page=s.page + 1) }}">{{ t("Next ›") }}</a>{% endif %}
       </nav>
       {% endif %}
-      <p class="small muted">* some material prices unknown (nobody has scanned them with Auctionator yet). Ordering happens in the game – type <code>/crl</code>.</p>
+      <p class="small muted">{{ t("* some material prices unknown (nobody has scanned them with Auctionator yet). Ordering happens in the game – type") }} <code>/crl</code>.</p>
       {% else %}
-      <p class="empty">{% if s.total_all %}Nothing matches these filters.{% else %}Nobody has uploaded anything yet. Get the app under <a href="/me">My data</a>.{% endif %}</p>
+      <p class="empty">{% if s.total_all %}{{ t("Nothing matches these filters.") }}{% else %}{{ t("Nobody has uploaded anything yet. Get the app under") }} <a href="/me">{{ t("My data") }}</a>.{% endif %}</p>
       {% endif %}
     </section>
   </div>

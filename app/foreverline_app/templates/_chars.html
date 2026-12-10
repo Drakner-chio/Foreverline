@@ -1,16 +1,16 @@
 <div class="grid">
 {% for ch in c.chars %}
   <section class="card">
-    <h2>{{ ch.name }}{% if ch.class %} <span class="muted small">{{ ch.class|capitalize }}</span>{% endif %}</h2>
+    <h2>{{ ch.name }}{% if ch.class %} <span class="muted small">{{ t(ch.class|capitalize) }}</span>{% endif %}</h2>
     {% if ch.profs %}
     <table class="list">
       {% for p in ch.profs %}
-      <tr><td><a href="/craftline?prof={{ p.prof }}">{{ PROF_NAMES.get(p.prof, p.prof) }}</a></td><td class="num">{{ p.rank or '–' }}{% if p.max %}/{{ p.max }}{% endif %}</td><td class="num muted">{{ p.count }} recipe{{ "" if p.count == 1 else "s" }}</td></tr>
+      <tr><td><a href="/craftline?prof={{ p.prof }}">{{ t(PROF_NAMES.get(p.prof, p.prof)) }}</a></td><td class="num">{{ p.rank or '–' }}{% if p.max %}/{{ p.max }}{% endif %}</td><td class="num muted">{{ p.count }} {{ tn("recipe", "recipes", p.count) }}</td></tr>
       {% endfor %}
     </table>
-    {% else %}<p class="muted">No professions scanned.</p>{% endif %}
+    {% else %}<p class="muted">{{ t("No professions scanned.") }}</p>{% endif %}
   </section>
 {% else %}
-  <p class="empty">No characters uploaded.</p>
+  <p class="empty">{{ t("No characters uploaded.") }}</p>
 {% endfor %}
 </div>

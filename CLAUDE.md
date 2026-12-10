@@ -1,6 +1,8 @@
 # Hinweise für Claude (Foreverline)
 
-- Chat-Sprache mit Alex: Deutsch. Seiten-UI und Addon-Texte: Englisch.
+- Chat-Sprache mit Alex: Deutsch. Seiten-UI und Addon-Texte: Englisch. app.foreverline.de gibt es zusätzlich
+  auf Deutsch: englischer Text in den Templates ist der Schlüssel (`{{ t("…") }}`), die deutsche Fassung steht in
+  `app/foreverline_app/i18n.py` – neue Texte immer mit `t()` schreiben und dort übersetzen.
 - Nichts erfinden bei Impressum/Datenschutz – nur echte Angaben von Alex (`legal.yml`).
 - Auf der Seite nie „Strava“ erwähnen (`forbidden_words` in `addons.yml` bricht den Build ab).
 
@@ -46,3 +48,7 @@ signierte HTTP-Requests an `/discord/interactions` (Ed25519, Public Key). Was ge
 aus dem Vergleich vor/nach einem Upload; Wochenrückblick sonntags 19 Uhr. Wer unter /me „Don't mention
 me“ wählt, wird nirgends genannt und bekommt keine Rangrolle. Schalter: `bot_live` in `legal.yml` +
 `"bot"` in `LIVE` – Text am 10.12.2026 von Alex bestätigt, beide umgestellt (live).
+
+**Offene Schalter (10.12.2026, warten auf Alex' Bestätigung des Datenschutztexts):** `mac_live` + `"mac"`
+(Mac-App), `lang_live` + `"lang"` (Sprachwahl wird beim Konto gespeichert; Sprache nach Browser geht schon
+ohne Schalter), `member_role_live` + `"memberrole"` (Bot gibt beim Login die Rolle aus `/foreverline memberrole`).

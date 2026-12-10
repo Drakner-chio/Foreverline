@@ -1,14 +1,14 @@
 {% extends "base.html" %}
 {% block main %}
-<h1>Hello, {{ user.name }}</h1>
-<p class="muted">Everything our group shares from the game. Upload your own data with the
-<a href="/me">Foreverline app</a>.</p>
+<h1>{{ t("Hello") }}, {{ user.name }}</h1>
+<p class="muted">{{ t("Everything our group shares from the game. Upload your own data with the") }}
+<a href="/me">{{ t("Foreverline app") }}</a>{{ t("~upload_end") }}</p>
 <div class="grid tiles">
-  <a class="card tile c-craftline" href="/craftline"><h2>Craftline</h2><p>Who can craft what, and what the materials cost.</p><span class="big">{{ counts.recipes }}</span> <span class="muted">recipes</span></a>
-  <a class="card tile c-namescore" href="/namescore"><h2>NameScore</h2><p>Hall of fame, name of the week and the judges.</p><span class="big">{{ counts.names }}</span> <span class="muted">rated names</span></a>
-  <a class="card tile c-gatherline" href="/routes"><h2>Gatherline routes</h2><p>Shared gathering routes to import in the game.</p><span class="big">{{ counts.routes }}</span> <span class="muted">routes</span></a>
-  <a class="card tile c-paceline" href="/paceline"><h2>Paceline</h2><p>Leveling leaderboards per RestedXP guide, ghosts for the game.</p><span class="big">{{ counts.boards }}</span> <span class="muted">guides</span></a>
-  {% if 'heatline' in LIVE %}<a class="card tile c-heatline" href="/heatline"><h2>Heatline</h2><p>Where the group has been – heatmaps per zone, this week's distances.</p><span class="big">{{ counts.zones }}</span> <span class="muted">zones</span></a>{% endif %}
-  {% if 'gearshare' in LIVE %}<a class="card tile c-gearshare" href="/gearshare"><h2>GearShare</h2><p>Who wants what from which boss, and where items drop.</p><span class="big">{{ counts.wishes }}</span> <span class="muted">wishes</span></a>{% endif %}
+  <a class="card tile c-craftline" href="/craftline"><h2>{{ t("Craftline") }}</h2><p>{{ t("Who can craft what, and what the materials cost.") }}</p><span class="big">{{ counts.recipes }}</span> <span class="muted">{{ tn("recipe", "recipes", counts.recipes) }}</span></a>
+  <a class="card tile c-namescore" href="/namescore"><h2>{{ t("NameScore") }}</h2><p>{{ t("Hall of fame, name of the week and the judges.") }}</p><span class="big">{{ counts.names }}</span> <span class="muted">{{ t("rated names") }}</span></a>
+  <a class="card tile c-gatherline" href="/routes"><h2>{{ t("Gatherline routes") }}</h2><p>{{ t("Shared gathering routes to import in the game.") }}</p><span class="big">{{ counts.routes }}</span> <span class="muted">{{ t("routes") }}</span></a>
+  <a class="card tile c-paceline" href="/paceline"><h2>{{ t("Paceline") }}</h2><p>{{ t("Leveling leaderboards per RestedXP guide, ghosts for the game.") }}</p><span class="big">{{ counts.boards }}</span> <span class="muted">{{ t("guides") }}</span></a>
+  {% if 'heatline' in LIVE %}<a class="card tile c-heatline" href="/heatline"><h2>{{ t("Heatline") }}</h2><p>{{ t("Where the group has been – heatmaps per zone, this week's distances.") }}</p><span class="big">{{ counts.zones }}</span> <span class="muted">{{ t("zones") }}</span></a>{% endif %}
+  {% if 'gearshare' in LIVE %}<a class="card tile c-gearshare" href="/gearshare"><h2>{{ t("GearShare") }}</h2><p>{{ t("Who wants what from which boss, and where items drop.") }}</p><span class="big">{{ counts.wishes }}</span> <span class="muted">{{ t("wishes") }}</span></a>{% endif %}
 </div>
 {% endblock %}

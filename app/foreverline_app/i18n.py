@@ -1,0 +1,404 @@
+"""German for app.foreverline.de. The English text in the templates is the key.
+
+Missing entries simply show the English text, so nothing breaks when a new string is added.
+"""
+from __future__ import annotations
+
+from contextvars import ContextVar
+
+LANGS = ("en", "de")
+current: ContextVar[str] = ContextVar("lang", default="en")
+
+# English for keys that are not plain English text (sentence endings that differ by language)
+EN: dict[str, str] = {"~upload_end": ".", "~reload_end": "."}
+
+DE: dict[str, str] = {
+    # ---- frame
+    "App": "App",
+    "My data": "Meine Daten",
+    "Log out": "Abmelden",
+    "Impressum / Legal notice": "Impressum",
+    "Datenschutz / Privacy": "Datenschutz",
+    "Routes": "Routen",
+    "Hello": "Hallo",
+    "Back": "Zurück",
+    "Search": "Suchen",
+    "Show": "Anzeigen",
+    "Filter": "Filtern",
+    "Details": "Details",
+    "Delete": "Löschen",
+    "show": "anzeigen",
+    "hidden": "ausgeblendet",
+    "Language": "Sprache",
+
+    "~upload_end": " hoch.",
+    "~reload_end": " machst.",
+    "new vote": "neue Stimme",
+    "vote": "Stimme",
+    # classes, ways of moving
+    "Warrior": "Krieger", "Paladin": "Paladin", "Hunter": "Jäger", "Rogue": "Schurke", "Priest": "Priester",
+    "Shaman": "Schamane", "Mage": "Magier", "Warlock": "Hexenmeister", "Druid": "Druide",
+    "foot": "zu Fuß", "mount": "Reittier", "swim": "Schwimmen", "taxi": "Flugroute", "fly": "Fliegen",
+    "boat": "Schiff", "ghost": "als Geist",
+
+    # ---- login / home
+    "Who can craft what?": "Wer kann was herstellen?",
+    "Recipes, crafters and material costs of our group – straight from Craftline. For members of our group's Discord server.":
+        "Rezepte, Hersteller und Materialkosten unserer Gruppe – direkt aus Craftline. Für Mitglieder unseres "
+        "Gruppen-Discord-Servers.",
+    "Log in with Discord": "Mit Discord anmelden",
+    "Discord tells us your user ID, your name and which servers you are on – only to check that you are a member. No email, no password. See the":
+        "Discord teilt uns deine Nutzer-ID, deinen Namen und deine Server mit – nur um zu prüfen, ob du Mitglied "
+        "bist. Keine E-Mail, kein Passwort. Mehr in der",
+    "privacy policy": "Datenschutzerklärung",
+    "Everything our group shares from the game. Upload your own data with the":
+        "Alles, was unsere Gruppe aus dem Spiel teilt. Deine eigenen Daten lädst du mit der",
+    "Foreverline app": "Foreverline-App",
+    "Who can craft what, and what the materials cost.": "Wer was herstellen kann und was die Materialien kosten.",
+    "recipes": "Rezepte",
+    "recipe": "Rezept",
+    "Hall of fame, name of the week and the judges.": "Ruhmeshalle, Name der Woche und die Richter.",
+    "rated names": "bewertete Namen",
+    "Shared gathering routes to import in the game.": "Geteilte Sammelrouten zum Importieren im Spiel.",
+    "routes": "Routen",
+    "Leveling leaderboards per RestedXP guide, ghosts for the game.":
+        "Leveling-Bestenlisten pro RestedXP-Guide, Ghosts fürs Spiel.",
+    "guides": "Guides",
+    "Where the group has been – heatmaps per zone, this week's distances.":
+        "Wo die Gruppe unterwegs war – Heatmaps pro Zone, die Strecken dieser Woche.",
+    "zones": "Zonen",
+    "Who wants what from which boss, and where items drop.": "Wer was von welchem Boss will und wo Items droppen.",
+    "wishes": "Wünsche",
+
+    # ---- My data
+    "1 · Foreverline app": "1 · Foreverline-App",
+    "The app runs next to the clock": "Die App läuft neben der Uhr",
+    "Windows) or in the menu bar (Mac": "Windows) oder in der Menüleiste (Mac",
+    "and uploads your own addon data when you log out or":
+        "und lädt deine eigenen Addon-Daten hoch, wenn du dich ausloggst oder",
+    "Download for Windows": "Download für Windows",
+    "Download for Mac": "Download für Mac",
+    "all versions": "alle Versionen",
+    "Not code-signed: on first start Windows shows “Windows protected your PC” →":
+        "Nicht signiert: Beim ersten Start zeigt Windows „Der Computer wurde durch Windows geschützt“ →",
+    "More info": "Weitere Informationen",
+    "Run anyway": "Trotzdem ausführen",
+    "Mac: unzip, move": "Mac: entpacken,",
+    "to": "nach",
+    "Applications": "Programme",
+    "open it once, then": "verschieben, einmal öffnen, dann",
+    "System Settings": "Systemeinstellungen",
+    "Privacy & Security": "Datenschutz & Sicherheit",
+    "Open Anyway": "Trotzdem öffnen",
+    "2 · Upload key": "2 · Upload-Schlüssel",
+    "Your new key – paste it into the app now. It is shown": "Dein neuer Schlüssel – füg ihn jetzt in die App ein. Er wird",
+    "only once": "nur einmal angezeigt",
+    "; the old key no longer works.": "; der alte Schlüssel gilt nicht mehr.",
+    "You have a key. Lost it, or someone else has it? Make a new one – the old one stops working.":
+        "Du hast einen Schlüssel. Verloren, oder hat ihn jemand anderes? Mach einen neuen – der alte gilt dann nicht mehr.",
+    "The app needs a key to upload for you.": "Die App braucht einen Schlüssel, um für dich hochzuladen.",
+    "Make an upload key": "Upload-Schlüssel erstellen",
+    "Make a new key": "Neuen Schlüssel erstellen",
+    "Last upload": "Letzter Upload",
+    ". Data of people who upload nothing for 12 months is deleted automatically.":
+        ". Daten von Leuten, die 12 Monate nichts hochladen, werden automatisch gelöscht.",
+    "Craftline – my characters": "Craftline – meine Charaktere",
+    "No characters uploaded.": "Keine Charaktere hochgeladen.",
+    "No professions scanned.": "Keine Berufe gescannt.",
+    "next at": "nächster bei",
+    "rated": "bewertet",
+    "no rank yet": "noch kein Rang",
+    "You opted out: your characters are shown nowhere.": "Du hast dich abgemeldet: Deine Charaktere werden nirgends gezeigt.",
+    "Already claimed by someone else (an admin will check": "Schon von jemand anderem beansprucht (ein Admin schaut nach",
+    "Nothing uploaded.": "Nichts hochgeladen.",
+    "shared routes": "geteilte Routen",
+    "Switch “Share on Foreverline” off in Gatherline to remove a route.":
+        "Schalte in Gatherline „Share on Foreverline“ aus, um eine Route zu entfernen.",
+    "No runs shared.": "Keine Läufe geteilt.",
+    "Set a run to private in Paceline to remove it.": "Stell einen Lauf in Paceline auf privat, um ihn zu entfernen.",
+    "shared characters": "geteilte Charaktere",
+    "In Heatline: Settings → foreverline.de → “Share this character” off removes it.":
+        "In Heatline: Settings → foreverline.de → „Share this character“ aus entfernt ihn.",
+    "Discord bot": "Discord-Bot",
+    "The Foreverline bot posts news from the addons in our Discord (new recipes, records, level milestones, shared routes, NameScore ranks, weekly recaps) and gives NameScore judge ranks as roles.":
+        "Der Foreverline-Bot postet Neuigkeiten aus den Addons in unserem Discord (neue Rezepte, Rekorde, "
+        "Level-Meilensteine, geteilte Routen, NameScore-Ränge, Wochenrückblicke) und vergibt die NameScore-Richterränge "
+        "als Rollen.",
+    "You are left out": "Du wirst ausgelassen",
+    "the bot doesn't mention you and you get no rank role.": "der Bot erwähnt dich nicht und du bekommst keine Rangrolle.",
+    "You are mentioned with your Discord name.": "Du wirst mit deinem Discord-Namen erwähnt.",
+    "Mention me again": "Wieder erwähnen",
+    "Don't mention me in Discord": "Im Discord nicht erwähnen",
+    "In GearShare: Settings → Foreverline to stop sharing wish lists or drops.":
+        "In GearShare: Settings → Foreverline, um Wunschlisten oder Drops nicht mehr zu teilen.",
+    "Delete everything": "Alles löschen",
+    "Deletes your account here and everything you uploaded. Your addons in the game are not affected.":
+        "Löscht dein Konto hier und alles, was du hochgeladen hast. Deine Addons im Spiel bleiben, wie sie sind.",
+    "Yes, delete all my data": "Ja, alle meine Daten löschen",
+
+    # ---- Craftline
+    "Crafting shop of your group": "Crafting-Shop deiner Gruppe",
+    "Search the shop …": "Shop durchsuchen …",
+    "Search the shop": "Shop durchsuchen",
+    "My characters": "Meine Charaktere",
+    "Who can do what": "Wer kann was",
+    "Professions": "Berufe",
+    "in the group": "in der Gruppe",
+    "Rarity": "Seltenheit",
+    "Mat cost up to": "Materialkosten bis",
+    "Mat cost up to (gold)": "Materialkosten bis (Gold)",
+    "any": "egal",
+    "gold": "Gold",
+    "More": "Mehr",
+    "Only what I can craft": "Nur was ich herstellen kann",
+    "Apply filters": "Filter anwenden",
+    "Reset filters": "Filter zurücksetzen",
+    "of": "von",
+    "results": "Ergebnissen",
+    "No results": "Keine Ergebnisse",
+    "for “": "für „",
+    "Sort": "Sortieren",
+    "Go": "Los",
+    "You can craft it": "Kannst du herstellen",
+    "You can craft it yourself": "Kannst du selbst herstellen",
+    "You can craft it yourself.": "Du kannst es selbst herstellen.",
+    "Level": "Level",
+    "mats": "Material",
+    "crafter in the group": "Hersteller in der Gruppe",
+    "crafters in the group": "Hersteller in der Gruppe",
+    "by": "von",
+    "‹ Previous": "‹ Zurück",
+    "Next ›": "Weiter ›",
+    "* some material prices unknown (nobody has scanned them with Auctionator yet). Ordering happens in the game – type":
+        "* manche Materialpreise unbekannt (noch niemand hat sie mit Auctionator gescannt). Bestellt wird im Spiel – tippe",
+    "Nothing matches these filters.": "Nichts passt zu diesen Filtern.",
+    "Nobody has uploaded anything yet. Get the app under": "Noch hat niemand etwas hochgeladen. Die App gibt es unter",
+    "Nobody has uploaded anything yet. Get your upload key under": "Noch hat niemand etwas hochgeladen. Deinen Upload-Schlüssel gibt es unter",
+    "Nobody has uploaded anything yet.": "Noch hat niemand etwas hochgeladen.",
+    "‹ Back to the shop": "‹ Zurück zum Shop",
+    "Item level": "Gegenstandsstufe",
+    "Requires level": "Benötigt Stufe",
+    "mat cost": "Materialkosten",
+    "some prices missing": "manche Preise fehlen",
+    "Crafter": "Hersteller",
+    "Crafters": "Hersteller",
+    "Mats for 1×": "Material für 1×",
+    "No materials known.": "Keine Materialien bekannt.",
+    "material cost": "Materialkosten",
+    "prices from": "Preise vom",
+    "Auction price of the item": "Auktionspreis des Items",
+    "Crafting is": "Herstellen ist",
+    "cheaper than buying it.": "günstiger als kaufen.",
+    "Buying it at the auction house is cheaper right now.": "Im Auktionshaus kaufen ist gerade günstiger.",
+    "Order in the game": "Im Spiel bestellen",
+    "Orders, cart and payment work in the Craftline window in the game – this page shows what the group can craft.":
+        "Bestellungen, Warenkorb und Bezahlen laufen im Craftline-Fenster im Spiel – diese Seite zeigt, was die "
+        "Gruppe herstellen kann.",
+    "Search a recipe or item …": "Rezept oder Item suchen …",
+    "Profession": "Beruf",
+    "All professions": "Alle Berufe",
+    "first 300": "die ersten 300",
+    "Recipe": "Rezept",
+    "Recipes": "Rezepte",
+    "Nothing found.": "Nichts gefunden.",
+    "Skill": "Skill",
+    # professions, categories, sorting, rarity
+    "Alchemy": "Alchemie", "Blacksmithing": "Schmiedekunst", "Enchanting": "Verzauberkunst",
+    "Engineering": "Ingenieurskunst", "Leatherworking": "Lederverarbeitung", "Tailoring": "Schneiderei",
+    "Cooking": "Kochkunst", "First Aid": "Erste Hilfe", "Mining": "Bergbau", "Jewelcrafting": "Juwelierskunst",
+    "Inscription": "Inschriftenkunde", "Poisons": "Gifte",
+    "Everything": "Alles", "Weapons": "Waffen", "Armor": "Rüstung", "Consumables": "Verbrauchbares",
+    "Enchants": "Verzauberungen", "Bags": "Taschen", "Materials": "Materialien", "Other": "Sonstiges",
+    "Name": "Name", "Mat cost: low to high": "Materialkosten: aufsteigend",
+    "Mat cost: high to low": "Materialkosten: absteigend", "Most crafters": "Meiste Hersteller",
+    "Auction price": "Auktionspreis",
+    "Poor": "Schlecht", "Common": "Gewöhnlich", "Uncommon": "Ungewöhnlich", "Rare": "Selten", "Epic": "Episch",
+    "Legendary": "Legendär", "Artifact": "Artefakt", "Heirloom": "Erbstück", "Junk": "Schrott",
+
+    # ---- NameScore
+    "Hall of fame": "Ruhmeshalle",
+    "Judges": "Richter",
+    "Judges – NameScore": "Richter – NameScore",
+    "Look up a name …": "Namen nachschlagen …",
+    "Type": "Art",
+    "Guilds": "Gilden",
+    "Companions": "Begleiter",
+    "Score": "Score",
+    "Votes": "Stimmen",
+    "votes": "Stimmen",
+    "Tags": "Tags",
+    "No rated name found (a name needs 2 votes).": "Kein bewerteter Name gefunden (ein Name braucht 2 Stimmen).",
+    "No name has 2 votes yet.": "Noch hat kein Name 2 Stimmen.",
+    "Score = average rating out of 10 over the last 180 days, from 2 votes on. One vote per person counts. Who rated whom is never shown.":
+        "Score = Durchschnitt von 10 über die letzten 180 Tage, ab 2 Stimmen. Pro Person zählt eine Stimme. Wer "
+        "wen bewertet hat, wird nie gezeigt.",
+    "new votes": "neue Stimmen",
+    "Name of the week": "Name der Woche",
+    "Busiest judge": "Fleißigster Richter",
+    "Most used tag": "Beliebtester Tag",
+    "New in the hall of fame": "Neu in der Ruhmeshalle",
+    "Judge": "Richter",
+    "Rank": "Rang",
+    "Names rated": "Bewertete Namen",
+    "No judges yet.": "Noch keine Richter.",
+    "Players who switched off “show in judges” in NameScore are not listed.":
+        "Wer in NameScore „show in judges“ ausgeschaltet hat, steht hier nicht.",
+    "Player": "Spieler", "Guild": "Gilde",
+    "Funny": "Lustig", "Creative": "Kreativ", "Wordplay": "Wortspiel", "Lore": "Lore", "Classic": "Klassiker",
+    "Cute": "Süß", "Cringe": "Cringe",
+
+    # ---- Gatherline
+    "Routes – Gatherline": "Routen – Gatherline",
+    "Gatherline routes": "Gatherline-Routen",
+    "Zone": "Zone",
+    "All zones": "Alle Zonen",
+    "Node": "Vorkommen",
+    "All nodes": "Alle Vorkommen",
+    "Route": "Route",
+    "Nodes": "Vorkommen",
+    "Spawns": "Spawns",
+    "Length": "Länge",
+    "Shared by": "Geteilt von",
+    "k yd": "Tsd. yd",
+    "No routes shared yet. In Gatherline: share window of a route → “Share on Foreverline”.":
+        "Noch keine Routen geteilt. In Gatherline: Teilen-Fenster einer Route → „Share on Foreverline“.",
+    "Gold: the stops · the arrows show which way round the route goes.":
+        "Gold: die Stopps · die Pfeile zeigen, in welche Richtung die Route läuft.",
+    "Import in the game": "Im Spiel importieren",
+    "Select the line, copy it (Ctrl+C), then in Gatherline": "Zeile markieren, kopieren (Strg+C), dann in Gatherline",
+    "Routes → Import": "Routes → Import",
+    "yards": "Yards",
+    "real walking paths": "echte Laufwege",
+    "Last change": "Letzte Änderung",
+
+    # ---- GearShare
+    "Drops – GearShare": "Drops – GearShare",
+    "Drop database": "Drop-Datenbank",
+    "Wish lists": "Wunschlisten",
+    "Item, instance or boss …": "Item, Instanz oder Boss …",
+    "Item": "Item",
+    "Instance": "Instanz",
+    "Boss": "Boss",
+    "Seen by": "Gesehen von",
+    "Times": "Mal",
+    "No drops recorded yet.": "Noch keine Drops erfasst.",
+    "Only what group members saw drop in instances. No names of who looted.":
+        "Nur was Gruppenmitglieder in Instanzen droppen sahen. Keine Namen, wer gelootet hat.",
+    "All instances": "Alle Instanzen",
+    "No wish lists shared yet.": "Noch keine Wunschlisten geteilt.",
+    "Greyed out = already has it. Item names appear once GearShare sends them; until then items show their number.":
+        "Ausgegraut = hat es schon. Item-Namen erscheinen, sobald GearShare sie mitschickt; bis dahin steht die Nummer da.",
+
+    # ---- Heatline
+    "distance": "Strecke",
+    "moving": "in Bewegung",
+    "total time": "Gesamtzeit",
+    "km/h moving": "km/h in Bewegung",
+    "Zones": "Zonen",
+    "Green: start · red: end.": "Grün: Start · Rot: Ziel.",
+    "Where the group's characters have been. Only game-world positions; shared per character in Heatline.":
+        "Wo die Charaktere der Gruppe unterwegs waren. Nur Positionen in der Spielwelt; geteilt pro Charakter in Heatline.",
+    "This week": "Diese Woche",
+    "7 days": "7 Tage",
+    "All time": "Gesamt",
+    "Nobody shares yet.": "Noch teilt niemand.",
+    "Players": "Spieler",
+    "Distance": "Strecke",
+    "last logout": "zuletzt ausgeloggt",
+    "Activities (last 30 days": "Aktivitäten (letzte 30 Tage",
+    "Whose heatmap": "Wessen Heatmap",
+    "Whole group": "Ganze Gruppe",
+    "{km} km in this zone.": "{km} km in dieser Zone.",
+    "{km} km in this zone by {n} player.": "{km} km in dieser Zone von {n} Spieler.",
+    "{km} km in this zone by {n} players.": "{km} km in dieser Zone von {n} Spielern.",
+    "The brighter, the more often someone went there.": "Je heller, desto öfter war jemand dort.",
+
+    # ---- Paceline
+    "Leaderboards": "Bestenlisten",
+    "Character": "Charakter",
+    "Time": "Zeit",
+    "XP": "EP",
+    "ghost text": "Ghost-Text",
+    "One entry per person (best time). Runs whose numbers do not add up are hidden.":
+        "Ein Eintrag pro Person (Bestzeit). Läufe, deren Zahlen nicht aufgehen, werden ausgeblendet.",
+    "Paceline leaderboards": "Paceline-Bestenlisten",
+    "Fastest finished RestedXP guides. Rank 1 of every guide comes into the game as a ghost through the Foreverline app.":
+        "Schnellste abgeschlossene RestedXP-Guides. Platz 1 jedes Guides kommt über die Foreverline-App als Ghost ins Spiel.",
+    "Guide": "Guide",
+    "Best": "Bestzeit",
+    "No finished guides shared yet.": "Noch keine abgeschlossenen Guides geteilt.",
+    "Ghost – Paceline": "Ghost – Paceline",
+    "Ghost of": "Ghost von",
+    "Without the Foreverline app: copy the line, then in the game type":
+        "Ohne Foreverline-App: Zeile kopieren, dann im Spiel",
+    "and paste it.": "eingeben und einfügen.",
+
+    # ---- messages from the server
+    "Login cancelled": "Anmeldung abgebrochen",
+    "The Discord login was cancelled or has expired. Please try again.":
+        "Die Discord-Anmeldung wurde abgebrochen oder ist abgelaufen. Bitte versuch es noch einmal.",
+    "Discord did not answer": "Discord hat nicht geantwortet",
+    "Logging in with Discord did not work. Please try again in a moment.":
+        "Die Anmeldung mit Discord hat nicht geklappt. Bitte versuch es gleich noch einmal.",
+    "No access": "Kein Zugang",
+    "This page is only for members of our group's Discord server.":
+        "Diese Seite ist nur für Mitglieder unseres Gruppen-Discord-Servers.",
+    "Not found": "Nicht gefunden",
+    "Nobody in the group knows this recipe (any more).": "Niemand in der Gruppe kennt dieses Rezept (mehr).",
+    "This person has not uploaded anything.": "Diese Person hat nichts hochgeladen.",
+    "Deleted": "Gelöscht",
+    "Your account and everything you uploaded have been deleted.": "Dein Konto und alles, was du hochgeladen hast, wurden gelöscht.",
+    "This route is not shared (any more).": "Diese Route wird nicht (mehr) geteilt.",
+    "Nobody has finished this guide yet.": "Diesen Guide hat noch niemand abgeschlossen.",
+    "This run is not shared.": "Dieser Lauf wird nicht geteilt.",
+    "Nobody shares this zone.": "Diese Zone teilt niemand.",
+    "Nothing shared.": "Nichts geteilt.",
+}
+
+
+def _ranks() -> None:
+    # NameScore judge ranks: the English names map to the German ones of the same rank
+    from . import namescore
+    from .discordbot import RANK_NAMES
+    for f in ("H", "A"):
+        for en, de in zip(namescore.RANKS[f], RANK_NAMES["de"][f]):
+            DE.setdefault(en, de)
+
+
+def t(text, **kw) -> str:
+    if text is None:
+        return ""
+    s = str(text)
+    s = DE.get(s, EN.get(s, s)) if current.get() == "de" else EN.get(s, s)
+    return s.format(**kw) if kw else s
+
+
+def tn(one: str, many: str, n: int, **kw) -> str:
+    return t(one if n == 1 else many, n=n, **kw)
+
+
+def tsub(sub: str) -> str:
+    """NameScore's "Player", "Guild", "Companion of X"."""
+    if sub and sub.startswith("Companion of ") and current.get() == "de":
+        return "Begleiter von " + sub[len("Companion of "):]
+    return t(sub)
+
+
+def pick(accept_language: str | None) -> str:
+    for part in (accept_language or "").split(","):
+        code = part.split(";")[0].strip().lower()[:2]
+        if code in LANGS:
+            return code
+    return "en"
+
+
+_ranks_done = False
+
+
+def setup(env) -> None:
+    global _ranks_done
+    if not _ranks_done:
+        _ranks()
+        _ranks_done = True
+    env.globals.update(t=t, tn=tn, tsub=tsub)
+    env.filters["tr"] = t

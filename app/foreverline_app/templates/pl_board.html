@@ -1,15 +1,15 @@
 {% extends "base.html" %}
-{% block title %}{{ b.label }} – Paceline{% endblock %}
+{% block title %}{{ b.label }} – {{ t("Paceline") }}{% endblock %}
 {% block main %}
-<p class="crumb"><a href="/paceline">Leaderboards</a></p>
+<p class="crumb"><a href="/paceline">{{ t("Leaderboards") }}</a></p>
 <h1>{{ b.label }}</h1>
 <table class="list">
-  <thead><tr><th>#</th><th>Character</th><th>Player</th><th class="num">Time</th><th class="num">XP</th><th></th></tr></thead>
+  <thead><tr><th>#</th><th>{{ t("Character") }}</th><th>{{ t("Player") }}</th><th class="num">{{ t("Time") }}</th><th class="num">{{ t("XP") }}</th><th></th></tr></thead>
   <tbody>{% for r in b.rows %}
   <tr><td>{{ r.rank }}</td><td><b>{{ r.char }}</b> <span class="muted small">{{ (r.class or '')|capitalize }}</span></td><td>{{ r.player }}</td>
       <td class="num">{{ r.time|dur }}</td><td class="num">{{ r.xp }}</td>
-      <td><a class="small" href="/paceline/export?account={{ r.account|urlencode }}&amp;run={{ r.run_id|urlencode }}">ghost text</a></td></tr>
+      <td><a class="small" href="/paceline/export?account={{ r.account|urlencode }}&amp;run={{ r.run_id|urlencode }}">{{ t("ghost text") }}</a></td></tr>
   {% endfor %}</tbody>
 </table>
-<p class="small muted">One entry per person (best time). Runs whose numbers do not add up are hidden.</p>
+<p class="small muted">{{ t("One entry per person (best time). Runs whose numbers do not add up are hidden.") }}</p>
 {% endblock %}

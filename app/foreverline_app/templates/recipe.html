@@ -1,26 +1,26 @@
 {% extends "base.html" %}
 {% from "_icons.html" import prof_icon, cart %}
-{% block title %}{{ r.title }} – Craftline{% endblock %}
+{% block title %}{{ r.title }} – {{ t("Craftline") }}{% endblock %}
 {% block main %}
 <div class="shop product">
   <div class="shop-head slim">
-    <a class="shop-logo" href="/craftline">{{ cart(30) }}<span><b>Craftline</b></span></a>
-    <a class="back" href="/craftline">‹ Back to the shop</a>
+    <a class="shop-logo" href="/craftline">{{ cart(30) }}<span><b>{{ t("Craftline") }}</b></span></a>
+    <a class="back" href="/craftline">{{ t("‹ Back to the shop") }}</a>
   </div>
   <div class="pp">
     <div class="pp-pic q-{{ r.quality or 'none' }}">
       <div class="ptile big"><span class="pglow"></span><span class="pframe">{% set u = icon_url(r.icon) %}{% if u %}<img src="{{ u }}" alt="" width="114" height="114">{% else %}{{ prof_icon(r.prof, 64) }}{% endif %}</span></div>
-      <p class="pp-crumb">{{ CATEGORY_NAMES.get(r.cat, 'Other') }} › {{ PROF_NAMES.get(r.prof, '–') }}</p>
-      {% if r.ilvl or r.req %}<p class="small muted">{% if r.ilvl %}Item level {{ r.ilvl }}{% endif %}{% if r.ilvl and r.req %} · {% endif %}{% if r.req %}Requires level {{ r.req }}{% endif %}</p>{% endif %}
+      <p class="pp-crumb">{{ t(CATEGORY_NAMES.get(r.cat, 'Other')) }} › {{ t(PROF_NAMES.get(r.prof, '–')) }}</p>
+      {% if r.ilvl or r.req %}<p class="small muted">{% if r.ilvl %}{{ t("Item level") }} {{ r.ilvl }}{% endif %}{% if r.ilvl and r.req %} · {% endif %}{% if r.req %}{{ t("Requires level") }} {{ r.req }}{% endif %}</p>{% endif %}
     </div>
 
     <div class="pp-main">
       <h1 class="pp-name q-{{ r.quality or 'none' }}">{{ r.title }}{% if r.made > 1 %} <small>×{{ r.made }}</small>{% endif %}</h1>
-      <p class="pp-by">by {{ r.by|join(', ') }}</p>
-      {% if r.quality_name %}<p class="small q-{{ r.quality }}">{{ r.quality_name }}</p>{% endif %}
-      <div class="pp-cost">{{ r.cost|gold }} <small>mat cost{% if not r.complete %} (some prices missing){% endif %}</small></div>
+      <p class="pp-by">{{ t("by") }} {{ r.by|join(', ') }}</p>
+      {% if r.quality_name %}<p class="small q-{{ r.quality }}">{{ t(r.quality_name) }}</p>{% endif %}
+      <div class="pp-cost">{{ r.cost|gold }} <small>{{ t("mat cost") }}{% if not r.complete %} ({{ t("some prices missing") }}){% endif %}</small></div>
 
-      <h4>Crafter</h4>
+      <h4>{{ t("Crafter") }}</h4>
       <ul class="pp-crafters">
         {% for c in r.crafters %}
         <li{% if c.discord_id == user.discord_id %} class="me"{% endif %}><b>{{ c.char }}</b><span class="muted">{{ c.player }}</span>
@@ -28,30 +28,30 @@
         {% endfor %}
       </ul>
 
-      <h4>Mats for 1×</h4>
+      <h4>{{ t("Mats for 1×") }}</h4>
       <ul class="pp-mats">
         {% for m in r.mats %}
         <li>{% set u = icon_url(m.icon) %}{% if u %}<img class="dot" src="{{ u }}" alt="" width="26" height="26" loading="lazy">{% else %}<span class="dot"></span>{% endif %}<span class="qty">{{ m.count }}×</span> {{ m.name }}<span class="mprice">{{ m.total|gold }}</span></li>
-        {% else %}<li class="muted">No materials known.</li>{% endfor %}
+        {% else %}<li class="muted">{{ t("No materials known.") }}</li>{% endfor %}
       </ul>
     </div>
 
     <aside class="pp-box">
       <div class="pp-total">{{ r.cost|gold }}</div>
-      <p class="small muted">material cost{% if r.price_time %} · prices from {{ r.price_time|date }}{% endif %}</p>
+      <p class="small muted">{{ t("material cost") }}{% if r.price_time %} · {{ t("prices from") }} {{ r.price_time|date }}{% endif %}</p>
       {% if r.market %}
-      <p class="pp-row">Auction price of the item <span>{{ r.market|gold }}</span></p>
+      <p class="pp-row">{{ t("Auction price of the item") }} <span>{{ r.market|gold }}</span></p>
       {% if r.saves is not none %}
-        {% if r.saves > 0 %}<p class="good small">Crafting is {{ r.saves|money }} cheaper than buying it.</p>
-        {% else %}<p class="warn small">Buying it at the auction house is cheaper right now.</p>{% endif %}
+        {% if r.saves > 0 %}<p class="good small">{{ t("Crafting is") }} {{ r.saves|money }} {{ t("cheaper than buying it.") }}</p>
+        {% else %}<p class="warn small">{{ t("Buying it at the auction house is cheaper right now.") }}</p>{% endif %}
       {% endif %}
       {% endif %}
-      {% if r.mine %}<p class="good small">You can craft it yourself.</p>{% endif %}
+      {% if r.mine %}<p class="good small">{{ t("You can craft it yourself.") }}</p>{% endif %}
       <div class="pp-order">
-        <span>Order in the game</span>
+        <span>{{ t("Order in the game") }}</span>
         <code>/crl {{ r.title }}</code>
       </div>
-      <p class="small muted">Orders, cart and payment work in the Craftline window in the game – this page shows what the group can craft.</p>
+      <p class="small muted">{{ t("Orders, cart and payment work in the Craftline window in the game – this page shows what the group can craft.") }}</p>
     </aside>
   </div>
 </div>

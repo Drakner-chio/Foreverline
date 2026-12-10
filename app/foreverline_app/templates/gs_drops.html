@@ -1,16 +1,16 @@
 {% extends "base.html" %}
-{% block title %}Drops – GearShare{% endblock %}
+{% block title %}{{ t("Drops – GearShare") }}{% endblock %}
 {% block main %}
-<h1>GearShare <span class="muted small">Drop database</span></h1>
-<p class="crumb"><a href="/gearshare">Wish lists</a> · <a href="/gearshare/drops">Drop database</a></p>
-<form class="search" method="get"><input type="search" name="q" value="{{ q }}" placeholder="Item, instance or boss …"><button class="btn primary">Search</button></form>
+<h1>{{ t("GearShare") }} <span class="muted small">{{ t("Drop database") }}</span></h1>
+<p class="crumb"><a href="/gearshare">{{ t("Wish lists") }}</a> · <a href="/gearshare/drops">{{ t("Drop database") }}</a></p>
+<form class="search" method="get"><input type="search" name="q" value="{{ q }}" placeholder="{{ t("Item, instance or boss …") }}"><button class="btn primary">{{ t("Search") }}</button></form>
 {% if rows %}
 <table class="list">
-  <thead><tr><th>Item</th><th>Instance</th><th>Boss</th><th class="num">Seen by</th><th class="num">Times</th></tr></thead>
+  <thead><tr><th>{{ t("Item") }}</th><th>{{ t("Instance") }}</th><th>{{ t("Boss") }}</th><th class="num">{{ t("Seen by") }}</th><th class="num">{{ t("Times") }}</th></tr></thead>
   <tbody>{% for r in rows %}
   <tr><td>{{ r.name }}</td><td>{{ r.instance }}</td><td>{{ r.boss }}</td><td class="num">{{ r.people }}</td><td class="num">{{ r.seen }}</td></tr>
   {% endfor %}</tbody>
 </table>
-{% else %}<p class="empty">No drops recorded yet.</p>{% endif %}
-<p class="small muted">Only what group members saw drop in instances. No names of who looted.</p>
+{% else %}<p class="empty">{{ t("No drops recorded yet.") }}</p>{% endif %}
+<p class="small muted">{{ t("Only what group members saw drop in instances. No names of who looted.") }}</p>
 {% endblock %}

@@ -1,12 +1,12 @@
 {% extends "base.html" %}
-{% block title %}Professions{% endblock %}
+{% block title %}{{ t("Professions") }}{% endblock %}
 {% block main %}
-<h1>Professions</h1>
+<h1>{{ t("Professions") }}</h1>
 {% for p in profs %}
 <section class="card">
-  <h2><a href="/craftline?prof={{ p.prof }}">{{ p.name }}</a></h2>
+  <h2><a href="/craftline?prof={{ p.prof }}">{{ t(p.name) }}</a></h2>
   <table class="list">
-    <thead><tr><th>Character</th><th>Player</th><th class="num">Skill</th><th class="num">Recipes</th></tr></thead>
+    <thead><tr><th>{{ t("Character") }}</th><th>{{ t("Player") }}</th><th class="num">{{ t("Skill") }}</th><th class="num">{{ t("Recipes") }}</th></tr></thead>
     <tbody>
     {% for r in p.rows %}
     <tr><td>{{ r.char }}</td><td><a href="/craftline/crafter/{{ r.discord_id }}">{{ r.player }}</a></td><td class="num">{{ r.rank or '–' }}{% if r.max %}/{{ r.max }}{% endif %}</td><td class="num">{{ r.recipes }}</td></tr>
@@ -15,6 +15,6 @@
   </table>
 </section>
 {% else %}
-<p class="empty">Nobody has uploaded anything yet.</p>
+<p class="empty">{{ t("Nobody has uploaded anything yet.") }}</p>
 {% endfor %}
 {% endblock %}

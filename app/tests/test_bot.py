@@ -14,7 +14,7 @@ from foreverline_app.icons import Icons
 from foreverline_app.main import create_app
 
 KEY = SigningKey.generate()
-LIVE = {"craftline", "namescore", "gatherline", "paceline", "heatline", "gearshare", "bot"}
+LIVE = {"craftline", "namescore", "gatherline", "paceline", "heatline", "gearshare", "bot", "memberrole", "lang"}
 
 
 class FakeRest:
@@ -132,6 +132,23 @@ def test_bot(tmp_path):
         time.sleep(0.3)
         assert len(rest.messages) == n
         assert "Mention me again" in client.get("/me").text
+
+        # member role: set by an admin, given to everyone who logged in, taken away on delete
+        role_cmd = {"type": 2, "channel_id": "555", "member": {"permissions": str(1 << 5), "user": {"id": "1"}},
+                    "data": {"name": "foreverline", "options": [
+                        {"type": 1, "name": "memberrole", "options": [{"type": 8, "name": "role", "value": "777"}]}]}}
+        assert "777" in signed(client, role_cmd).json()["data"]["content"]
+        assert wait(lambda: "777" in rest.members["1"])
+
+        # language: German from the browser, switch stored for the account
+        assert "Meine Daten" in client.get("/me", headers={"Accept-Language": "de-DE,de"}).text
+        client.post("/lang", data={"csrf_token": csrf1, "lang": "en", "next": "/me"}, follow_redirects=False)
+        assert "My data" in client.get("/me", headers={"Accept-Language": "de-DE,de"}).text
+        client.post("/lang", data={"csrf_token": csrf1, "lang": "de", "next": "//evil"}, follow_redirects=False)
+        assert "Abmelden" in client.get("/").text
+
+        client.post("/me/delete", data={"csrf_token": csrf1, "confirm": "yes"}, follow_redirects=False)
+        assert wait(lambda: "777" not in rest.members["1"])
 
         # weekly recap text
         assert "Craftline" in bot.weekly("craftline")

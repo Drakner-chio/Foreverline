@@ -197,6 +197,8 @@ def migrate(con: sqlite3.Connection) -> None:
             con.execute(f"ALTER TABLE items ADD COLUMN {col} {typ}")
     if "icon" not in {r["name"] for r in con.execute("PRAGMA table_info(recipes)")}:
         con.execute("ALTER TABLE recipes ADD COLUMN icon INTEGER")
+    if "lang" not in {r["name"] for r in con.execute("PRAGMA table_info(users)")}:
+        con.execute("ALTER TABLE users ADD COLUMN lang TEXT")   # "en" / "de", chosen on the site
 
 
 def now() -> int:

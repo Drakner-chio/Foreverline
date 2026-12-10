@@ -1,14 +1,14 @@
 {% extends "base.html" %}
-{% block title %}Paceline{% endblock %}
+{% block title %}{{ t("Paceline") }}{% endblock %}
 {% block main %}
-<h1>Paceline leaderboards</h1>
-<p class="muted">Fastest finished RestedXP guides. Rank 1 of every guide comes into the game as a ghost through the Foreverline app.</p>
+<h1>{{ t("Paceline leaderboards") }}</h1>
+<p class="muted">{{ t("Fastest finished RestedXP guides. Rank 1 of every guide comes into the game as a ghost through the Foreverline app.") }}</p>
 {% if rows %}
 <table class="list">
-  <thead><tr><th>Guide</th><th class="num">Best</th><th>by</th><th class="num">Players</th></tr></thead>
+  <thead><tr><th>{{ t("Guide") }}</th><th class="num">{{ t("Best") }}</th><th>{{ t("by") }}</th><th class="num">{{ t("Players") }}</th></tr></thead>
   <tbody>{% for b in rows %}
   <tr><td><a href="/paceline/board?key={{ b.key|urlencode }}">{{ b.label }}</a></td><td class="num">{{ b.time|dur }}</td><td>{{ b.char }} <span class="muted small">({{ b.player }})</span></td><td class="num">{{ b.people }}</td></tr>
   {% endfor %}</tbody>
 </table>
-{% else %}<p class="empty">No finished guides shared yet.</p>{% endif %}
+{% else %}<p class="empty">{{ t("No finished guides shared yet.") }}</p>{% endif %}
 {% endblock %}

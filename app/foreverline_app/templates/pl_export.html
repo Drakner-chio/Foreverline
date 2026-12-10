@@ -1,8 +1,8 @@
 {% extends "base.html" %}
-{% block title %}Ghost – Paceline{% endblock %}
+{% block title %}{{ t("Ghost – Paceline") }}{% endblock %}
 {% block main %}
-<p class="crumb"><a href="/paceline">Leaderboards</a></p>
-<h1>Ghost of {{ char }}</h1>
-<p class="small">Without the Foreverline app: copy the line, then in the game type <code>/pcl import</code> and paste it.</p>
+<p class="crumb"><a href="/paceline">{{ t("Leaderboards") }}</a></p>
+<h1>{{ t("Ghost of") }} {{ char }}</h1>
+<p class="small">{{ t("Without the Foreverline app: copy the line, then in the game type") }} <code>/pcl import</code> {{ t("and paste it.") }}</p>
 <textarea class="code" readonly rows="8">{{ txt }}</textarea>
 {% endblock %}

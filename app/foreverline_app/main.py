@@ -21,6 +21,7 @@ from . import config as config_mod
 from . import craftline, gatherline, gearshare, heatline, namescore, paceline
 from .db import connect, delete_user, now, purge_inactive
 from .discord import DiscordClient, DiscordError, authorize_url
+from . import i18n
 from .discordbot import SCHEMA as BOT_SCHEMA, Bot, verify as verify_interaction
 from .icons import Icons
 from .maps import Maps
@@ -104,6 +105,10 @@ def create_app(settings=None, discord: DiscordClient | None = None, icons: Icons
                     if asyncio.get_running_loop().time() - last_sync > 6 * 3600:
                         last_sync = asyncio.get_running_loop().time()
                         await bot.sync_roles()
+                        bot.members_due = True
+                    if bot.members_due and "memberrole" in live:
+                        bot.members_due = False
+                        await bot.member_role()
                     await bot.pump()
                 except Exception as e:  # noqa: BLE001
                     log.warning("bot: %s", e)
@@ -123,6 +128,7 @@ def create_app(settings=None, discord: DiscordClient | None = None, icons: Icons
     app.state.con, app.state.settings, app.state.bot = con, settings, bot
 
     templates = Jinja2Templates(directory=HERE / "templates")
+    i18n.setup(templates.env)
     templates.env.filters["money"] = craftline.money
     templates.env.filters["gold"] = craftline.money_html
     templates.env.globals["icon_url"] = icons.url
@@ -153,7 +159,7 @@ def create_app(settings=None, discord: DiscordClient | None = None, icons: Icons
         uid = request.session.get("uid")
         if not uid:
             return None
-        row = con.execute("SELECT discord_id, name, last_upload, token_hash IS NOT NULL AS has_token "
+        row = con.execute("SELECT discord_id, name, last_upload, lang, token_hash IS NOT NULL AS has_token "
                           "FROM users WHERE discord_id = ?", (uid,)).fetchone()
         if not row:
             request.session.clear()
@@ -185,8 +191,21 @@ def create_app(settings=None, discord: DiscordClient | None = None, icons: Icons
                 "quiet": con.execute("SELECT 1 FROM bot_quiet WHERE discord_id = ?", (uid,)).fetchone() is not None}
 
     def page(request: Request, name: str, user: dict | None, status: int = 200, **ctx) -> HTMLResponse:
-        return templates.TemplateResponse(request, name, {"user": user, "csrf": csrf(request), **ctx},
+        lang = (user or {}).get("lang") if "lang" in live else None
+        if lang not in i18n.LANGS:
+            lang = i18n.pick(request.headers.get("accept-language"))
+        i18n.current.set(lang)
+        return templates.TemplateResponse(request, name, {"user": user, "csrf": csrf(request), "lang": lang, **ctx},
                                           status_code=status)
+
+    @app.post("/lang")
+    async def set_lang(request: Request, csrf_token: str = Form(""), lang: str = Form(""), next: str = Form("/"),
+                       user: dict = Depends(require_user)):
+        check_csrf(request, csrf_token)
+        if "lang" in live and lang in i18n.LANGS:
+            con.execute("UPDATE users SET lang = ? WHERE discord_id = ?", (lang, user["discord_id"]))
+        # back to the same page – only paths on this site
+        return RedirectResponse(next if next.startswith("/") and not next.startswith("//") else "/", 303)
 
     # ------------------------------------------------------------- login
     @app.get("/", response_class=HTMLResponse)
@@ -269,6 +288,8 @@ def create_app(settings=None, discord: DiscordClient | None = None, icons: Icons
                     (uid, name, t, t))
         request.session.clear()
         request.session["uid"] = uid
+        if bot and "memberrole" in live:  # unlocks the addon channels in Discord
+            asyncio.get_running_loop().create_task(bot.member_role([uid]))
         return RedirectResponse("/", 303)
 
     @app.post("/logout")
@@ -318,8 +339,10 @@ def create_app(settings=None, discord: DiscordClient | None = None, icons: Icons
         if confirm != "yes":
             return RedirectResponse("/me", 303)
         delete_user(con, user["discord_id"])
-        if bot:  # take the rank role away again
+        if bot:  # take the rank role (and the member role) away again
             asyncio.get_running_loop().create_task(bot.sync_roles({user["discord_id"]}))
+            if "memberrole" in live:
+                asyncio.get_running_loop().create_task(bot.member_role([user["discord_id"]], give=False))
         request.session.clear()
         return page(request, "message.html", None, title="Deleted",
                     text="Your account and everything you uploaded have been deleted.")
@@ -344,7 +367,11 @@ def create_app(settings=None, discord: DiscordClient | None = None, icons: Icons
         if not verify_interaction(bot.public_key, request.headers.get("x-signature-ed25519", ""),
                                   request.headers.get("x-signature-timestamp", ""), body):
             return JSONResponse({"error": "bad signature"}, 401)
-        return JSONResponse(bot.handle(json.loads(body)))
+        answer = bot.handle(json.loads(body))
+        if bot.members_due and "memberrole" in live:  # a member role was just chosen: give it to everyone now
+            bot.members_due = False
+            asyncio.get_running_loop().create_task(bot.member_role())
+        return JSONResponse(answer)
 
     # ------------------------------------------------------------- upload
     MODULES = {"craftline": craftline, "namescore": namescore, "gatherline": gatherline, "paceline": paceline,

@@ -1,8 +1,8 @@
 {% extends "base.html" %}
 {% block title %}{{ c.user.name }}{% endblock %}
 {% block main %}
-<p class="crumb"><a href="/craftline/professions">Professions</a></p>
+<p class="crumb"><a href="/craftline/professions">{{ t("Professions") }}</a></p>
 <h1>{{ c.user.name }}</h1>
-<p class="muted">Last upload: {{ c.user.last_upload|date }}</p>
+<p class="muted">{{ t("Last upload") }}: {{ c.user.last_upload|date }}</p>
 {% include "_chars.html" %}
 {% endblock %}

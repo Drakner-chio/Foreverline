@@ -1,20 +1,20 @@
 {% extends "base.html" %}
-{% block title %}Routes – Gatherline{% endblock %}
+{% block title %}{{ t("Routes – Gatherline") }}{% endblock %}
 {% block main %}
-<h1>Gatherline routes</h1>
+<h1>{{ t("Gatherline routes") }}</h1>
 <form class="search" method="get" action="/routes">
-  <select name="zone" aria-label="Zone"><option value="">All zones</option>{% for z in zones %}<option{% if z == zone %} selected{% endif %}>{{ z }}</option>{% endfor %}</select>
-  <select name="kind" aria-label="Node"><option value="">All nodes</option>{% for k in kinds %}<option{% if k == kind %} selected{% endif %}>{{ k }}</option>{% endfor %}</select>
-  <button class="btn primary">Filter</button>
+  <select name="zone" aria-label="{{ t("Zone") }}"><option value="">{{ t("All zones") }}</option>{% for z in zones %}<option{% if z == zone %} selected{% endif %}>{{ z }}</option>{% endfor %}</select>
+  <select name="kind" aria-label="{{ t("Node") }}"><option value="">{{ t("All nodes") }}</option>{% for k in kinds %}<option{% if k == kind %} selected{% endif %}>{{ k }}</option>{% endfor %}</select>
+  <button class="btn primary">{{ t("Filter") }}</button>
 </form>
 {% if rows %}
 <table class="list">
-  <thead><tr><th>Route</th><th>Zone</th><th>Nodes</th><th class="num">Spawns</th><th class="num">Length</th><th>Shared by</th></tr></thead>
+  <thead><tr><th>{{ t("Route") }}</th><th>{{ t("Zone") }}</th><th>{{ t("Nodes") }}</th><th class="num">{{ t("Spawns") }}</th><th class="num">{{ t("Length") }}</th><th>{{ t("Shared by") }}</th></tr></thead>
   <tbody>{% for r in rows %}
   <tr><td><a href="/routes/{{ r.ref }}">{{ r.name or 'Route' }}</a></td><td>{{ r.zone or '–' }}</td>
       <td class="small muted">{{ r.kinds|join(', ') }}</td><td class="num">{{ r.nodes or '–' }}</td>
-      <td class="num">{% if r.length %}{{ (r.length / 1000)|round(1) }}k yd{% else %}–{% endif %}</td><td>{{ r.player }}</td></tr>
+      <td class="num">{% if r.length %}{{ (r.length / 1000)|round(1) }}{{ t("k yd") }}{% else %}–{% endif %}</td><td>{{ r.player }}</td></tr>
   {% endfor %}</tbody>
 </table>
-{% else %}<p class="empty">No routes shared yet. In Gatherline: share window of a route → “Share on Foreverline”.</p>{% endif %}
+{% else %}<p class="empty">{{ t("No routes shared yet. In Gatherline: share window of a route → “Share on Foreverline”.") }}</p>{% endif %}
 {% endblock %}

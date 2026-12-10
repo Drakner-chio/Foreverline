@@ -58,7 +58,9 @@
   Discord geben wir direkt nach der Prüfung zurück. Sind Sie kein Mitglied, speichern wir nichts.</p>
   <p>Gespeichert werden: Discord-Nutzer-ID, Anzeigename, Zeitpunkt der letzten Anmeldung und des
   letzten Uploads sowie – wenn Sie einen erzeugen – ein Upload-Schlüssel, und zwar nur als nicht
-  umkehrbarer Hashwert.</p>
+  umkehrbarer Hashwert{% if legal.lang_live %}, außerdem Ihre gewählte Sprache (Deutsch oder Englisch), wenn Sie
+  sie umstellen. Ohne Auswahl richtet sich die Sprache nach der Einstellung Ihres Browsers; die wird nicht
+  gespeichert{% endif %}.</p>
   <p>Für die Anmeldung setzen wir ein Cookie (<code>fl_session</code>), das Ihre Anmeldung 7 Tage lang
   hält. Es ist technisch notwendig (§ 25 Abs. 2 Nr. 2 TDDDG) und wird nur dafür verwendet.</p>
   <p>Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO (Sie nutzen den Bereich auf eigenen Wunsch) bzw.
@@ -117,7 +119,9 @@
   <p>Posts und Rollen liegen danach bei Discord (Discord Netherlands BV bzw. Discord Inc., USA; es gilt
   <a href="https://discord.com/privacy" rel="noopener" target="_blank">discord.com/privacy</a>) und sind
   für die Mitglieder des Gruppen-Servers sichtbar. Unter „My data“ können Sie einstellen, dass der Bot
-  Sie nicht erwähnt; dann bekommen Sie auch keine Rangrolle. Bereits gepostete Nachrichten löscht ein
+  Sie nicht erwähnt; dann bekommen Sie auch keine Rangrolle.{% if legal.member_role_live %} Wenn Sie sich auf
+  app.foreverline.de anmelden, gibt Ihnen der Bot außerdem die Rolle, die ein Admin dafür festgelegt hat (sie
+  schaltet z. B. die Addon-Kanäle frei); löschen Sie Ihr Konto, nimmt er sie wieder weg.{% endif %} Bereits gepostete Nachrichten löscht ein
   Admin auf Wunsch.</p>
   <p>Für den Bot speichern wir: die Posts der letzten 30 Tage (für den Wochenrückblick), den Richterrang,
   den Sie zuletzt als Rolle bekommen haben, und Ihre Einstellung „nicht erwähnen“. Rechtsgrundlage ist
@@ -207,7 +211,9 @@
     group's server; it is not stored. We hand Discord's access permission back right after the check.
     If you are not a member, nothing is stored.</p>
     <p>Stored: Discord user ID, display name, time of the last login and the last upload and – if you
-    make one – an upload key, only as an irreversible hash.</p>
+    make one – an upload key, only as an irreversible hash{% if legal.lang_live %}; also your chosen language (German
+    or English) if you switch it. Without a choice the language follows your browser's setting, which is not
+    stored{% endif %}.</p>
     <p>For the login we set one cookie (<code>fl_session</code>) that keeps you logged in for 7 days. It
     is technically necessary (§ 25 (2) no. 2 TDDDG) and used for nothing else.</p>
     <p>Legal basis is Art. 6 (1) (b) GDPR (you use the area at your own request) and (f) (legitimate
@@ -262,7 +268,9 @@
     <p>Posts and roles are then held by Discord (Discord Netherlands BV or Discord Inc., USA; see
     <a href="https://discord.com/privacy" rel="noopener" target="_blank">discord.com/privacy</a>) and are
     visible to the members of the group's server. Under "My data" you can tell the bot not to mention
-    you; you then also get no rank role. An admin deletes messages already posted on request.</p>
+    you; you then also get no rank role.{% if legal.member_role_live %} When you log in on app.foreverline.de the bot
+    also gives you the role an admin chose for this (it unlocks e.g. the addon channels); if you delete your
+    account, it takes the role away again.{% endif %} An admin deletes messages already posted on request.</p>
     <p>For the bot we store: the posts of the last 30 days (for the weekly recap), the judge rank you
     last got as a role, and your "don't mention me" setting. Legal basis is Art. 6 (1) (f) GDPR
     (legitimate interest in community features within the group, with an objection option under

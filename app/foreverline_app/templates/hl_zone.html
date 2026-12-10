@@ -1,15 +1,15 @@
 {% extends "base.html" %}
-{% block title %}{{ z.name }} – Heatline{% endblock %}
+{% block title %}{{ z.name }} – {{ t("Heatline") }}{% endblock %}
 {% block main %}
-<p class="crumb"><a href="/heatline">Heatline</a></p>
+<p class="crumb"><a href="/heatline">{{ t("Heatline") }}</a></p>
 <h1>{{ z.name }}</h1>
 <form class="search" method="get">
-  <select name="who" aria-label="Whose heatmap">
-    <option value="">Whole group</option>
+  <select name="who" aria-label="{{ t("Whose heatmap") }}">
+    <option value="">{{ t("Whole group") }}</option>
     {% for id, name in z.people %}<option value="{{ id }}"{% if id == who %} selected{% endif %}>{{ name }}</option>{% endfor %}
   </select>
-  <button class="btn primary">Show</button>
+  <button class="btn primary">{{ t("Show") }}</button>
 </form>
 <div class="heatmap"><img src="/heatline/img/zone/{{ z.map_id }}{% if who %}?who={{ who }}{% endif %}" alt="Heatmap of {{ z.name }}"></div>
-<p class="small muted">{{ z.yards|km }} km in this zone{% if not who %} by {{ z.people|length }} player{{ '' if z.people|length == 1 else 's' }}{% endif %}. The brighter, the more often someone went there.</p>
+<p class="small muted">{% if who %}{{ t("{km} km in this zone.", km=z.yards|km) }}{% else %}{{ tn("{km} km in this zone by {n} player.", "{km} km in this zone by {n} players.", z.people|length, km=z.yards|km) }}{% endif %} {{ t("The brighter, the more often someone went there.") }}</p>
 {% endblock %}

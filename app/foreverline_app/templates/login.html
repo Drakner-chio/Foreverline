@@ -1,11 +1,9 @@
 {% extends "base.html" %}
 {% block main %}
 <section class="hero">
-  <h1>Who can craft what?</h1>
-  <p class="lead">Recipes, crafters and material costs of our group – straight from Craftline.
-  For members of our group's Discord server.</p>
-  <a class="btn primary" href="/login">Log in with Discord</a>
-  <p class="small">Discord tells us your user ID, your name and which servers you are on – only to check
-  that you are a member. No email, no password. See the <a href="https://foreverline.de/datenschutz/">privacy policy</a>.</p>
+  <h1>{{ t("Who can craft what?") }}</h1>
+  <p class="lead">{{ t("Recipes, crafters and material costs of our group – straight from Craftline. For members of our group's Discord server.") }}</p>
+  <a class="btn primary" href="/login">{{ t("Log in with Discord") }}</a>
+  <p class="small">{{ t("Discord tells us your user ID, your name and which servers you are on – only to check that you are a member. No email, no password. See the") }} <a href="https://foreverline.de/datenschutz/">{{ t("privacy policy") }}</a>.</p>
 </section>
 {% endblock %}
