@@ -37,9 +37,9 @@ gearshare_live: true
 bot_live: true
 
 # Mac-Version der Foreverline-App: Satz in der Datenschutzerklärung + Download-Knopf (zusammen mit "mac" in LIVE).
-mac_live: false
+mac_live: true
 
 # Sprachwahl auf app.foreverline.de wird beim Konto gespeichert (zusammen mit "lang" in LIVE).
-lang_live: false
+lang_live: true
 # Bot gibt beim Login die Mitglieder-Rolle (/foreverline memberrole), zusammen mit "memberrole" in LIVE.
-member_role_live: false
+member_role_live: true

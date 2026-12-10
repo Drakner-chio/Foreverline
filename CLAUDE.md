@@ -49,6 +49,6 @@ aus dem Vergleich vor/nach einem Upload; Wochenrückblick sonntags 19 Uhr. Wer u
 me“ wählt, wird nirgends genannt und bekommt keine Rangrolle. Schalter: `bot_live` in `legal.yml` +
 `"bot"` in `LIVE` – Text am 10.12.2026 von Alex bestätigt, beide umgestellt (live).
 
-**Offene Schalter (10.12.2026, warten auf Alex' Bestätigung des Datenschutztexts):** `mac_live` + `"mac"`
-(Mac-App), `lang_live` + `"lang"` (Sprachwahl wird beim Konto gespeichert; Sprache nach Browser geht schon
-ohne Schalter), `member_role_live` + `"memberrole"` (Bot gibt beim Login die Rolle aus `/foreverline memberrole`).
+**Seit 10.12.2026 live (Text von Alex bestätigt):** `mac_live` + `"mac"` (Mac-App), `lang_live` + `"lang"`
+(Sprachwahl wird beim Konto gespeichert; ohne Wahl nach Browser), `member_role_live` + `"memberrole"` (Bot gibt
+beim Login die Rolle aus `/foreverline memberrole`).
