@@ -46,3 +46,6 @@ member_role_live: true
 
 # Craftline-Sammellisten (Listen, Zeilen, Item-Summen pro Account) – zusammen mit "cl_lists" in LIVE.
 craftline_lists_live: true
+
+# Sammellisten pro Spieler (Haken „mache mit“) + /list import (Text ins Spiel) – zusammen mit "cl_lists2" in LIVE.
+craftline_lists2_live: false

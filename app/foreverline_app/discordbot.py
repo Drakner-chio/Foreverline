@@ -159,6 +159,13 @@ TEXT = {
         "have_nobody": "Niemand in der Gruppe hat **{item}** (laut letztem Upload).",
         "have_title": "🎒 Wer hat **{item}**? Zusammen **{n}**",
         "cl_lists_week": "Offene Sammellisten:",
+        "imported": "📥 Sammelliste **{name}** eingelesen (Version {v}, {n} Items). Mit der Foreverline-App kommt sie "
+                    "beim nächsten Abgleich von selbst in Craftline. Ohne App: in Craftline unter „Als Text "
+                    "importieren/teilen“ einfügen:",
+        "import_same": "📥 Sammelliste **{name}** ist schon so eingelesen (Version {v}). Zum Einfügen in Craftline:",
+        "import_bad": "Konnte die Liste nicht lesen: {err}",
+        "import_need": "Bitte den Listentext oder eine .txt-Datei angeben.",
+        "import_long": "(Die Einzeile ist zu lang für Discord – mit der Foreverline-App kommt die Liste trotzdem ins Spiel.)",
     },
     "en": {
         "rankup": "🎖️ {who} is now **{rank}**! ({n} names rated with {char})",
@@ -217,6 +224,13 @@ TEXT = {
         "have_nobody": "Nobody in the group has **{item}** (as of the last upload).",
         "have_title": "🎒 Who has **{item}**? Together **{n}**",
         "cl_lists_week": "Open collection lists:",
+        "imported": "📥 Collection list **{name}** read in (version {v}, {n} items). With the Foreverline app it comes "
+                    "into Craftline at the next sync. Without the app: paste it in Craftline under \"Import/share as "
+                    "text\":",
+        "import_same": "📥 Collection list **{name}** is already read in like this (version {v}). To paste in Craftline:",
+        "import_bad": "Could not read the list: {err}",
+        "import_need": "Please give the list text or a .txt file.",
+        "import_long": "(The one-liner is too long for Discord – with the Foreverline app the list still comes into the game.)",
     },
 }
 
@@ -229,7 +243,7 @@ INFO = {
                   "en": "Rate player, guild and pet names – community score in the tooltip.",
                   "de": "Spieler-, Gilden- und Begleiternamen bewerten – der Score der Community steht im Tooltip."},
     "craftline": {"name": "Craftline", "cf": 1854141, "web": ("/craftline", "Open the shop", "Shop öffnen"),
-                  "data": True, "cmds": "/craft <Item> · /list · /have <Item>",
+                  "data": True, "cmds": "/craft <Item> · /list show · /list import · /have <Item>",
                   "en": "A shop for your group's professions: every recipe the group can craft, with auction "
                         "prices, orders, collection lists and a seller page.",
                   "de": "Ein Shop für die Berufe der Gruppe: jedes Rezept, das jemand herstellen kann, mit "
@@ -288,8 +302,12 @@ COMMANDS = [
     {"name": "craft", "description": "Craftline: who in the group can craft an item?", "options": [
         {"type": 3, "name": "item", "description": "Item or recipe name (part of it is enough)", "required": True,
          "autocomplete": True}]},
-    {"name": "list", "description": "Craftline collection lists: all of them, or one with what is still missing",
-     "options": [{"type": 3, "name": "name", "description": "Which list (empty: all lists)", "autocomplete": True}]},
+    {"name": "list", "description": "Craftline collection lists", "options": [
+        {"type": 1, "name": "show", "description": "All lists, or one with what is still missing and who has what",
+         "options": [{"type": 3, "name": "name", "description": "Which list (empty: all lists)", "autocomplete": True}]},
+        {"type": 1, "name": "import", "description": "Read in a list (Craftline list text) – it comes into the game",
+         "options": [{"type": 3, "name": "text", "description": "The list text (lines may be separated by ;)"},
+                     {"type": 11, "name": "file", "description": "…or the list as a .txt file"}]}]},
     {"name": "have", "description": "Craftline: who in the group has an item from a collection list?", "options": [
         {"type": 3, "name": "item", "description": "Item on a list", "required": True, "autocomplete": True}]},
     {"name": "foreverline", "description": "Foreverline bot settings", "default_member_permissions": str(1 << 5),
@@ -338,6 +356,7 @@ class Bot:
         self.lock = asyncio.Lock()
         self.members_due = True       # give the member role to everyone once after start / a change
         self.lists_live = False       # Craftline collection lists (set by the app)
+        self.import_live = False      # /list import and per-player lists
         self.todo: list = []          # work a slash command started (posting a card)
         self.todo_token: str | None = None
         con.executescript(SCHEMA)
@@ -801,7 +820,7 @@ class Bot:
                         people.append(who)
                 lines.append(f"**[{r['title']}]({self.base}/craftline/recipe/{quote(r['key'], safe=':')})** – " + ", ".join(people[:8]))
             return "\n".join(lines), False
-        if name == "list" and self.lists_live:
+        if name == "list" and self.lists_live and sub in ("show", None):
             return self._cmd_list(str(args.get("name") or "")), False
         if name == "have" and self.lists_live:
             return self._cmd_have(str(args.get("item") or "")), False
@@ -889,7 +908,9 @@ class Bot:
     def autocomplete(self, data: dict) -> dict:
         """Suggestions while typing: items for /craft and /have, list names for /list."""
         cmd = data.get("data") or {}
-        opts = cmd.get("options") or []
+        opts = list(cmd.get("options") or [])
+        for o in list(opts):                     # options of a subcommand
+            opts += o.get("options") or []
         focused = next((o for o in opts if o.get("focused")), {})
         q = str(focused.get("value") or "").strip()
         con, choices = self.con, []
@@ -914,10 +935,49 @@ class Bot:
                 self.set(f"channel:{a}", None)
         return (self.T["channel_off"] if off else self.T["channel_set"]).format(addon=addon)
 
+    def import_text(self, raw: str) -> str:
+        T = self.T
+        try:
+            imp = craftlists.parse_import(raw)
+        except ValueError as e:
+            return T["import_bad"].format(err=str(e)[:200])
+        old = self.con.execute("SELECT v, text FROM cl_imports WHERE key = ?", (imp["key"],)).fetchone()
+        v = craftlists.store_import(self.con, imp)
+        head = (T["import_same"] if old and old["text"] == imp["text"] else T["imported"]).format(
+            name=imp["name"], v=v, n=imp["items"])
+        line = craftlists.one_liner(imp["text"])
+        if len(head) + len(line) + 10 > 2000:
+            return head + "\n" + T["import_long"]
+        return f"{head}\n```\n{line}\n```"
+
+    async def import_file(self, url: str) -> str:
+        try:
+            async with httpx.AsyncClient(timeout=20, transport=self.transport) as h:
+                r = await h.get(url)
+            if r.status_code != 200 or len(r.content) > 20000:
+                return self.T["import_bad"].format(err=f"HTTP {r.status_code}" if r.status_code != 200 else "file too big")
+            return self.import_text(r.content.decode("utf-8", "replace"))
+        except httpx.HTTPError as e:
+            return self.T["import_bad"].format(err=str(e)[:100])
+
     def handle(self, data: dict) -> dict:
         if data.get("type") == 4:
             return self.autocomplete(data)
         cmd = data.get("data") or {}
+        sub0 = (cmd.get("options") or [{}])[0]
+        if data.get("type") == 2 and cmd.get("name") == "list" and sub0.get("name") == "import" and self.import_live:
+            args = {o["name"]: o.get("value") for o in sub0.get("options") or []}
+            if args.get("file"):
+                att = ((cmd.get("resolved") or {}).get("attachments") or {}).get(str(args["file"])) or {}
+                if not str(att.get("url", "")).startswith("https://cdn.discordapp.com/"):
+                    return {"type": 4, "data": {"content": self.T["import_need"], "flags": EPHEMERAL}}
+                self.todo.append(self.import_file(att["url"]))
+                self.todo_token = data.get("token")
+                return {"type": 5}                       # "thinking …", visible to all, answered by followup
+            if not args.get("text"):
+                return {"type": 4, "data": {"content": self.T["import_need"], "flags": EPHEMERAL}}
+            return {"type": 4, "data": {"content": self.import_text(str(args["text"])),
+                                        "allowed_mentions": {"parse": []}}}
         if data.get("type") == 2 and cmd.get("name") == "foreverline":
             perms = int((data.get("member") or {}).get("permissions") or 0)
             sub = (cmd.get("options") or [{}])[0]

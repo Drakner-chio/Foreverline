@@ -250,6 +250,12 @@ DE: dict[str, str] = {
     "last changed by you": "zuletzt von dir geändert",
     "your item counts for the lists are shared": "deine Item-Anzahlen für die Listen werden geteilt",
     "This list does not exist (any more).": "Diese Liste gibt es nicht (mehr).",
+    "Quantities per player – takes part:": "Mengen pro Spieler – dabei sind:",
+    "nobody ticked yet (in Craftline in the game)": "noch niemand angehakt (in Craftline im Spiel)",
+    "each": "je Spieler",
+    "per player": "pro Spieler",
+    "{n} takes part": "{n} macht mit",
+    "{n} take part": "{n} machen mit",
 
     # ---- NameScore
     "Hall of fame": "Ruhmeshalle",

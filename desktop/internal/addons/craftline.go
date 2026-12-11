@@ -61,11 +61,15 @@ func Craftline(db map[string]any) (map[string]any, error) {
 		}
 		out := map[string]any{}
 		if str(lm["by"]) == account {
-			for _, k := range []string{"name", "note", "by", "created", "u", "del"} {
+			for _, k := range []string{"name", "note", "by", "created", "u", "del", "per"} {
 				if v, ok := lm[k]; ok {
 					out[k] = v
 				}
 			}
+		}
+		// "takes part" tick of a per-player list: only this account's own
+		if m := mapOf(mapOf(lm["members"])[account]); m != nil {
+			out["members"] = map[string]any{account: m}
 		}
 		entries := map[string]any{}
 		for item, e := range mapOf(lm["entries"]) {

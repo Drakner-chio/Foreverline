@@ -160,6 +160,9 @@ func TestCraftlineListsOnlyOwnLines(t *testing.T) {
 			["entries"] = { [12360] = { ["qty"] = 20, ["by"] = "me000001", ["u"] = 5 },
 			                [14047] = { ["qty"] = 40, ["by"] = "other001", ["u"] = 6, ["note"] = "theirs" } } },
 		["other001-L1"] = { ["id"] = "other001-L1", ["name"] = "Theirs", ["by"] = "other001", ["u"] = 3, ["entries"] = {} },
+		["I-t05"] = { ["id"] = "I-t05", ["name"] = "T0.5", ["by"] = "other001", ["u"] = 3, ["per"] = "player",
+			["members"] = { ["me000001"] = { ["on"] = true, ["u"] = 4, ["by"] = "me000001" }, ["other001"] = { ["on"] = true, ["u"] = 4 } },
+			["entries"] = {} },
 	},
 	["haves"] = { ["me000001"] = { ["u"] = 7, ["n"] = { [12360] = 3 } }, ["other001"] = { ["u"] = 7, ["n"] = { [14047] = 9 } } },
 	["bags"] = { ["Drakner"] = { [12360] = 3 } },
@@ -169,8 +172,12 @@ func TestCraftlineListsOnlyOwnLines(t *testing.T) {
 		t.Fatal(err)
 	}
 	lists := out["lists"].(map[string]any)
-	if len(lists) != 1 {
+	if len(lists) != 2 {
 		t.Fatalf("lists: %v", lists)
+	}
+	members := lists["I-t05"].(map[string]any)["members"].(map[string]any)
+	if len(members) != 1 || members["me000001"] == nil || lists["I-t05"].(map[string]any)["name"] != nil {
+		t.Fatalf("per-player list: only my own tick, no header: %v", lists["I-t05"])
 	}
 	l := lists["me000001-L1"].(map[string]any)
 	entries := l["entries"].(map[string]any)

@@ -182,8 +182,9 @@ def connect(path: str) -> sqlite3.Connection:
     con.execute("PRAGMA foreign_keys = ON")
     con.execute("PRAGMA journal_mode = WAL")
     con.executescript(SCHEMA)
-    from .craftlists import SCHEMA as LISTS   # Craftline collection lists
+    from .craftlists import SCHEMA as LISTS, migrate as lists_migrate   # Craftline collection lists
     con.executescript(LISTS)
+    lists_migrate(con)
     migrate(con)
     return con
 

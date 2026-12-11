@@ -30,6 +30,7 @@ PROF_NAMES = {
 }
 
 KEY_RE = re.compile(r"^[ie]\d{1,9}$")
+MEMBERS_LIVE = [False]   # set by the app: per-player ticks of collection lists
 ACCOUNT_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 LOCALE_RE = re.compile(r"^[a-z]{2}[A-Z]{2}$")
 MAX_CHARS = 60
@@ -154,7 +155,7 @@ def parse_upload(data) -> dict:
                         "icon": _int(r.get("icon"), 1, 99_999_999)}
 
     from . import craftlists
-    lists = craftlists.parse(data, account)
+    lists = craftlists.parse(data, account, members=MEMBERS_LIVE[0])
     wanted = {r["item"] for r in recipes.values() if r["item"]} | craftlists.item_ids(lists)
     wanted |= {rid for r in recipes.values() for rid, _ in r["reagents"]}
     items = {}

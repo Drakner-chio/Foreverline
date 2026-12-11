@@ -77,7 +77,9 @@
     oder vom Händler. Sammellisten: die Listen und Zeilen, die Sie zuletzt angelegt oder geändert haben (Name,
     Notiz, Item, Menge), und wie viele der gelisteten Items Ihre Charaktere zusammen in Taschen und Bank haben –
     als Summe pro WoW-Account, nicht pro Charakter. Die Gruppe sieht die Listen, Ihre Summen und Ihren Namen
-    dazu.{% else %}Materialpreise aus Auctionator.{% endif %}</li>
+    dazu.{% if legal.craftline_lists2_live %} Bei Listen mit Mengen pro Spieler außerdem, ob Sie angehakt haben, dass
+    Sie mitmachen. Listen, die jemand im Discord mit <code>/list import</code> einliest, speichern wir als Text und
+    geben sie über die App an alle ins Spiel.{% endif %}{% else %}Materialpreise aus Auctionator.{% endif %}</li>
     <li><b>NameScore:</b> Namen und Fraktion Ihrer Charaktere, die Bewertungen, die diese abgegeben
     haben (bewerteter Name, Sterne, Schlagworte, Zeitpunkt), die Anzahl bewerteter Namen sowie Ihre
     Einstellungen „Mich nicht bewerten“ und „In Richterlisten zeigen“.</li>
@@ -232,7 +234,10 @@
       {% if legal.craftline_lists_live %}item and material prices from your auction house addon (e.g. Auctionator or
       TSM) or from vendors. Collection lists: the lists and lines you made or changed last (name, note, item,
       quantity), and how many of the listed items your characters have together in bags and bank – as one total
-      per WoW account, not per character. The group sees the lists, your totals and your name with them.{% else %}material prices from Auctionator.{% endif %}</li>
+      per WoW account, not per character. The group sees the lists, your totals and your name with them.{% if legal.craftline_lists2_live %}
+    For lists with quantities per player also whether you ticked that you take part. Lists someone reads in on
+    Discord with <code>/list import</code> are stored as text and handed into the game to everyone through the
+    app.{% endif %}{% else %}material prices from Auctionator.{% endif %}</li>
       <li><b>NameScore:</b> names and faction of your characters, the ratings they gave (rated name,
       stars, tags, time), how many names they rated, and your settings "don't rate me" and "show in
       judges".</li>

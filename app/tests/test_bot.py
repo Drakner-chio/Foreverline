@@ -15,7 +15,7 @@ from foreverline_app.main import create_app
 
 KEY = SigningKey.generate()
 LIVE = {"craftline", "namescore", "gatherline", "paceline", "heatline", "gearshare", "bot", "memberrole", "lang",
-        "cl_lists"}
+        "cl_lists", "cl_lists2"}
 
 
 class FakeRest:
@@ -31,6 +31,8 @@ class FakeRest:
         if p.endswith("/commands"):
             self.commands = json.loads(req.content)
             return httpx.Response(200, json=[])
+        if str(req.url) in getattr(self, "files", {}):
+            return httpx.Response(200, content=self.files[str(req.url)])
         if p.startswith("/webhooks/"):
             self.followups.append(json.loads(req.content)["content"])
             return httpx.Response(200, json={})
@@ -240,6 +242,37 @@ def test_collection_lists(tmp_path):
         auto = signed(client, {"type": 4, "data": {"name": "craft", "options": [
             {"type": 3, "name": "item", "value": "bronz", "focused": True}]}}).json()
         assert auto["data"]["choices"]
+
+        # /list import: text with ; or a file; saved with version, one-liner back, into the game
+        text = "Craftline list; key: t05; name: T0.5 Questreihe; per: player; # Teil 2; 16006 1 Teil 2 - Ingi; 13423 10 Alchemie"
+        r = signed(client, {"type": 2, "member": {"permissions": "0", "user": {"id": "2"}},
+                            "data": {"name": "list", "options": [{"type": 1, "name": "import", "options": [
+                                {"type": 3, "name": "text", "value": text}]}]}}).json()
+        assert "Version 1" in r["data"]["content"] and "key: t05; name: T0.5 Questreihe" in r["data"]["content"]
+        h = {"Authorization": h2["Authorization"]}
+        game = client.get("/api/ingame", headers=h).json()["craftline"]["lists"]
+        assert game == [{"key": "t05", "v": 1, "text": game[0]["text"]}] and "\n16006 1 Teil 2 - Ingi" in game[0]["text"]
+        rest.files = {"https://cdn.discordapp.com/a/list.txt": (text.replace("; ", "\n") + "\n12360 2 neu").encode()}
+        r = signed(client, {"type": 2, "token": "tok9", "member": {"permissions": "0", "user": {"id": "2"}},
+                            "data": {"name": "list", "options": [{"type": 1, "name": "import", "options": [
+                                {"type": 11, "name": "file", "value": "55"}]}],
+                                     "resolved": {"attachments": {"55": {"url": "https://cdn.discordapp.com/a/list.txt"}}}}}).json()
+        assert r["type"] == 5
+        assert wait(lambda: any("Version 2" in f for f in rest.followups))
+        bad = signed(client, {"type": 2, "member": {"permissions": "0", "user": {"id": "2"}},
+                              "data": {"name": "list", "options": [{"type": 1, "name": "import", "options": [
+                                  {"type": 3, "name": "text", "value": "hallo welt"}]}]}}).json()
+        assert "nicht lesen" in bad["data"]["content"]
+
+        # per-player list from the game: quantity x players who ticked
+        per = {"I-t05": {"id": "I-t05", "name": "T0.5 Questreihe", "by": "ACC2", "u": 20, "per": "player",
+                         "members": {"ACC2": {"on": True, "u": 21}},
+                         "entries": {"14047": {"qty": 10, "by": "ACC2", "u": 20}}}}
+        client.post("/api/craftline/upload", headers=h2,
+                    json=lists_upload("ACC2", per, {"ACC2": {"u": 30, "n": {"14047": 30}}}, rune))
+        p = client.get("/craftline/list/I-t05").text
+        assert "Bo" in p and "10 je Spieler" not in p   # English page by default
+        assert "30 / 10" in p or "10 / 10" in p
 
         # Alex deletes his account: his list header and lines go, Bo's line stays
         from foreverline_app.db import delete_user

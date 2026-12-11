@@ -64,8 +64,10 @@ def create_app(settings=None, discord: DiscordClient | None = None, icons: Icons
               settings.bot_public_key, settings.base_url, settings.bot_lang, settings.recap_day,
               settings.recap_hour, bot_transport) \
         if "bot" in live and settings.bot_token and settings.bot_public_key else None
+    craftline.MEMBERS_LIVE[0] = "cl_lists2" in live      # per-player ticks of collection lists
     if bot:
         bot.lists_live = "cl_lists" in live
+        bot.import_live = "cl_lists2" in live
 
     def wanted_maps() -> list[int]:
         ids = [r[0] for r in con.execute("SELECT DISTINCT map_id FROM hl_maps")]
@@ -459,6 +461,8 @@ def create_app(settings=None, discord: DiscordClient | None = None, icons: Icons
         out = {"interface": "16001", "paceline": {"ghosts": paceline.ghosts(con)}}
         if "gearshare" in live:
             out["gearshare"] = gearshare.ingame(con, uid)
+        if "cl_lists2" in live:   # lists read in with /list import; Craftline takes each version once
+            out["craftline"] = {"lists": craftlists.ingame(con)}
         return JSONResponse(out)
 
     # ------------------------------------------------------------ NameScore
