@@ -241,13 +241,13 @@ INFO_TEXT = {
                                                "Daten hoch. Anleitung unter *Meine Daten*.",
            "posted": "Karte für {addon} gepostet und angepinnt.", "updated": "Karte für {addon} aktualisiert.",
            "pin_failed": " (Anpinnen ging nicht – fehlt dem Bot das Recht „Nachrichten anheften“?)",
-           "post_failed": "Konnte hier nicht posten – darf der Bot in diesem Kanal schreiben?"},
+           "post_failed": "Konnte hier nicht posten – der Bot braucht in diesem Kanal „Nachrichten senden“ und „Links einbetten“."},
     "en": {"web": "🌐 On app.foreverline.de", "addon": "📦 Addon", "join": "⚙️ Join in", "cmds": "🤖 Commands",
            "page": "Addon page", "join_text": "Install the [Foreverline app]({base}/me) – it only uploads your own data. "
                                               "How-to under *My data*.",
            "posted": "Card for {addon} posted and pinned.", "updated": "Card for {addon} updated.",
            "pin_failed": " (pinning failed – does the bot have “Pin Messages”?)",
-           "post_failed": "Could not post here – may the bot write in this channel?"},
+           "post_failed": "Could not post here – the bot needs “Send Messages” and “Embed Links” in this channel."},
 }
 
 COMMANDS = [
