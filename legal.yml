@@ -48,4 +48,4 @@ member_role_live: true
 craftline_lists_live: true
 
 # Sammellisten pro Spieler (Haken „mache mit“) + /list import (Text ins Spiel) – zusammen mit "cl_lists2" in LIVE.
-craftline_lists2_live: false
+craftline_lists2_live: true

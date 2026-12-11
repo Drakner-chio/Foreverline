@@ -62,4 +62,4 @@ braucht dafür Version ≥ 0.3.1.
 **Sammellisten Teil 2 (11.12.2026):** Listen `per = "player"` (Menge × angehakte Mitspieler, `members[account]`,
 nur der eigene Haken wird hochgeladen) und `/list import` (Text/.txt → `cl_imports` mit Version → `/api/ingame` →
 `ForeverlineData.craftline.lists = { {key, v, text} }`, Craftline übernimmt jede Version einmal als `I-<key>`).
-Schalter: `craftline_lists2_live` + `"cl_lists2"`. App ≥ 0.3.1.
+Schalter: `craftline_lists2_live` + `"cl_lists2"` – Text am 11.12.2026 von Alex bestätigt, live. App ≥ 0.3.1.
