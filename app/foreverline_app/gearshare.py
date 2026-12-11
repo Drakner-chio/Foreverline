@@ -118,8 +118,9 @@ def parse_upload(data) -> dict:
             continue
         items = {}
         for item, it in list(_id_map(c.get("items")).items())[:MAX_ITEMS]:
-            src_ = it.get("from") if it.get("from") in ("gs", "ofa") else None
-            items[item] = {"slot": _int(it.get("slot"), 1, 19), "source": src_,
+            src_ = it.get("from") if it.get("from") in ("gs", "ofa", "naowh") else None
+            items[item] = {"slot": _int(it.get("slot"), 1, 30), "source": src_,
+                           "rank": _int(it.get("rank"), 1, 20) if src_ == "naowh" else None,
                            "iid": _int(it.get("iid"), 1, 10**7), "eid": _int(it.get("eid"), 1, 10**7),
                            "instance": _text(it.get("instance"), 80), "boss": _text(it.get("boss"), 80),
                            "profession": _text(it.get("profession"), 40), "added": _int(it.get("added"), 0, 2**40),
@@ -129,6 +130,11 @@ def parse_upload(data) -> dict:
                       "faction": _text(c.get("faction"), 10), "updated": _int(c.get("updated"), 0, 2**40),
                       "items": items}
     return {"src": src, "locale": locale, "drops": drops, "chars": chars}
+
+
+def migrate(con) -> None:
+    if "rank" not in {r["name"] for r in con.execute("PRAGMA table_info(gs_wishes)")}:
+        con.execute("ALTER TABLE gs_wishes ADD COLUMN rank INTEGER")   # Naowh BiS list: 1 = BiS, 2 = 2nd choice
 
 
 def _name(con, kind, id_, locale, name):
@@ -163,9 +169,10 @@ def import_upload(con: sqlite3.Connection, discord_id: str, up: dict) -> dict:
             con.execute("INSERT INTO gs_chars VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
                         (discord_id, up["src"], key, c["name"], c["realm"], c["class"], c["faction"], c["updated"]))
             for item, it in c["items"].items():
-                con.execute("INSERT INTO gs_wishes VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                con.execute("INSERT INTO gs_wishes (discord_id, src, key, item, slot, source, iid, eid, profession, "
+                            "added, have, rank) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                             (discord_id, up["src"], key, item, it["slot"], it["source"], it["iid"], it["eid"],
-                             it["profession"], it["added"], int(it["have"])))
+                             it["profession"], it["added"], int(it["have"]), it["rank"]))
                 _name(con, "i", it["iid"], loc, it["instance"])
                 _name(con, "e", it["eid"], loc, it["boss"])
                 _item_meta(con, item, it, loc)
@@ -216,7 +223,8 @@ def planner(con, instance: int | None = None) -> dict:
                                                "icon": (meta.get(w["item"]) or {}).get("icon"),
                                                "q": (meta.get(w["item"]) or {}).get("q"),
                                                "slot": SLOTS.get(w["slot"]), "who": []})
-        it["who"].append({"char": w["char"], "class": w["class"], "player": w["player"], "have": bool(w["have"])})
+        it["who"].append({"char": w["char"], "class": w["class"], "player": w["player"], "have": bool(w["have"]),
+                          "rank": w["rank"] if w["source"] == "naowh" else None})
     out = sorted(groups.values(), key=lambda g: (g["instance"].lower(), g["boss"].lower()))
     for g in out:
         g["entries"] = sorted(g.pop("items").values(), key=lambda i: (-sum(not x["have"] for x in i["who"]), i["name"].lower()))

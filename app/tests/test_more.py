@@ -77,7 +77,9 @@ def test_gearshare(env2):
     up1 = {"src": "abc123abc123", "format": 1, "locale": "deDE",
            "drops": {"7719": {"iid": 189, "eid": 445, "instance": "Scharlachrotes Kloster", "boss": "Herod", "n": 3, "t": NOW}},
            "wishlists": {"Drakner-Forever": {"name": "Drakner", "realm": "Forever", "class": "WARRIOR", "faction": "Horde",
-                                             "items": {"7719": {"slot": 1, "from": "gs", "have": False, "name": "Raging Berserker's Helm"}}}}}
+                                             "items": {"7719": {"slot": 1, "from": "gs", "have": False, "name": "Raging Berserker's Helm"},
+                                                       "7720": {"slot": 1, "from": "naowh", "rank": 1, "iid": 189, "eid": 445,
+                                                                "name": "Naowh Helm"}}}}}
     up2 = {"src": "def456def456", "format": 1, "locale": "enUS",
            "drops": {"7719": {"iid": 189, "eid": 445, "instance": "Scarlet Monastery", "boss": "Herod", "n": 1}},
            "wishlists": {"Bea-Forever": {"name": "Bea", "class": "PALADIN", "items": {"7719": {"slot": 1}}}}}
@@ -86,6 +88,7 @@ def test_gearshare(env2):
     page = client.get("/gearshare").text
     assert "Scarlet Monastery" in page and "Herod" in page and "Drakner" in page and "Bea" in page
     assert "Raging Berserker" in page
+    assert "Naowh Helm" in page and 'class="bis"' in page
     assert "Scarlet Monastery" in client.get("/gearshare/drops").text
     ing = client.get("/api/ingame", headers=hs[0]).json()["gearshare"]
     assert ing["drops"]["7719"]["instance"] == {"deDE": "Scharlachrotes Kloster", "enUS": "Scarlet Monastery"}

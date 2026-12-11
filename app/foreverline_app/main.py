@@ -55,6 +55,7 @@ def create_app(settings=None, discord: DiscordClient | None = None, icons: Icons
     con = connect(settings.db_path)
     con.executescript(heatline.SCHEMA)
     con.executescript(gearshare.SCHEMA)
+    gearshare.migrate(con)
     con.executescript(BOT_SCHEMA)
     live = set(live_modules or LIVE)
     icons = icons or Icons(str(Path(settings.db_path).parent / "icons"))

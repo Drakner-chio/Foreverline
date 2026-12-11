@@ -16,7 +16,7 @@
     <tr><td class="wish-item">{% set u = icon_url(it.icon) %}{% if u %}<img src="{{ u }}" alt="" width="28" height="28" loading="lazy">{% endif %}
         <b class="{% if it.q is not none %}q-{{ ['poor','common','uncommon','rare','epic','legendary'][it.q] if it.q < 6 else 'epic' }}{% endif %}">{{ it.name }}</b>
         {% if it.slot %}<span class="muted small">{{ it.slot }}</span>{% endif %}</td>
-      <td>{% for w in it.who %}<span class="who cls-{{ (w.class or '')|lower }}{% if w.have %} have{% endif %}" title="{{ w.player }}">{{ w.char }}</span>{% endfor %}</td></tr>
+      <td>{% for w in it.who %}<span class="who cls-{{ (w.class or '')|lower }}{% if w.have %} have{% endif %}" title="{{ w.player }}">{{ w.char }}{% if w.rank == 1 %} <small class="bis">{{ t("BiS") }}</small>{% elif w.rank %} <small class="bis alt">{{ t("{n}. choice", n=w.rank) }}</small>{% endif %}</span>{% endfor %}</td></tr>
     {% endfor %}
   </table>
 </section>

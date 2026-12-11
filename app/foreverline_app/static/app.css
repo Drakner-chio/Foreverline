@@ -226,3 +226,5 @@ img.dot{border:1px solid var(--sh-edge);border-radius:3px;background:none}
 .cl-item img{border-radius:4px;border:1px solid var(--qc,#4fc3f7)}
 .cl-item .pp-name a{color:var(--qn,inherit)}
 .cl-item .pp-name{color:var(--qn,inherit)}
+.who .bis{font-size:.7rem;padding:0 4px;border-radius:3px;background:#ff8000;color:#111;font-weight:700}
+.who .bis.alt{background:#3a4152;color:#e6e6e6}

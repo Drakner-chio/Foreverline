@@ -331,6 +331,9 @@ DE: dict[str, str] = {
     "Greyed out = already has it. Item names appear once GearShare sends them; until then items show their number.":
         "Ausgegraut = hat es schon. Item-Namen erscheinen, sobald GearShare sie mitschickt; bis dahin steht die Nummer da.",
 
+    "BiS": "BiS",
+    "{n}. choice": "{n}. Wahl",
+
     # ---- Heatline
     "distance": "Strecke",
     "moving": "in Bewegung",
