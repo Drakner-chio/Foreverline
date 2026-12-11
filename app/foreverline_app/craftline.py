@@ -153,7 +153,9 @@ def parse_upload(data) -> dict:
                         "prof": prof, "name": _text(r.get("name")), "reagents": reagents,
                         "icon": _int(r.get("icon"), 1, 99_999_999)}
 
-    wanted = {r["item"] for r in recipes.values() if r["item"]}
+    from . import craftlists
+    lists = craftlists.parse(data, account)
+    wanted = {r["item"] for r in recipes.values() if r["item"]} | craftlists.item_ids(lists)
     wanted |= {rid for r in recipes.values() for rid, _ in r["reagents"]}
     items = {}
     for raw_id, it in (data.get("items") or {}).items():
@@ -173,7 +175,7 @@ def parse_upload(data) -> dict:
             raise UploadError("too many items")
 
     return {"account": account, "locale": locale, "chars": chars, "recipes": recipes,
-            "items": items, "skipped": skipped}
+            "items": items, "skipped": skipped, "lists": lists}
 
 
 # ------------------------------------------------------------------- import
@@ -232,6 +234,10 @@ def import_upload(con: sqlite3.Connection, discord_id: str, up: dict) -> ImportR
         for iid, it in up["items"].items():
             merge_item(con, iid, it, up["locale"])
             res.items += 1
+
+        if up.get("lists") is not None:   # collection lists (only when that part is live)
+            from . import craftlists
+            craftlists.store(con, up["account"], up["lists"])
 
         con.execute("UPDATE users SET last_upload = ? WHERE discord_id = ?", (t, discord_id))
         prune_game_data(con)

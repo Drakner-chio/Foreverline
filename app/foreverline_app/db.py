@@ -182,6 +182,8 @@ def connect(path: str) -> sqlite3.Connection:
     con.execute("PRAGMA foreign_keys = ON")
     con.execute("PRAGMA journal_mode = WAL")
     con.executescript(SCHEMA)
+    from .craftlists import SCHEMA as LISTS   # Craftline collection lists
+    con.executescript(LISTS)
     migrate(con)
     return con
 
@@ -233,4 +235,6 @@ def prune_game_data(con: sqlite3.Connection) -> None:
             UNION
             SELECT CAST(json_extract(r.value, '$[0]') AS INTEGER)
               FROM recipes, json_each(recipes.reagents) AS r
+            UNION
+            SELECT item FROM cl_entries WHERE del = 0
         )""")

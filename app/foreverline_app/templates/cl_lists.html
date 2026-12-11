@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% from "_icons.html" import cart %}
+{% block title %}{{ t("Collection lists") }} – {{ t("Craftline") }}{% endblock %}
+{% block main %}
+<div class="shop product">
+  <div class="shop-head slim">
+    <a class="shop-logo" href="/craftline">{{ cart(30) }}<span><b>{{ t("Craftline") }}</b></span></a>
+    <a class="back" href="/craftline">{{ t("‹ Back to the shop") }}</a>
+  </div>
+  <h1>{{ t("Collection lists") }}</h1>
+  <p class="muted">{{ t("What the group wants to gather – made in Craftline in the game (“Lists” in the top bar). Who has what is counted in bags and bank of everyone who uploads.") }}</p>
+  {% if lists %}
+  <div class="cl-cards">
+    {% for l in lists %}
+    <a class="card cl-card{% if l.done %} done{% endif %}" href="/craftline/list/{{ l.id }}">
+      <h2>{{ l.name }}{% if l.done %} <span class="cl-done">✓ {{ t("complete") }}</span>{% endif %}</h2>
+      {% if l.note %}<p class="muted">{{ l.note }}</p>{% endif %}
+      <div class="cl-bar"><span style="width: {{ l.pct }}%"></span></div>
+      <p class="small">{{ l.have }} / {{ l.want }} {{ t("pieces") }} · {{ l.pct }} %{% if l.missing %} · {{ tn("{n} line missing", "{n} lines missing", l.missing) }}{% endif %}</p>
+      <p class="small muted">{{ tn("{n} item", "{n} items", l.lines|length) }}{% if l.by %} · {{ t("by") }} {{ l.by }}{% endif %}{% if l.changed %} · {{ l.changed|date }}{% endif %}</p>
+    </a>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p>{{ t("No collection lists yet. Make one in Craftline in the game: “Lists” in the top bar.") }}</p>
+  {% endif %}
+</div>
+{% endblock %}

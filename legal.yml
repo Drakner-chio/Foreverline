@@ -43,3 +43,6 @@ mac_live: true
 lang_live: true
 # Bot gibt beim Login die Mitglieder-Rolle (/foreverline memberrole), zusammen mit "memberrole" in LIVE.
 member_role_live: true
+
+# Craftline-Sammellisten (Listen, Zeilen, Item-Summen pro Account) – zusammen mit "cl_lists" in LIVE.
+craftline_lists_live: false

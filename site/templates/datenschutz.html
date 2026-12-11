@@ -73,7 +73,11 @@
   Je Addon:</p>
   <ul>
     <li><b>Craftline:</b> Namen und Klassen Ihrer Charaktere, Berufe mit Stufe, bekannte Rezepte,
-    Materialpreise aus Auctionator.</li>
+    {% if legal.craftline_lists_live %}Item- und Materialpreise aus Ihrem Auktionshaus-Addon (z. B. Auctionator oder TSM)
+    oder vom Händler. Sammellisten: die Listen und Zeilen, die Sie zuletzt angelegt oder geändert haben (Name,
+    Notiz, Item, Menge), und wie viele der gelisteten Items Ihre Charaktere zusammen in Taschen und Bank haben –
+    als Summe pro WoW-Account, nicht pro Charakter. Die Gruppe sieht die Listen, Ihre Summen und Ihren Namen
+    dazu.{% else %}Materialpreise aus Auctionator.{% endif %}</li>
     <li><b>NameScore:</b> Namen und Fraktion Ihrer Charaktere, die Bewertungen, die diese abgegeben
     haben (bewerteter Name, Sterne, Schlagworte, Zeitpunkt), die Anzahl bewerteter Namen sowie Ihre
     Einstellungen „Mich nicht bewerten“ und „In Richterlisten zeigen“.</li>
@@ -225,7 +229,10 @@
     about other players in the game never leaves your PC. Per addon:</p>
     <ul>
       <li><b>Craftline:</b> names and classes of your characters, professions with skill, known recipes,
-      material prices from Auctionator.</li>
+      {% if legal.craftline_lists_live %}item and material prices from your auction house addon (e.g. Auctionator or
+      TSM) or from vendors. Collection lists: the lists and lines you made or changed last (name, note, item,
+      quantity), and how many of the listed items your characters have together in bags and bank – as one total
+      per WoW account, not per character. The group sees the lists, your totals and your name with them.{% else %}material prices from Auctionator.{% endif %}</li>
       <li><b>NameScore:</b> names and faction of your characters, the ratings they gave (rated name,
       stars, tags, time), how many names they rated, and your settings "don't rate me" and "show in
       judges".</li>

@@ -215,6 +215,42 @@ DE: dict[str, str] = {
     "Poor": "Schlecht", "Common": "Gewöhnlich", "Uncommon": "Ungewöhnlich", "Rare": "Selten", "Epic": "Episch",
     "Legendary": "Legendär", "Artifact": "Artefakt", "Heirloom": "Erbstück", "Junk": "Schrott",
 
+    # ---- Craftline collection lists
+    "Lists": "Listen",
+    "What we gather": "Was wir sammeln",
+    "Collection lists": "Sammellisten",
+    "What the group wants to gather – made in Craftline in the game (“Lists” in the top bar). Who has what is counted in bags and bank of everyone who uploads.":
+        "Was die Gruppe sammeln will – angelegt in Craftline im Spiel („Lists“ in der Kopfleiste). Wer was hat, "
+        "wird in Taschen und Bank aller gezählt, die hochladen.",
+    "complete": "komplett",
+    "pieces": "Stück",
+    "{n} line missing": "{n} Zeile fehlt",
+    "{n} lines missing": "{n} Zeilen fehlen",
+    "{n} item": "{n} Item",
+    "{n} items": "{n} Items",
+    "{n} list": "{n} Liste",
+    "{n} lists": "{n} Listen",
+    "{n} line": "{n} Zeile",
+    "{n} lines": "{n} Zeilen",
+    "No collection lists yet. Make one in Craftline in the game: “Lists” in the top bar.":
+        "Noch keine Sammellisten. Leg eine in Craftline im Spiel an: „Lists“ in der Kopfleiste.",
+    "‹ All lists": "‹ Alle Listen",
+    "still to get for about": "Rest kostet etwa",
+    "Have": "Vorhanden",
+    "Who has it": "Wer hat es",
+    "Price": "Preis",
+    "Still costs": "Kostet noch",
+    "AH": "AH",
+    "craft": "herstellen",
+    "* cheaper to craft than to buy. Prices from the last Craftline uploads. Orders and changes to the list: in Craftline in the game.":
+        "* herstellen ist günstiger als kaufen. Preise aus den letzten Craftline-Uploads. Bestellungen und "
+        "Änderungen an der Liste: in Craftline im Spiel.",
+    "List by": "Liste von",
+    "last change": "letzte Änderung",
+    "last changed by you": "zuletzt von dir geändert",
+    "your item counts for the lists are shared": "deine Item-Anzahlen für die Listen werden geteilt",
+    "This list does not exist (any more).": "Diese Liste gibt es nicht (mehr).",
+
     # ---- NameScore
     "Hall of fame": "Ruhmeshalle",
     "Judges": "Richter",

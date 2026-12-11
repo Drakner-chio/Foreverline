@@ -52,3 +52,8 @@ me“ wählt, wird nirgends genannt und bekommt keine Rangrolle. Schalter: `bot_
 **Seit 10.12.2026 live (Text von Alex bestätigt):** `mac_live` + `"mac"` (Mac-App), `lang_live` + `"lang"`
 (Sprachwahl wird beim Konto gespeichert; ohne Wahl nach Browser), `member_role_live` + `"memberrole"` (Bot gibt
 beim Login die Rolle aus `/foreverline memberrole`).
+
+**Craftline-Sammellisten (11.12.2026):** `craftlists.py`, Seiten `/craftline/lists` + `/craftline/list/<id>`,
+Bot `/list`, `/have`, Autovervollständigung (auch `/craft`), Posts „neue Liste“ / „Liste komplett“. Jeder lädt nur
+Kopf/Zeilen hoch, die er zuletzt geändert hat (`by == account`), plus `haves[account]`; neuestes `u` gewinnt.
+Schalter: `craftline_lists_live` + `"cl_lists"`. Die App braucht dafür Version ≥ 0.3.1.

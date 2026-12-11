@@ -22,7 +22,7 @@ from zoneinfo import ZoneInfo
 
 import httpx
 
-from . import craftline, heatline, namescore, paceline
+from . import craftline, craftlists, heatline, namescore, paceline
 
 log = logging.getLogger("foreverline.bot")
 API = "https://discord.com/api/v10"
@@ -146,6 +146,19 @@ TEXT = {
         "quiet": "Du hast eingestellt, dass der Bot dich nicht erwähnt.",
         "unknown": "Das kenne ich nicht.",
         "week_quiet": "Diese Woche war es ruhig.",
+        "list_new": "📋 Neue Sammelliste von {who}: **[{name}]({url})**{note}",
+        "list_done": "🎉 Sammelliste **[{name}]({url})** ist komplett – alles da!",
+        "lists_title": "📋 Sammellisten",
+        "list_line": "{mark} **[{name}]({url})** – {have}/{want} Stück ({pct} %)",
+        "list_head": "📋 **[{name}]({url})** – {have}/{want} Stück ({pct} %){rest}",
+        "list_rest": " · Rest etwa {gold}",
+        "list_item": "{mark} {have}/{qty} **{item}**{who}",
+        "list_none": "Noch keine Sammellisten – anlegen in Craftline im Spiel („Lists“).",
+        "list_unknown": "Keine Sammelliste „{q}“ gefunden.",
+        "have_none": "„{q}“ steht auf keiner Sammelliste (gezählt wird nur, was auf einer Liste steht).",
+        "have_nobody": "Niemand in der Gruppe hat **{item}** (laut letztem Upload).",
+        "have_title": "🎒 Wer hat **{item}**? Zusammen **{n}**",
+        "cl_lists_week": "Offene Sammellisten:",
     },
     "en": {
         "rankup": "🎖️ {who} is now **{rank}**! ({n} names rated with {char})",
@@ -191,6 +204,19 @@ TEXT = {
         "quiet": "You asked the bot not to mention you.",
         "unknown": "I don't know that one.",
         "week_quiet": "A quiet week.",
+        "list_new": "📋 New collection list by {who}: **[{name}]({url})**{note}",
+        "list_done": "🎉 Collection list **[{name}]({url})** is complete – everything is there!",
+        "lists_title": "📋 Collection lists",
+        "list_line": "{mark} **[{name}]({url})** – {have}/{want} pieces ({pct} %)",
+        "list_head": "📋 **[{name}]({url})** – {have}/{want} pieces ({pct} %){rest}",
+        "list_rest": " · the rest costs about {gold}",
+        "list_item": "{mark} {have}/{qty} **{item}**{who}",
+        "list_none": "No collection lists yet – make one in Craftline in the game (\"Lists\").",
+        "list_unknown": "No collection list \"{q}\" found.",
+        "have_none": "\"{q}\" is on no collection list (only listed items are counted).",
+        "have_nobody": "Nobody in the group has **{item}** (as of the last upload).",
+        "have_title": "🎒 Who has **{item}**? Together **{n}**",
+        "cl_lists_week": "Open collection lists:",
     },
 }
 
@@ -203,11 +229,11 @@ INFO = {
                   "en": "Rate player, guild and pet names – community score in the tooltip.",
                   "de": "Spieler-, Gilden- und Begleiternamen bewerten – der Score der Community steht im Tooltip."},
     "craftline": {"name": "Craftline", "cf": 1854141, "web": ("/craftline", "Open the shop", "Shop öffnen"),
-                  "data": True, "cmds": "/craft <Item>",
-                  "en": "A shop for your group's professions: every recipe the group can craft, with Auctionator "
-                        "prices, orders and a seller page.",
+                  "data": True, "cmds": "/craft <Item> · /list · /have <Item>",
+                  "en": "A shop for your group's professions: every recipe the group can craft, with auction "
+                        "prices, orders, collection lists and a seller page.",
                   "de": "Ein Shop für die Berufe der Gruppe: jedes Rezept, das jemand herstellen kann, mit "
-                        "Auctionator-Preisen, Bestellungen und Verkäuferseite."},
+                        "Auktionspreisen, Bestellungen, Sammellisten und Verkäuferseite."},
     "paceline": {"name": "Paceline", "cf": 1852125, "web": ("/paceline", "Leaderboards", "Bestenlisten"),
                  "data": True,
                  "en": "Leveling splits per RestedXP guide: race your best times or a friend's ghost, live time delta "
@@ -260,7 +286,12 @@ COMMANDS = [
         {"type": 1, "name": "week", "description": "The NameScore week"},
     ]},
     {"name": "craft", "description": "Craftline: who in the group can craft an item?", "options": [
-        {"type": 3, "name": "item", "description": "Item or recipe name (part of it is enough)", "required": True}]},
+        {"type": 3, "name": "item", "description": "Item or recipe name (part of it is enough)", "required": True,
+         "autocomplete": True}]},
+    {"name": "list", "description": "Craftline collection lists: all of them, or one with what is still missing",
+     "options": [{"type": 3, "name": "name", "description": "Which list (empty: all lists)", "autocomplete": True}]},
+    {"name": "have", "description": "Craftline: who in the group has an item from a collection list?", "options": [
+        {"type": 3, "name": "item", "description": "Item on a list", "required": True, "autocomplete": True}]},
     {"name": "foreverline", "description": "Foreverline bot settings", "default_member_permissions": str(1 << 5),
      "options": [{"type": 1, "name": "channel", "description": "Admin: post an addon's news in this channel",
                   "options": [{"type": 3, "name": "addon", "description": "Which addon", "required": True,
@@ -306,6 +337,7 @@ class Bot:
         self.transport = transport
         self.lock = asyncio.Lock()
         self.members_due = True       # give the member role to everyone once after start / a change
+        self.lists_live = False       # Craftline collection lists (set by the app)
         self.todo: list = []          # work a slash command started (posting a card)
         self.todo_token: str | None = None
         con.executescript(SCHEMA)
@@ -345,7 +377,8 @@ class Bot:
                 SELECT cr.char_name, cr.recipe_key FROM char_recipes cr JOIN chars c ON c.name = cr.char_name
                   JOIN wow_accounts a ON a.account_id = c.account_id WHERE a.discord_id = ?""", (uid,))}
             return {"mine": mine, "chars": {c for c, _ in mine},
-                    "known": {r[0] for r in con.execute("SELECT DISTINCT recipe_key FROM char_recipes")}}
+                    "known": {r[0] for r in con.execute("SELECT DISTINCT recipe_key FROM char_recipes")},
+                    "lists": {l["id"]: l["done"] for l in craftlists.lists(con)} if self.lists_live else {}}
         if module == "namescore":
             return {"fame": {s["key"] for s in namescore.scores(con)}}
         if module == "paceline":
@@ -360,6 +393,8 @@ class Bot:
             if module == "namescore":
                 self._ns_after(snap)
                 return True
+            if module == "craftline" and self.lists_live:
+                self._lists_after(uid, snap)
             if self.quiet(uid):
                 return False
             if module == "craftline":
@@ -422,6 +457,21 @@ class Bot:
                 items = ", ".join(f"**{title(k)}**" for k in keys[:3])
                 self.event("craftline", "recipe", T["recipes"].format(who=self.who(uid), char=name, n=len(keys),
                                                                       items=items), n=len(keys))
+
+    def list_url(self, lid: str) -> str:
+        return f"{self.base}/craftline/list/{quote(lid, safe='')}"
+
+    def _lists_after(self, uid: str, snap) -> None:
+        """New lists (made by the uploader) and lists that just became complete – done even when quiet."""
+        T, quiet = self.T, self.quiet(uid)
+        for l in craftlists.lists(self.con):
+            before = snap["lists"].get(l["id"])
+            if before is None and l["by_id"] == uid:
+                who = l["by"] if quiet else self.who(uid)
+                self.event("craftline", "list", T["list_new"].format(
+                    who=who, name=l["name"], url=self.list_url(l["id"]), note=f" – {l['note']}" if l["note"] else ""))
+            elif before is False and l["done"]:
+                self.event("craftline", "list", T["list_done"].format(name=l["name"], url=self.list_url(l["id"])))
 
     def _pl_best(self) -> dict:
         best: dict[str, dict] = {}
@@ -514,7 +564,14 @@ class Bot:
             return "\n".join([f"**{T['pl_week']}**"] + recs[:8] + ([more] if more else []))
         if addon == "craftline":
             n = sum(e["n"] for e in evs if e["kind"] == "recipe")
-            return f"**{T['cl_week']}**\n" + T["cl_sum"].format(n=n) if n else None
+            lines = [T["cl_sum"].format(n=n)] if n else []
+            open_lists = [l for l in craftlists.lists(con) if not l["done"]] if self.lists_live else []
+            if open_lists:
+                lines.append(T["cl_lists_week"])
+                lines += ["• " + T["list_line"].format(mark="", name=l["name"], url=self.list_url(l["id"]),
+                                                       have=l["have"], want=l["want"], pct=l["pct"]).strip()
+                          for l in open_lists[:5]]
+            return f"**{T['cl_week']}**\n" + "\n".join(lines) if lines else None
         if addon == "gatherline":
             n = sum(e["n"] for e in evs if e["kind"] == "route")
             return f"**{T['gl_week']}**\n" + T["gl_sum"].format(n=n) if n else None
@@ -744,6 +801,10 @@ class Bot:
                         people.append(who)
                 lines.append(f"**[{r['title']}]({self.base}/craftline/recipe/{quote(r['key'], safe=':')})** – " + ", ".join(people[:8]))
             return "\n".join(lines), False
+        if name == "list" and self.lists_live:
+            return self._cmd_list(str(args.get("name") or "")), False
+        if name == "have" and self.lists_live:
+            return self._cmd_have(str(args.get("item") or "")), False
         if name == "namescore":
             if sub == "name":
                 q = str(args.get("name") or "")[:40]
@@ -782,6 +843,68 @@ class Bot:
                 return self.weekly("namescore") or T["week_quiet"], False
         return T["unknown"], True
 
+    def _who(self, who: list[dict]) -> str:
+        quiet = self.quiet_ids()
+        return ", ".join(f"{w['name']} {w['n']}" for w in who if w["discord_id"] not in quiet)
+
+    def _cmd_list(self, q: str) -> str:
+        T, con = self.T, self.con
+        if not q:
+            ls = craftlists.lists(con)
+            if not ls:
+                return T["list_none"]
+            return "\n".join([f"**{T['lists_title']}**"] + [T["list_line"].format(
+                mark="✅" if l["done"] else "⬜", name=l["name"], url=self.list_url(l["id"]), have=l["have"],
+                want=l["want"], pct=l["pct"]) for l in ls[:15]])
+        hit = next(iter(craftlists.find(con, q)), None)
+        hit = craftlists.detail(con, hit["id"]) if hit else None
+        if not hit:
+            return T["list_unknown"].format(q=q[:40])
+        rest = T["list_rest"].format(gold=craftline.money(hit["cost"])) if hit["missing"] and hit["cost"] else ""
+        out = [T["list_head"].format(name=hit["name"], url=self.list_url(hit["id"]), have=hit["have"],
+                                     want=hit["want"], pct=hit["pct"], rest=rest)]
+        if hit["note"]:
+            out.append(f"*{hit['note']}*")
+        for ln in hit["lines"][:20]:
+            who = self._who(ln["who"])
+            out.append(T["list_item"].format(mark="✅" if not ln["need"] else "⬜", have=ln["have"], qty=ln["qty"],
+                                             item=ln["name"], who=f" – {who}" if who else ""))
+        if len(hit["lines"]) > 20:
+            out.append(T["more"].format(n=len(hit["lines"]) - 20))
+        return "\n".join(out)
+
+    def _cmd_have(self, q: str) -> str:
+        T = self.T
+        item, who = craftlists.who_has(self.con, q[:60])
+        if not item:
+            return T["have_none"].format(q=q[:40])
+        quiet = self.quiet_ids()
+        who = [w for w in who if w["discord_id"] not in quiet]
+        if not who:
+            return T["have_nobody"].format(item=item["name"])
+        lines = [T["have_title"].format(item=item["name"], n=sum(w["n"] for w in who))]
+        lines += [f"• {w['name']} ({self.who(w['discord_id'])}) – **{w['n']}**" for w in who]
+        return "\n".join(lines)
+
+    def autocomplete(self, data: dict) -> dict:
+        """Suggestions while typing: items for /craft and /have, list names for /list."""
+        cmd = data.get("data") or {}
+        opts = cmd.get("options") or []
+        focused = next((o for o in opts if o.get("focused")), {})
+        q = str(focused.get("value") or "").strip()
+        con, choices = self.con, []
+        if cmd.get("name") == "craft":
+            choices = [h["title"] for h in craftline.search(con, q, limit=25)] if len(q) >= 2 else []
+        elif cmd.get("name") == "list" and self.lists_live:
+            choices = [l["name"] for l in craftlists.find(con, q)][:25]
+        elif cmd.get("name") == "have" and self.lists_live:
+            choices = [r[0] for r in con.execute(
+                """SELECT DISTINCT i.name FROM cl_entries e JOIN items i ON i.id = e.item
+                    WHERE e.del = 0 AND i.name IS NOT NULL AND i.name LIKE ? ORDER BY i.name LIMIT 25""",
+                (f"%{q}%",))]
+        seen = list(dict.fromkeys(c[:100] for c in choices if c))
+        return {"type": 8, "data": {"choices": [{"name": c, "value": c} for c in seen[:25]]}}
+
     def set_channel(self, addon: str, channel_id: str, off: bool) -> str:
         targets = ADDONS if addon == "all" else [addon] if addon in ADDONS else []
         for a in (["all"] if addon == "all" else targets):
@@ -792,6 +915,8 @@ class Bot:
         return (self.T["channel_off"] if off else self.T["channel_set"]).format(addon=addon)
 
     def handle(self, data: dict) -> dict:
+        if data.get("type") == 4:
+            return self.autocomplete(data)
         cmd = data.get("data") or {}
         if data.get("type") == 2 and cmd.get("name") == "foreverline":
             perms = int((data.get("member") or {}).get("permissions") or 0)

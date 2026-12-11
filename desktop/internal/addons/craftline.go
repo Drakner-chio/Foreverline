@@ -51,6 +51,45 @@ func Craftline(db map[string]any) (map[string]any, error) {
 			}
 		}
 	}
+	// Collection lists: only the headers and lines this account changed last,
+	// and how many of the listed items its own characters have.
+	lists := map[string]any{}
+	for id, l := range mapOf(db["lists"]) {
+		lm := mapOf(l)
+		if lm == nil {
+			continue
+		}
+		out := map[string]any{}
+		if str(lm["by"]) == account {
+			for _, k := range []string{"name", "note", "by", "created", "u", "del"} {
+				if v, ok := lm[k]; ok {
+					out[k] = v
+				}
+			}
+		}
+		entries := map[string]any{}
+		for item, e := range mapOf(lm["entries"]) {
+			em := mapOf(e)
+			if em == nil {
+				continue
+			}
+			items[item] = true // name and price of every listed item (game data, not personal)
+			if str(em["by"]) == account {
+				entries[item] = em
+			}
+		}
+		if len(entries) > 0 {
+			out["entries"] = entries
+		}
+		if len(out) > 0 {
+			lists[id] = out
+		}
+	}
+	haves := map[string]any{}
+	if h := mapOf(mapOf(db["haves"])[account]); h != nil {
+		haves[account] = h
+	}
+
 	itemOut := map[string]any{}
 	for id, it := range mapOf(db["items"]) {
 		if items[id] {
@@ -58,6 +97,12 @@ func Craftline(db map[string]any) (map[string]any, error) {
 		}
 	}
 	out := map[string]any{"account": account, "chars": chars, "recipes": recipes, "items": itemOut}
+	if len(lists) > 0 {
+		out["lists"] = lists
+	}
+	if len(haves) > 0 {
+		out["haves"] = haves
+	}
 	copyIf(out, db, "locale")
 	return out, nil
 }

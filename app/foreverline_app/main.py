@@ -21,7 +21,7 @@ from . import config as config_mod
 from . import craftline, gatherline, gearshare, heatline, namescore, paceline
 from .db import connect, delete_user, now, purge_inactive
 from .discord import DiscordClient, DiscordError, authorize_url
-from . import i18n
+from . import craftlists, i18n
 from .discordbot import SCHEMA as BOT_SCHEMA, Bot, verify as verify_interaction
 from .icons import Icons
 from .maps import Maps
@@ -64,6 +64,8 @@ def create_app(settings=None, discord: DiscordClient | None = None, icons: Icons
               settings.bot_public_key, settings.base_url, settings.bot_lang, settings.recap_day,
               settings.recap_hour, bot_transport) \
         if "bot" in live and settings.bot_token and settings.bot_public_key else None
+    if bot:
+        bot.lists_live = "cl_lists" in live
 
     def wanted_maps() -> list[int]:
         ids = [r[0] for r in con.execute("SELECT DISTINCT map_id FROM hl_maps")]
@@ -188,6 +190,7 @@ def create_app(settings=None, discord: DiscordClient | None = None, icons: Icons
                 "my_routes": con.execute("SELECT COUNT(*) FROM gl_routes WHERE discord_id = ?", (uid,)).fetchone()[0],
                 "my_runs": paceline.my_runs(con, uid),
                 "my_hl": con.execute("SELECT COUNT(*) FROM hl_chars c JOIN hl_accounts a USING (account) WHERE a.discord_id = ?", (uid,)).fetchone()[0],
+                "my_lists": craftlists.mine(con, uid),
                 "my_wishes": con.execute("SELECT COUNT(*) FROM gs_wishes WHERE discord_id = ?", (uid,)).fetchone()[0],
                 "quiet": con.execute("SELECT 1 FROM bot_quiet WHERE discord_id = ?", (uid,)).fetchone() is not None}
 
@@ -316,6 +319,20 @@ def create_app(settings=None, discord: DiscordClient | None = None, icons: Icons
                         text="This person has not uploaded anything.")
         return page(request, "crafter.html", user, c=c)
 
+    @app.get("/craftline/lists", response_class=HTMLResponse)
+    async def lists_page(request: Request, user: dict = Depends(require_user)):
+        need("cl_lists")
+        return page(request, "cl_lists.html", user, lists=craftlists.lists(con))
+
+    @app.get("/craftline/list/{lid}", response_class=HTMLResponse)
+    async def list_page(request: Request, lid: str, user: dict = Depends(require_user)):
+        need("cl_lists")
+        lst = craftlists.detail(con, lid)
+        if not lst:
+            return page(request, "message.html", user, status=404, title="Not found",
+                        text="This list does not exist (any more).")
+        return page(request, "cl_list.html", user, l=lst)
+
     @app.get("/craftline/professions", response_class=HTMLResponse)
     async def professions_page(request: Request, user: dict = Depends(require_user)):
         return page(request, "professions.html", user, profs=craftline.professions(con))
@@ -410,6 +427,8 @@ def create_app(settings=None, discord: DiscordClient | None = None, icons: Icons
             return JSONResponse({"error": "upload too large"}, 413)
         try:
             up = mod.parse_upload(json.loads(body))
+            if module == "craftline" and "cl_lists" not in live:
+                up["lists"] = None          # collection lists: not live yet
             snap = bot.snapshot(module, uid) if bot else None
             res = mod.import_upload(con, uid, up)
         except json.JSONDecodeError:

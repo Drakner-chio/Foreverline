@@ -12,6 +12,7 @@
     </div>
     <a class="shop-hello" href="/craftline/crafter/{{ user.discord_id }}"><small>{{ t("Hello") }}, {{ user.name }}</small><b>{{ t("My characters") }}</b></a>
     <a class="shop-hello" href="/craftline/professions"><small>{{ t("Who can do what") }}</small><b>{{ t("Crafters") }}</b></a>
+    {% if 'cl_lists' in LIVE %}<a class="shop-hello" href="/craftline/lists"><small>{{ t("What we gather") }}</small><b>{{ t("Lists") }}</b></a>{% endif %}
   </div>
   <nav class="shop-cats">
     {% for key, name in CATEGORIES %}

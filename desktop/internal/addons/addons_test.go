@@ -149,3 +149,42 @@ func TestHeatlineAndGearShare(t *testing.T) {
 		t.Fatalf("gearshare: %v", out)
 	}
 }
+
+func TestCraftlineListsOnlyOwnLines(t *testing.T) {
+	db := parse(t, `CraftlineDB = {
+	["account"] = "me000001",
+	["chars"] = { ["Drakner"] = { ["account"] = "me000001", ["profs"] = {} } },
+	["items"] = { [12360] = { ["n"] = "Arkanit" }, [14047] = { ["n"] = "Runenstoff" } },
+	["lists"] = {
+		["me000001-L1"] = { ["id"] = "me000001-L1", ["name"] = "T0.5", ["by"] = "me000001", ["u"] = 5,
+			["entries"] = { [12360] = { ["qty"] = 20, ["by"] = "me000001", ["u"] = 5 },
+			                [14047] = { ["qty"] = 40, ["by"] = "other001", ["u"] = 6, ["note"] = "theirs" } } },
+		["other001-L1"] = { ["id"] = "other001-L1", ["name"] = "Theirs", ["by"] = "other001", ["u"] = 3, ["entries"] = {} },
+	},
+	["haves"] = { ["me000001"] = { ["u"] = 7, ["n"] = { [12360] = 3 } }, ["other001"] = { ["u"] = 7, ["n"] = { [14047] = 9 } } },
+	["bags"] = { ["Drakner"] = { [12360] = 3 } },
+}`, "CraftlineDB")
+	out, err := Craftline(db)
+	if err != nil {
+		t.Fatal(err)
+	}
+	lists := out["lists"].(map[string]any)
+	if len(lists) != 1 {
+		t.Fatalf("lists: %v", lists)
+	}
+	l := lists["me000001-L1"].(map[string]any)
+	entries := l["entries"].(map[string]any)
+	if len(entries) != 1 || entries["12360"] == nil || l["name"] != "T0.5" {
+		t.Fatalf("list: %v", l)
+	}
+	haves := out["haves"].(map[string]any)
+	if len(haves) != 1 || haves["me000001"] == nil {
+		t.Fatalf("haves: %v", haves)
+	}
+	if out["items"].(map[string]any)["14047"] == nil {
+		t.Fatal("names of listed items should come along")
+	}
+	if _, ok := out["bags"]; ok {
+		t.Fatal("bags per character must not be uploaded")
+	}
+}

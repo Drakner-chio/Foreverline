@@ -14,7 +14,8 @@ from foreverline_app.icons import Icons
 from foreverline_app.main import create_app
 
 KEY = SigningKey.generate()
-LIVE = {"craftline", "namescore", "gatherline", "paceline", "heatline", "gearshare", "bot", "memberrole", "lang"}
+LIVE = {"craftline", "namescore", "gatherline", "paceline", "heatline", "gearshare", "bot", "memberrole", "lang",
+        "cl_lists"}
 
 
 class FakeRest:
@@ -93,7 +94,7 @@ def test_bot(tmp_path):
     with TestClient(app, base_url="http://test") as client:
         bot = app.state.bot
         assert wait(lambda: rest.commands is not None)
-        assert {c["name"] for c in rest.commands} == {"namescore", "craft", "foreverline"}
+        assert {c["name"] for c in rest.commands} == {"namescore", "craft", "foreverline", "list", "have"}
 
         # signatures are checked; PING answered
         assert client.post("/discord/interactions", content=b"{}", headers={
@@ -178,3 +179,70 @@ def test_bot(tmp_path):
 
         # weekly recap text
         assert "Craftline" in bot.weekly("craftline")
+
+
+def lists_upload(account, lists, haves, extra_items=None):
+    data = upload_data(account=account, chars={
+        f"Char{account}": {"account": account, "class": "MAGE", "stamp": 1,
+                           "profs": {"blacksmithing": {"rank": 1, "max": 75, "recipes": {"i2851": True}}}}})
+    data["items"].update(extra_items or {})
+    data["lists"], data["haves"] = lists, haves
+    return data
+
+
+def test_collection_lists(tmp_path):
+    rest = FakeRest()
+    s = settings(tmp_path)
+    s = Settings(**{**s.__dict__, "bot_token": "tok", "bot_public_key": KEY.verify_key.encode().hex(), "recap_day": -1})
+    fake = FakeDiscord()
+    app = create_app(s, fake, Icons(str(tmp_path / "icons"), icon_transport()), live_modules=LIVE,
+                     maps=no_maps(tmp_path), bot_transport=httpx.MockTransport(rest))
+    with TestClient(app, base_url="http://test") as client:
+        bot = app.state.bot
+        bot.set("channel:all", "555")
+        h1, _ = setup_user(client, fake, "1", "Alex")
+        rune = {"14047": {"n": "Runenstoff", "ah": 400, "t": 100}, "12360": {"n": "Arkanitbarren", "ah": 9000, "t": 100}}
+        # Alex makes a list; a line someone else changed last is not his to upload
+        lists = {"ACC1-L1": {"id": "ACC1-L1", "name": "Tier 0.5", "note": "Quest", "by": "ACC1", "u": 5, "created": 5,
+                             "entries": {"2851": {"qty": 2, "by": "ACC1", "u": 5},
+                                         "14047": {"qty": 40, "by": "ACC1", "u": 6, "note": "Stoff"},
+                                         "12360": {"qty": 1, "by": "ACC2", "u": 9}}}}
+        r = client.post("/api/craftline/upload", headers=h1,
+                        json=lists_upload("ACC1", lists, {"ACC1": {"u": 7, "n": {"14047": 10, "2851": 2}}}, rune))
+        assert r.status_code == 200, r.text
+        assert wait(lambda: any("Neue Sammelliste" in m and "Tier 0.5" in m for _, m in rest.messages))
+        page = client.get("/craftline/list/ACC1-L1").text
+        assert "Tier 0.5" in page and "Runenstoff" in page and "Arkanit" not in page
+        assert "10 / 40" in page and "Alex" in page
+        assert "Tier 0.5" in client.get("/craftline/lists").text
+        assert "1 list" in client.get("/me").text or "1 Liste" in client.get("/me").text
+
+        # Bo adds the other line and has the rest: list complete -> post
+        h2, _ = setup_user(client, fake, "2", "Bo")
+        lists2 = {"ACC1-L1": {"id": "ACC1-L1", "name": "Old name", "by": "ACC1", "u": 1,
+                              "entries": {"12360": {"qty": 1, "by": "ACC2", "u": 9}}}}
+        client.post("/api/craftline/upload", headers=h2,
+                    json=lists_upload("ACC2", lists2, {"ACC2": {"u": 8, "n": {"14047": 30, "12360": 1}}}, rune))
+        assert wait(lambda: any("komplett" in m for _, m in rest.messages))
+        assert "Arkanitbarren" in client.get("/craftline/list/ACC1-L1").text
+
+        def cmd(command, **opts):
+            return signed(client, {"type": 2, "member": {"permissions": "0", "user": {"id": "2"}},
+                                   "data": {"name": command, "options": [{"type": 3, "name": k, "value": v}
+                                                                     for k, v in opts.items()]}}).json()["data"]["content"]
+        assert "Tier 0.5" in cmd("list") and "✅" in cmd("list")
+        detail = cmd("list", name="tier")
+        assert "Runenstoff" in detail and "Bo 30" in detail
+        assert "40" in cmd("have", item="runen") and "<@2>" in cmd("have", item="runen")
+        auto = signed(client, {"type": 4, "data": {"name": "list", "options": [
+            {"type": 3, "name": "name", "value": "ti", "focused": True}]}}).json()
+        assert auto["type"] == 8 and auto["data"]["choices"][0]["name"] == "Tier 0.5"
+        auto = signed(client, {"type": 4, "data": {"name": "craft", "options": [
+            {"type": 3, "name": "item", "value": "bronz", "focused": True}]}}).json()
+        assert auto["data"]["choices"]
+
+        # Alex deletes his account: his list header and lines go, Bo's line stays
+        from foreverline_app.db import delete_user
+        delete_user(app.state.con, "1")
+        rest_list = client.get("/craftline/list/ACC1-L1").text
+        assert "Arkanitbarren" in rest_list and "Runenstoff" not in rest_list and "Tier 0.5" not in rest_list

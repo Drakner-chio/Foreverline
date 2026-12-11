@@ -30,6 +30,7 @@
 
 <h2>{{ t("Craftline – my characters") }}</h2>
 {% include "_chars.html" %}
+{% if 'cl_lists' in LIVE and (my_lists.lists or my_lists.lines or my_lists.counted) %}<p class="small muted">{{ t("Collection lists") }}: {{ tn("{n} list", "{n} lists", my_lists.lists) }}, {{ tn("{n} line", "{n} lines", my_lists.lines) }} {{ t("last changed by you") }}{% if my_lists.counted %} · {{ t("your item counts for the lists are shared") }}{% endif %}.</p>{% endif %}
 
 <div class="grid">
 <section class="card">
