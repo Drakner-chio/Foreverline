@@ -56,4 +56,5 @@ beim Login die Rolle aus `/foreverline memberrole`).
 **Craftline-Sammellisten (11.12.2026):** `craftlists.py`, Seiten `/craftline/lists` + `/craftline/list/<id>`,
 Bot `/list`, `/have`, Autovervollständigung (auch `/craft`), Posts „neue Liste“ / „Liste komplett“. Jeder lädt nur
 Kopf/Zeilen hoch, die er zuletzt geändert hat (`by == account`), plus `haves[account]`; neuestes `u` gewinnt.
-Schalter: `craftline_lists_live` + `"cl_lists"`. Die App braucht dafür Version ≥ 0.3.1.
+Schalter: `craftline_lists_live` + `"cl_lists"` – Text am 11.12.2026 von Alex bestätigt, beide live. Die App
+braucht dafür Version ≥ 0.3.1.

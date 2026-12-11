@@ -45,4 +45,4 @@ lang_live: true
 member_role_live: true
 
 # Craftline-Sammellisten (Listen, Zeilen, Item-Summen pro Account) – zusammen mit "cl_lists" in LIVE.
-craftline_lists_live: false
+craftline_lists_live: true
