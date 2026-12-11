@@ -257,6 +257,12 @@ DE: dict[str, str] = {
     "{n} takes part": "{n} macht mit",
     "{n} take part": "{n} machen mit",
 
+    "Who in the group has which profession – click a profession for its recipes in the shop.":
+        "Wer in der Gruppe welchen Beruf hat – Klick auf einen Beruf zeigt seine Rezepte im Shop.",
+    "{n} crafter": "{n} Hersteller",
+    "{n} crafters": "{n} Hersteller",
+    "Apprentice": "Lehrling", "Journeyman": "Geselle", "Expert": "Experte", "Artisan": "Fachmann",
+
     # ---- NameScore
     "Hall of fame": "Ruhmeshalle",
     "Judges": "Richter",

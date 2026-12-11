@@ -1,20 +1,46 @@
 {% extends "base.html" %}
-{% block title %}{{ t("Professions") }}{% endblock %}
+{% from "_icons.html" import cart, prof_icon %}
+{% block title %}{{ t("Professions") }} – {{ t("Craftline") }}{% endblock %}
 {% block main %}
-<h1>{{ t("Professions") }}</h1>
-{% for p in profs %}
-<section class="card">
-  <h2><a href="/craftline?prof={{ p.prof }}">{{ t(p.name) }}</a></h2>
-  <table class="list">
-    <thead><tr><th>{{ t("Character") }}</th><th>{{ t("Player") }}</th><th class="num">{{ t("Skill") }}</th><th class="num">{{ t("Recipes") }}</th></tr></thead>
-    <tbody>
-    {% for r in p.rows %}
-    <tr><td>{{ r.char }}</td><td><a href="/craftline/crafter/{{ r.discord_id }}">{{ r.player }}</a></td><td class="num">{{ r.rank or '–' }}{% if r.max %}/{{ r.max }}{% endif %}</td><td class="num">{{ r.recipes }}</td></tr>
+<div class="shop product">
+  <div class="shop-head slim">
+    <a class="shop-logo" href="/craftline">{{ cart(30) }}<span><b>{{ t("Craftline") }}</b></span></a>
+    <a class="back" href="/craftline">{{ t("‹ Back to the shop") }}</a>
+  </div>
+  <div class="shop-pad">
+  <h1>{{ t("Professions") }}</h1>
+  <p class="muted">{{ t("Who in the group has which profession – click a profession for its recipes in the shop.") }}</p>
+  {% if profs %}
+  <div class="prof-grid">
+    {% for p in profs %}
+    <section class="card prof-card">
+      <a class="prof-head" href="/craftline?prof={{ p.prof }}">
+        <span class="prof-ico p-{{ p.prof }}">{{ prof_icon(p.prof, 32) }}</span>
+        <span><b>{{ t(p.name) }}</b><br><span class="small muted">{{ tn("{n} crafter", "{n} crafters", p.rows|length) }} · {% set n = p.rows|sum(attribute='recipes') %}{{ n }} {{ tn("recipe", "recipes", n) }}</span></span>
+      </a>
+      <ul class="prof-rows">
+        {% for r in p.rows %}
+        {% set pct = ((r.rank or 0) * 100 // (r.max or 300)) if r.max else 0 %}
+        <li>
+          <div class="prof-who">
+            <b class="cls-{{ (r.class or '')|lower }}">{{ r.char }}</b>
+            <a class="small muted" href="/craftline/crafter/{{ r.discord_id }}">{{ r.player }}</a>
+          </div>
+          <div class="prof-skill">
+            <progress class="skill{% if r.rank and r.max and r.rank >= r.max %} full{% endif %}" max="{{ r.max or 300 }}" value="{{ r.rank or 0 }}">{{ pct }} %</progress>
+            <span class="small"><b>{{ r.rank or '–' }}</b>{% if r.max %}<span class="muted">/{{ r.max }}</span>{% endif %}
+              {% if r.max %}<span class="tier">{{ t({75: "Apprentice", 150: "Journeyman", 225: "Expert", 300: "Artisan"}.get(r.max, "")) }}</span>{% endif %}</span>
+          </div>
+          <span class="pill" title="{{ t('Recipes') }}">{{ r.recipes }}</span>
+        </li>
+        {% endfor %}
+      </ul>
+    </section>
     {% endfor %}
-    </tbody>
-  </table>
-</section>
-{% else %}
-<p class="empty">{{ t("Nobody has uploaded anything yet.") }}</p>
-{% endfor %}
+  </div>
+  {% else %}
+  <p class="empty">{{ t("Nobody has uploaded anything yet.") }}</p>
+  {% endif %}
+  </div>
+</div>
 {% endblock %}

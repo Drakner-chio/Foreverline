@@ -7,6 +7,7 @@
     <a class="shop-logo" href="/craftline">{{ cart(30) }}<span><b>{{ t("Craftline") }}</b></span></a>
     <a class="back" href="/craftline/lists">{{ t("‹ All lists") }}</a>
   </div>
+  <div class="shop-pad">
   <h1>{{ l.name }}{% if l.done %} <span class="cl-done">✓ {{ t("complete") }}</span>{% endif %}</h1>
   {% if l.note %}<p>{{ l.note }}</p>{% endif %}
   {% if l.per_player %}<p class="small">{{ t("Quantities per player – takes part:") }} {% if l.takers %}<b>{{ l.takers|map(attribute='name')|join(', ') }}</b>{% else %}<span class="muted">{{ t("nobody ticked yet (in Craftline in the game)") }}</span>{% endif %}</p>{% endif %}
@@ -37,5 +38,6 @@
   </table>
   <p class="small muted">{{ t("* cheaper to craft than to buy. Prices from the last Craftline uploads. Orders and changes to the list: in Craftline in the game.") }}</p>
   {% if l.by %}<p class="small muted">{{ t("List by") }} {{ l.by }}{% if l.changed %} · {{ t("last change") }} {{ l.changed|date }}{% endif %}</p>{% endif %}
+  </div>
 </div>
 {% endblock %}
