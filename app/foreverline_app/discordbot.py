@@ -671,8 +671,6 @@ class Bot:
             fields.append({"name": L["web"], "value": f"[{de if self.lang == 'de' else en}]({self.base}{path})",
                            "inline": True})
         fields.append({"name": L["addon"], "value": " · ".join(links), "inline": True})
-        if a.get("data"):
-            fields.append({"name": L["join"], "value": L["join_text"].format(base=self.base)})
         if a.get("cmds"):
             fields.append({"name": L["cmds"], "value": f"`{a['cmds']}`"})
         return {"title": a["name"], "url": site, "description": a.get(self.lang, a["en"]), "color": 0xFF6A2B,
