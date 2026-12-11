@@ -23,15 +23,29 @@ class FakeRest:
         self.members = {"1": set(), "2": set()}
         self.messages = []         # (channel, content)
         self.commands = None
+        self.cards, self.pins, self.edits, self.followups = [], [], [], []
 
     def __call__(self, req: httpx.Request):
         p, m = req.url.path.replace("/api/v10", ""), req.method
         if p.endswith("/commands"):
             self.commands = json.loads(req.content)
             return httpx.Response(200, json=[])
-        if m == "POST" and p.startswith("/channels/"):
-            self.messages.append((p.split("/")[2], json.loads(req.content)["content"]))
+        if p.startswith("/webhooks/"):
+            self.followups.append(json.loads(req.content)["content"])
             return httpx.Response(200, json={})
+        if "/pins/" in p:
+            self.pins.append(p.split("/")[-1])
+            return httpx.Response(204)
+        if m == "PATCH" and p.startswith("/channels/"):
+            self.edits.append(p.split("/")[-1])
+            return httpx.Response(200, json={})
+        if m == "POST" and p.startswith("/channels/"):
+            data = json.loads(req.content)
+            if "embeds" in data:
+                self.cards.append(data["embeds"][0])
+                return httpx.Response(200, json={"id": str(900 + len(self.cards))})
+            self.messages.append((p.split("/")[2], data["content"]))
+            return httpx.Response(200, json={"id": "1"})
         if p == f"/guilds/{GUILD}/roles":
             if m == "GET":
                 return httpx.Response(200, json=self.roles)
@@ -149,6 +163,18 @@ def test_bot(tmp_path):
 
         client.post("/me/delete", data={"csrf_token": csrf1, "confirm": "yes"}, follow_redirects=False)
         assert wait(lambda: "777" not in rest.members["1"])
+
+        # addon card: posted and pinned, the second time updated in place
+        info = {"type": 2, "channel_id": "555", "token": "tok1", "member": {"permissions": str(1 << 5), "user": {"id": "1"}},
+                "data": {"name": "foreverline", "options": [
+                    {"type": 1, "name": "info", "options": [{"type": 3, "name": "addon", "value": "craftline"}]}]}}
+        assert signed(client, info).json()["type"] == 5
+        assert wait(lambda: rest.followups)
+        card = rest.cards[0]
+        assert card["title"] == "Craftline" and card["thumbnail"]["url"].endswith("/craftline/icon.png")
+        assert rest.pins == ["901"] and "angepinnt" in rest.followups[0]
+        signed(client, info)
+        assert wait(lambda: len(rest.followups) == 2) and rest.edits == ["901"] and len(rest.cards) == 1
 
         # weekly recap text
         assert "Craftline" in bot.weekly("craftline")

@@ -194,6 +194,62 @@ TEXT = {
     },
 }
 
+# ------------------------------------------------------------------ addon cards (/foreverline info)
+SITE = "https://foreverline.de"
+INFO = {
+    "namescore": {"name": "NameScore", "cf": 1788050, "wago": "https://addons.wago.io/addons/QKyqVaK7",
+                  "web": ("/namescore", "Hall of fame", "Ruhmeshalle"), "data": True,
+                  "cmds": "/namescore name · rank · top · week",
+                  "en": "Rate player, guild and pet names – community score in the tooltip.",
+                  "de": "Spieler-, Gilden- und Begleiternamen bewerten – der Score der Community steht im Tooltip."},
+    "craftline": {"name": "Craftline", "cf": 1854141, "web": ("/craftline", "Open the shop", "Shop öffnen"),
+                  "data": True, "cmds": "/craft <Item>",
+                  "en": "A shop for your group's professions: every recipe the group can craft, with Auctionator "
+                        "prices, orders and a seller page.",
+                  "de": "Ein Shop für die Berufe der Gruppe: jedes Rezept, das jemand herstellen kann, mit "
+                        "Auctionator-Preisen, Bestellungen und Verkäuferseite."},
+    "paceline": {"name": "Paceline", "cf": 1852125, "web": ("/paceline", "Leaderboards", "Bestenlisten"),
+                 "data": True,
+                 "en": "Leveling splits per RestedXP guide: race your best times or a friend's ghost, live time delta "
+                       "and XP/h.",
+                 "de": "Leveling-Splits pro RestedXP-Guide: gegen die eigene Bestzeit oder den Ghost eines Freundes, "
+                       "mit Live-Zeitabstand und EP/h."},
+    "heatline": {"name": "Heatline", "cf": 1842566, "web": ("/heatline", "Heatmaps", "Heatmaps"), "data": True,
+                 "en": "Your own heatmap: everywhere your character has been, on the world map – with activities "
+                       "and statistics.",
+                 "de": "Deine eigene Heatmap: überall, wo dein Charakter war, auf der Weltkarte – mit Aktivitäten "
+                       "und Statistik."},
+    "gatherline": {"name": "Gatherline", "cf": 1802518, "web": ("/routes", "Shared routes", "Geteilte Routen"),
+                   "data": True,
+                   "en": "Gathering routes over the real ground, and a guide round them.",
+                   "de": "Sammelrouten über echte Laufwege – und eine Führung, die dich herumbringt."},
+    "gearshare": {"name": "GearShare", "cf": 1804590, "web": ("/gearshare", "Wish lists & drops",
+                                                              "Wunschlisten & Drops"), "data": True,
+                  "en": "Who in your group gets the biggest upgrade from a drop – everyone rates it with their own Pawn.",
+                  "de": "Wem in der Gruppe ein Drop das größte Upgrade bringt – jeder bewertet mit seinem eigenen Pawn."},
+    "syncline": {"name": "Syncline", "cf": 1833016,
+                 "en": "Keeps your group in the same RestedXP guide: the group leader picks, everyone follows.",
+                 "de": "Hält die Gruppe im selben RestedXP-Guide: Der Gruppenleiter wählt, alle folgen."},
+    "sideline": {"name": "Sideline", "cf": 1846843,
+                 "en": "Fills RestedXP guide gaps with side quests, catches up skipped quest chains, checks your bags.",
+                 "de": "Füllt Lücken in RestedXP-Guides mit Nebenquests, holt übersprungene Questreihen nach und "
+                       "prüft deine Taschen."},
+}
+INFO_TEXT = {
+    "de": {"web": "🌐 Auf app.foreverline.de", "addon": "📦 Addon", "join": "⚙️ Mitmachen", "cmds": "🤖 Befehle",
+           "page": "Addon-Seite", "join_text": "[Foreverline-App]({base}/me) installieren – sie lädt nur deine eigenen "
+                                               "Daten hoch. Anleitung unter *Meine Daten*.",
+           "posted": "Karte für {addon} gepostet und angepinnt.", "updated": "Karte für {addon} aktualisiert.",
+           "pin_failed": " (Anpinnen ging nicht – fehlt dem Bot das Recht „Nachrichten anheften“?)",
+           "post_failed": "Konnte hier nicht posten – darf der Bot in diesem Kanal schreiben?"},
+    "en": {"web": "🌐 On app.foreverline.de", "addon": "📦 Addon", "join": "⚙️ Join in", "cmds": "🤖 Commands",
+           "page": "Addon page", "join_text": "Install the [Foreverline app]({base}/me) – it only uploads your own data. "
+                                              "How-to under *My data*.",
+           "posted": "Card for {addon} posted and pinned.", "updated": "Card for {addon} updated.",
+           "pin_failed": " (pinning failed – does the bot have “Pin Messages”?)",
+           "post_failed": "Could not post here – may the bot write in this channel?"},
+}
+
 COMMANDS = [
     {"name": "namescore", "description": "NameScore: scores and judge ranks", "options": [
         {"type": 1, "name": "name", "description": "Look up the score of a player, guild or pet",
@@ -210,6 +266,9 @@ COMMANDS = [
                   "options": [{"type": 3, "name": "addon", "description": "Which addon", "required": True,
                                "choices": [{"name": a, "value": a} for a in ADDONS + ["all"]]},
                               {"type": 5, "name": "off", "description": "Stop posting for this addon"}]},
+                 {"type": 1, "name": "info", "description": "Admin: post (or update) an addon's card here and pin it",
+                  "options": [{"type": 3, "name": "addon", "description": "Which addon", "required": True,
+                               "choices": [{"name": INFO[a]["name"], "value": a} for a in INFO]}]},
                  {"type": 1, "name": "memberrole",
                   "description": "Admin: give this role to everyone who logs in on app.foreverline.de",
                   "options": [{"type": 8, "name": "role", "description": "The role (e.g. one that unlocks the addon channels)"},
@@ -247,6 +306,8 @@ class Bot:
         self.transport = transport
         self.lock = asyncio.Lock()
         self.members_due = True       # give the member role to everyone once after start / a change
+        self.todo: list = []          # work a slash command started (posting a card)
+        self.todo_token: str | None = None
         con.executescript(SCHEMA)
 
     # ------------------------------------------------------------ settings, people
@@ -598,6 +659,53 @@ class Bot:
                     done += 1
         return done
 
+    def info_embed(self, addon: str) -> dict:
+        a, L = INFO[addon], INFO_TEXT[self.lang]
+        site = f"{SITE}/{addon}/"
+        links = [f"[{L['page']}]({site})", f"[CurseForge](https://www.curseforge.com/projects/{a['cf']})"]
+        if a.get("wago"):
+            links.append(f"[Wago]({a['wago']})")
+        fields = []
+        if a.get("web"):
+            path, en, de = a["web"]
+            fields.append({"name": L["web"], "value": f"[{de if self.lang == 'de' else en}]({self.base}{path})",
+                           "inline": True})
+        fields.append({"name": L["addon"], "value": " · ".join(links), "inline": True})
+        if a.get("data"):
+            fields.append({"name": L["join"], "value": L["join_text"].format(base=self.base)})
+        if a.get("cmds"):
+            fields.append({"name": L["cmds"], "value": f"`{a['cmds']}`"})
+        return {"title": a["name"], "url": site, "description": a.get(self.lang, a["en"]), "color": 0xFF6A2B,
+                "thumbnail": {"url": f"{SITE}/{addon}/icon.png"}, "fields": fields,
+                "footer": {"text": "Foreverline · foreverline.de"}}
+
+    async def post_info(self, channel: str, addon: str) -> str:
+        """Posts the addon card in the channel and pins it; a second time the card is updated in place."""
+        L = INFO_TEXT[self.lang]
+        key = f"info:{channel}:{addon}"
+        body = {"embeds": [self.info_embed(addon)], "allowed_mentions": {"parse": []}}
+        async with self.lock, self._client() as h:
+            old = self.get(key)
+            if old:
+                r = await self._req(h, "PATCH", f"/channels/{channel}/messages/{old}", json=body)
+                if r.status_code < 300:
+                    return L["updated"].format(addon=INFO[addon]["name"])
+            r = await self._req(h, "POST", f"/channels/{channel}/messages", json=body)
+            if r.status_code >= 300:
+                log.warning("bot: info card: HTTP %s %s", r.status_code, r.text[:200])
+                return L["post_failed"]
+            mid = r.json()["id"]
+            self.set(key, mid)
+            p = await self._req(h, "PUT", f"/channels/{channel}/pins/{mid}")
+            text = L["posted"].format(addon=INFO[addon]["name"])
+            return text + (L["pin_failed"] if p.status_code >= 300 else "")
+
+    async def followup(self, token: str, text: str) -> None:
+        """Replaces the 'thinking …' answer of a slash command."""
+        async with self._client() as h:
+            await self._req(h, "PATCH", f"/webhooks/{self.app_id}/{token}/messages/@original",
+                            json={"content": text, "allowed_mentions": {"parse": []}})
+
     # ------------------------------------------------------------ slash commands
     def interaction(self, data: dict) -> dict:
         if data.get("type") == 1:
@@ -693,6 +801,10 @@ class Bot:
             args = {o["name"]: o.get("value") for o in sub.get("options") or []}
             if not perms & (1 << 5):
                 text = self.T["unknown"]
+            elif sub.get("name") == "info" and args.get("addon") in INFO:
+                self.todo.append(self.post_info(str(data.get("channel_id")), str(args["addon"])))
+                self.todo_token = data.get("token")
+                return {"type": 5, "data": {"flags": EPHEMERAL}}   # "thinking …", answered by followup
             elif sub.get("name") == "memberrole":
                 if args.get("off") or not args.get("role"):
                     self.set("member_role", None)

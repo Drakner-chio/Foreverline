@@ -369,6 +369,17 @@ def create_app(settings=None, discord: DiscordClient | None = None, icons: Icons
                                   request.headers.get("x-signature-timestamp", ""), body):
             return JSONResponse({"error": "bad signature"}, 401)
         answer = bot.handle(json.loads(body))
+        if bot.todo:  # e.g. an addon card to post: done after answering, then the answer is replaced
+            work, token = bot.todo[:], bot.todo_token
+            bot.todo.clear()
+
+            async def run():
+                for w in work:
+                    text = await w
+                    if token:
+                        with contextlib.suppress(Exception):
+                            await bot.followup(token, text)
+            asyncio.get_running_loop().create_task(run())
         if bot.members_due and "memberrole" in live:  # a member role was just chosen: give it to everyone now
             bot.members_due = False
             asyncio.get_running_loop().create_task(bot.member_role())
