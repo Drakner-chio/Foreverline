@@ -108,6 +108,10 @@ TEXT = {
         "fame_many": "✨ **{n} neue Einträge** in der Ruhmeshalle, darunter:",
         "recipe": "🔨 {who}: **{char}** kann jetzt **[{item}]({url})** herstellen{first}",
         "first": " – als Erste(r) in der Gruppe!",
+        "day_title": "🔨 Neue Rezepte heute",
+        "day_line": "• **{char}**{who}: {n} – {items}",
+        "day_joined": "• 🧰 **{char}**{who} ist neu bei Craftline – Rezepte: {n}",
+        "day_first": "⭐ = als Erste(r) in der Gruppe",
         "recipes": "🔨 {who}: **{char}** hat {n} neue Rezepte gelernt, darunter {items}",
         "joined_craft": "🧰 {who} ist mit **{char}** bei Craftline dabei – Rezepte: {n}",
         "record": "⏱️ Neuer Gruppenrekord bei **{label}**: **{char}** ({who}) in **{time}**{before}",
@@ -173,6 +177,10 @@ TEXT = {
         "fame_many": "✨ **{n} new entries** in the hall of fame, among them:",
         "recipe": "🔨 {who}: **{char}** can now craft **[{item}]({url})**{first}",
         "first": " – first in the group!",
+        "day_title": "🔨 New recipes today",
+        "day_line": "• **{char}**{who}: {n} – {items}",
+        "day_joined": "• 🧰 **{char}**{who} joined Craftline – recipes: {n}",
+        "day_first": "⭐ = first in the group",
         "recipes": "🔨 {who}: **{char}** learned {n} new recipes, among them {items}",
         "joined_craft": "🧰 {who} joined Craftline with **{char}** – recipes: {n}",
         "record": "⏱️ New group record for **{label}**: **{char}** ({who}) in **{time}**{before}",
@@ -352,6 +360,7 @@ class Bot:
         self.lang = lang if lang in TEXT else "en"
         self.T = TEXT[self.lang]
         self.recap_day, self.recap_hour = recap_day, recap_hour
+        self.daily_hour = 20          # daily Craftline report (new recipes), Europe/Berlin
         self.transport = transport
         self.lock = asyncio.Lock()
         self.members_due = True       # give the member role to everyone once after start / a change
@@ -384,9 +393,48 @@ class Bot:
     def who(self, uid: str) -> str:
         return f"<@{uid}>"
 
-    def event(self, addon: str, kind: str, text: str, n: int = 1) -> None:
-        self.con.execute("INSERT INTO bot_events (addon, kind, n, text, created) VALUES (?, ?, ?, ?, ?)",
-                         (addon, kind, n, text, int(time.time())))
+    def event(self, addon: str, kind: str, text: str, n: int = 1, state: int = 0) -> None:
+        self.con.execute("INSERT INTO bot_events (addon, kind, n, text, created, state) VALUES (?, ?, ?, ?, ?, ?)",
+                         (addon, kind, n, text, int(time.time()), state))
+
+    def daily_craftline(self) -> str | None:
+        """Today's new recipes, one line per character (collected events, state 3)."""
+        T = self.T
+        rows = list(self.con.execute("SELECT id, text FROM bot_events WHERE state = 3 AND kind = 'recipe' ORDER BY id"))
+        per: dict[tuple, dict] = {}
+        for r in rows:
+            try:
+                d = json.loads(r["text"])
+            except ValueError:
+                continue
+            e = per.setdefault((d["uid"], d["char"]), {"uid": d["uid"], "char": d["char"], "joined": False, "items": []})
+            e["joined"] = e["joined"] or d.get("joined", False)
+            for title, first in d["items"]:
+                if title not in [i[0] for i in e["items"]]:
+                    e["items"].append([title, first])
+        if not per:
+            return None
+        quiet = self.quiet_ids()
+        lines = [f"**{T['day_title']}**"]
+        for e in per.values():
+            who = "" if e["uid"] in quiet else f" ({self.who(e['uid'])})"
+            if e["joined"]:
+                lines.append(T["day_joined"].format(char=e["char"], who=who, n=len(e["items"])))
+                continue
+            shown = [f"{t}{' ⭐' if first else ''}" for t, first in e["items"][:8]]
+            more = f" {T['more'].format(n=len(e['items']) - 8)}" if len(e["items"]) > 8 else ""
+            lines.append(T["day_line"].format(char=e["char"], who=who, n=len(e["items"]),
+                                              items=", ".join(shown) + more))
+        if any(first for e in per.values() for _, first in e["items"] if not e["joined"]):
+            lines.append(T["day_first"])
+        return "\n".join(lines)[:2000]
+
+    def due_day(self, now: datetime | None = None) -> str | None:
+        now = now or datetime.now(TZ)
+        if self.daily_hour < 0 or now.hour < self.daily_hour:
+            return None
+        day = now.strftime("%Y-%m-%d")
+        return None if self.get("daily_day") == day else day
 
     # ------------------------------------------------------------ before / after an upload
     def snapshot(self, module: str, uid: str):
@@ -461,21 +509,11 @@ class Bot:
                                  LEFT JOIN items i ON i.id = r.item WHERE r.key = ?""", (key,)).fetchone()
             return craftline.recipe_title(r) if r else key
 
+        # not posted right away: collected for the daily Craftline report (state 3)
         for char, keys in by_char.items():
-            name = char.split("-")[0]
-            if char not in snap["chars"]:
-                self.event("craftline", "joined", T["joined_craft"].format(who=self.who(uid), char=name, n=len(keys)),
-                           n=len(keys))
-            elif len(keys) <= 3:
-                for k in keys:
-                    url = f"{self.base}/craftline/recipe/{quote(k, safe=':')}"
-                    self.event("craftline", "recipe", T["recipe"].format(
-                        who=self.who(uid), char=name, item=title(k), url=url,
-                        first=T["first"] if k not in snap["known"] else ""))
-            else:
-                items = ", ".join(f"**{title(k)}**" for k in keys[:3])
-                self.event("craftline", "recipe", T["recipes"].format(who=self.who(uid), char=name, n=len(keys),
-                                                                      items=items), n=len(keys))
+            data = {"uid": uid, "char": char.split("-")[0], "joined": char not in snap["chars"],
+                    "items": [[title(k), k not in snap["known"]] for k in keys]}
+            self.event("craftline", "recipe", json.dumps(data, ensure_ascii=False), n=len(keys), state=3)
 
     def list_url(self, lid: str) -> str:
         return f"{self.base}/craftline/list/{quote(lid, safe='')}"
@@ -639,6 +677,15 @@ class Bot:
                 ok = bool(ch) and await self.send(h, ch, e["text"])
                 self.con.execute("UPDATE bot_events SET state = ? WHERE id = ?", (1 if ok else 2, e["id"]))
                 sent += ok
+            day = self.due_day()
+            if day:
+                self.set("daily_day", day)
+                text = self.daily_craftline()
+                ch = self.channel("craftline")
+                ok = bool(text and ch) and await self.send(h, ch, text)
+                if text:
+                    self.con.execute("UPDATE bot_events SET state = ? WHERE state = 3", (1 if ok else 2,))
+                    sent += ok
             week = self.due_week()
             if week:
                 self.set("recap_week", week)

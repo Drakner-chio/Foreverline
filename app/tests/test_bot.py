@@ -113,12 +113,17 @@ def test_bot(tmp_path):
         # Craftline: first upload = "joined", a new recipe later = its own post
         h1, csrf1 = setup_user(client, fake, "1", "Alex")
         client.post("/api/craftline/upload", headers=h1, json=upload_data())
-        assert wait(lambda: any("Craftline" in m for _, m in rest.messages))
+        assert wait(lambda: bot.con.execute("SELECT COUNT(*) FROM bot_events WHERE state = 3").fetchone()[0] == 1)
         data = upload_data()
         data["chars"]["Drakner"]["profs"]["blacksmithing"]["recipes"]["i9999"] = True
         data["recipes"]["i9999"] = {"item": 9999, "prof": "blacksmithing", "name": "Schwert", "reagents": [[2841, 1]]}
         client.post("/api/craftline/upload", headers=h1, json=data)
-        assert wait(lambda: any("Schwert" in m and "Erste" in m for _, m in rest.messages))
+        assert wait(lambda: bot.con.execute("SELECT COUNT(*) FROM bot_events WHERE state = 3").fetchone()[0] == 2)
+        assert not any("Schwert" in m for _, m in rest.messages)      # nothing posted right away
+        day = bot.daily_craftline()
+        assert "Neue Rezepte heute" in day and "neu bei Craftline – Rezepte: 2" in day
+        assert day.count("Drakner") == 1                              # one line per character
+        bot.con.execute("UPDATE bot_events SET state = 1 WHERE state = 3")   # as after the daily post
 
         # /craft answers who can craft it
         r = signed(client, {"type": 2, "member": {"permissions": "0", "user": {"id": "2"}},
@@ -148,6 +153,7 @@ def test_bot(tmp_path):
         client.post("/api/craftline/upload", headers=h1, json=data)
         time.sleep(0.3)
         assert len(rest.messages) == n
+        assert bot.daily_craftline() is None                          # quiet: not in the daily report either
         assert "Mention me again" in client.get("/me").text
 
         # member role: set by an admin, given to everyone who logged in, taken away on delete
