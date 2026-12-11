@@ -16,7 +16,7 @@
       <h2>{{ l.name }}{% if l.done %} <span class="cl-done">✓ {{ t("complete") }}</span>{% endif %}</h2>
       {% if l.note %}<p class="muted">{{ l.note }}</p>{% endif %}
       {% if l.per_player %}<p class="small">{{ t("per player") }} · {{ tn("{n} takes part", "{n} take part", l.takers|length) }}</p>{% endif %}
-      <div class="cl-bar"><span style="width: {{ l.pct }}%"></span></div>
+      <progress class="cl-bar{% if l.done %} done{% endif %}" max="100" value="{{ l.pct }}">{{ l.pct }} %</progress>
       <p class="small">{{ l.have }} / {{ l.want }} {{ t("pieces") }} · {{ l.pct }} %{% if l.missing %} · {{ tn("{n} line missing", "{n} lines missing", l.missing) }}{% endif %}</p>
       <p class="small muted">{{ tn("{n} item", "{n} items", l.lines|length) }}{% if l.by %} · {{ t("by") }} {{ l.by }}{% endif %}{% if l.changed %} · {{ l.changed|date }}{% endif %}</p>
     </a>

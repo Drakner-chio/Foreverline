@@ -213,18 +213,25 @@ img.dot{border:1px solid var(--sh-edge);border-radius:3px;background:none}
 .cl-card:hover{border-color:var(--accent,#4fc3f7)}
 .cl-card h2{font-size:1.15rem;margin:0 0 6px}
 .cl-done{font-size:.8rem;color:#1eff00;font-weight:600}
-.cl-bar{height:8px;border-radius:4px;background:#1c2230;overflow:hidden;margin:8px 0}
+.cl-bar{display:block;width:100%;height:8px;border:0;border-radius:4px;background:#1c2230;overflow:hidden;margin:8px 0;
+  -webkit-appearance:none;appearance:none}
 .cl-bar.big{height:12px;max-width:520px}
-.cl-bar span{display:block;height:100%;background:linear-gradient(90deg,#ff6a2b,#e8c26a)}
-.cl-card.done .cl-bar span,.cl-bar.done span{background:#1eff00}
+.cl-bar::-webkit-progress-bar{background:#1c2230;border-radius:4px}
+.cl-bar::-webkit-progress-value{background:linear-gradient(90deg,#ff6a2b,#e8c26a);border-radius:4px}
+.cl-bar::-moz-progress-bar{background:linear-gradient(90deg,#ff6a2b,#e8c26a);border-radius:4px}
+.cl-bar.done::-webkit-progress-value{background:#1eff00}
+.cl-bar.done::-moz-progress-bar{background:#1eff00}
 .cl-table{width:100%;border-collapse:collapse;margin-top:14px}
 .cl-table th{text-align:left;font-size:.8rem;color:#8b93a7;font-weight:600;padding:6px 8px;border-bottom:1px solid #232a38}
 .cl-table td{padding:8px;border-bottom:1px solid #1a202c;vertical-align:middle}
 .cl-table tr.ok td{opacity:.6}
 .cl-table .num{white-space:nowrap;text-align:right}
 .cl-item{display:flex;gap:10px;align-items:center}
-.cl-item img{border-radius:4px;border:1px solid var(--qc,#4fc3f7)}
-.cl-item .pp-name a{color:var(--qn,inherit)}
-.cl-item .pp-name{color:var(--qn,inherit)}
+.cl-item img{flex:none;border-radius:5px;border:1px solid var(--qc,#4fc3f7)}
+.cl-name{font-size:1rem;font-weight:600;color:var(--qn,inherit)}
+.cl-name a{color:inherit;text-decoration:none}
+.cl-name a:hover{text-decoration:underline}
+.cl-table th.nowrap{white-space:nowrap}
 .who .bis{font-size:.7rem;padding:0 4px;border-radius:3px;background:#ff8000;color:#111;font-weight:700}
 .who .bis.alt{background:#3a4152;color:#e6e6e6}
+.mt{margin-top:18px}

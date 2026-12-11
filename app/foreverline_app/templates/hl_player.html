@@ -10,7 +10,7 @@
   <p class="small muted">{% for m, y in (c.total.modes or {}).items() %}{{ t(m) }} {{ y|km }} {{ t("km") }}{% if not loop.last %} · {% endif %}{% endfor %}</p>
   {% if c.maps %}<p class="small">{{ t("Zones") }}: {% for m in c.maps[:8] %}<a href="/heatline/zone/{{ m.map_id }}?who={{ p.user.discord_id }}">{{ m.name or m.map_id }}</a> ({{ m.yards|km }} {{ t("km") }}){% if not loop.last %}, {% endif %}{% endfor %}</p>{% endif %}
   {% if c.acts %}
-  <h2 style="margin-top:18px">{{ t("Activities (last 30 days") }})</h2>
+  <h2 class="mt">{{ t("Activities (last 30 days") }})</h2>
   <div class="acts">
   {% for a in c.acts[:12] %}
     <a class="act" href="/heatline/activity/{{ a.aid }}">

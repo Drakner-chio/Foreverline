@@ -10,16 +10,16 @@
   <h1>{{ l.name }}{% if l.done %} <span class="cl-done">✓ {{ t("complete") }}</span>{% endif %}</h1>
   {% if l.note %}<p>{{ l.note }}</p>{% endif %}
   {% if l.per_player %}<p class="small">{{ t("Quantities per player – takes part:") }} {% if l.takers %}<b>{{ l.takers|map(attribute='name')|join(', ') }}</b>{% else %}<span class="muted">{{ t("nobody ticked yet (in Craftline in the game)") }}</span>{% endif %}</p>{% endif %}
-  <div class="cl-bar big"><span style="width: {{ l.pct }}%"></span></div>
+  <progress class="cl-bar big{% if l.done %} done{% endif %}" max="100" value="{{ l.pct }}">{{ l.pct }} %</progress>
   <p>{{ l.have }} / {{ l.want }} {{ t("pieces") }} · {{ l.pct }} %{% if l.missing %} · {{ t("still to get for about") }} {{ l.cost|gold }}{% if not l.cost_known %} <span class="muted">({{ t("some prices missing") }})</span>{% endif %}{% endif %}</p>
   <table class="cl-table">
-    <thead><tr><th>{{ t("Item") }}</th><th>{{ t("Have") }}</th><th>{{ t("Who has it") }}</th><th>{{ t("Price") }}</th><th>{{ t("Still costs") }}</th></tr></thead>
+    <thead><tr><th>{{ t("Item") }}</th><th>{{ t("Have") }}</th><th class="nowrap">{{ t("Who has it") }}</th><th>{{ t("Price") }}</th><th>{{ t("Still costs") }}</th></tr></thead>
     <tbody>
     {% for ln in l.lines %}
     <tr{% if not ln.need %} class="ok"{% endif %}>
       <td class="cl-item q-{{ ln.quality or 'none' }}">
-        {% set u = icon_url(ln.icon) %}{% if u %}<img src="{{ u }}" alt="" width="28" height="28">{% endif %}
-        <span><b class="pp-name">{% if ln.craft %}<a href="/craftline/recipe/{{ ln.craft.key }}">{{ ln.name }}</a>{% else %}{{ ln.name }}{% endif %}</b>
+        {% set u = icon_url(ln.icon) %}{% if u %}<img src="{{ u }}" alt="" width="36" height="36">{% endif %}
+        <span><b class="cl-name">{% if ln.craft %}<a href="/craftline/recipe/{{ ln.craft.key }}">{{ ln.name }}</a>{% else %}{{ ln.name }}{% endif %}</b>
         {% if ln.note %}<br><span class="small muted">{{ ln.note }}</span>{% endif %}</span>
       </td>
       <td class="num">{% if not ln.need %}✓ {% endif %}{{ ln.have }} / {{ ln.qty }}{% if ln.each_player is not none %}<br><span class="small muted">{{ ln.each_player }} {{ t("each") }}</span>{% endif %}</td>
