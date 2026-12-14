@@ -36,13 +36,14 @@ var describe = map[string]string{
 }
 
 type Server struct {
-	App    *app.App
-	Cfg    *config.Config
-	URL    string
-	token  string
-	addr   string
-	tmpl   *template.Template
-	Update func() (string, string) // version, url of a newer release
+	App     *app.App
+	Cfg     *config.Config
+	URL     string
+	token   string
+	addr    string
+	tmpl    *template.Template
+	Update  func() (string, string) // version, url of a newer release
+	Install func()                  // download and install it, then restart
 }
 
 func Start(a *app.App, cfg *config.Config) (*Server, error) {
@@ -104,6 +105,14 @@ func (s *Server) handle(w http.ResponseWriter, r *http.Request) {
 			system.Open(strings.TrimRight(s.Cfg.ServerURL(), "/") + "/me")
 		case "/open-log":
 			system.Open(config.Dir())
+		case "/install-update":
+			if s.Install != nil {
+				s.Install()
+			}
+			w.Header().Set("Content-Type", "text/html; charset=utf-8")
+			w.Write([]byte(`<!doctype html><meta charset="utf-8"><title>Foreverline</title><body style="font:16px system-ui;padding:40px;background:#0d1117;color:#e6edf3">` +
+				`<h2>Installing the update …</h2><p>The app restarts by itself in a few seconds. This page can be closed – the settings open again from the app's icon.</p></body>`))
+			return
 		}
 		http.Redirect(w, r, s.URL+"?saved=1", http.StatusSeeOther)
 		return

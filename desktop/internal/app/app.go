@@ -24,11 +24,11 @@ import (
 )
 
 const (
-	tick          = 15 * time.Second
-	settle        = 3 * time.Second // a file must be this old before we read it (WoW may still write)
-	retryAfter    = 5 * time.Minute
-	ingameEvery   = 30 * time.Minute
-	notLiveRetry  = 6 * time.Hour
+	tick         = 15 * time.Second
+	settle       = 3 * time.Second // a file must be this old before we read it (WoW may still write)
+	retryAfter   = 5 * time.Minute
+	ingameEvery  = 30 * time.Minute
+	notLiveRetry = 6 * time.Hour
 )
 
 type State string

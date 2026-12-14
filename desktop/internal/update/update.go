@@ -14,6 +14,7 @@ const releases = "https://api.github.com/repos/Drakner-chio/Foreverline/releases
 type Release struct {
 	Version string
 	URL     string
+	Assets  map[string]string // file name -> download URL
 }
 
 // Check returns the newest release tagged app-v*, if it is newer than current.
@@ -31,6 +32,10 @@ func Check(current string) (*Release, error) {
 		URL        string `json:"html_url"`
 		Draft      bool   `json:"draft"`
 		Prerelease bool   `json:"prerelease"`
+		Assets     []struct {
+			Name string `json:"name"`
+			URL  string `json:"browser_download_url"`
+		} `json:"assets"`
 	}
 	if err := json.NewDecoder(resp.Body).Decode(&list); err != nil {
 		return nil, err
@@ -42,7 +47,10 @@ func Check(current string) (*Release, error) {
 		}
 		v := strings.TrimPrefix(r.Tag, "app-v")
 		if Newer(v, current) && (best == nil || Newer(v, best.Version)) {
-			best = &Release{Version: v, URL: r.URL}
+			best = &Release{Version: v, URL: r.URL, Assets: map[string]string{}}
+			for _, a := range r.Assets {
+				best.Assets[a.Name] = a.URL
+			}
 		}
 	}
 	return best, nil

@@ -41,10 +41,16 @@ func setupLog() {
 
 func main() {
 	background := flag.Bool("background", false, "start without opening the settings")
+	afterUpdate := flag.Bool("after-update", false, "started by the updater")
 	flag.Parse()
 	setupLog()
 
-	if !system.FirstInstance() {
+	first := system.FirstInstance()
+	for i := 0; !first && *afterUpdate && i < 30; i++ { // the old version is still closing
+		time.Sleep(500 * time.Millisecond)
+		first = system.FirstInstance()
+	}
+	if !first {
 		// already running: just show its settings
 		if url, err := os.ReadFile(filepath.Join(config.Dir(), "ui.url")); err == nil {
 			system.Open(strings.TrimSpace(string(url)))
@@ -60,6 +66,7 @@ func main() {
 		system.SetAutostart(true)
 	}
 	log.Printf("Foreverline app %s starting", version)
+	update.Cleanup()
 
 	a := app.New(cfg, version)
 	srv, err := ui.Start(a, cfg)
@@ -69,9 +76,38 @@ func main() {
 
 	var upd struct {
 		sync.Mutex
-		v, url string
+		v, url  string
+		rel     *update.Release
+		running bool
 	}
 	srv.Update = func() (string, string) { upd.Lock(); defer upd.Unlock(); return upd.v, upd.url }
+	var quit func()
+	// install downloads the new version, swaps it in and restarts; on any problem
+	// the release page opens so the update can be done by hand.
+	install := func() {
+		upd.Lock()
+		r, busy := upd.rel, upd.running
+		upd.running = r != nil
+		upd.Unlock()
+		if r == nil || busy {
+			return
+		}
+		log.Printf("installing version %s", r.Version)
+		if err := update.Install(r); err != nil {
+			log.Print("update: ", err)
+			upd.Lock()
+			upd.running = false
+			upd.Unlock()
+			system.Open(r.URL)
+			return
+		}
+		log.Print("update installed, restarting")
+		if quit != nil {
+			quit()
+		}
+		os.Exit(0)
+	}
+	srv.Install = func() { go install() }
 
 	onReady := func() {
 		setTrayIcon()
@@ -97,7 +133,7 @@ func main() {
 			}
 			upd.Lock()
 			if upd.v != "" {
-				mUpdate.SetTitle("New version " + upd.v + " available")
+				mUpdate.SetTitle("Install version " + upd.v)
 				mUpdate.Show()
 			}
 			upd.Unlock()
@@ -105,12 +141,13 @@ func main() {
 		a.Changed = refresh
 
 		ctx, cancel := context.WithCancel(context.Background())
+		quit = func() { cancel(); systray.Quit() }
 		go a.Run(ctx)
 		go func() {
 			for {
 				if r, err := update.Check(version); err == nil && r != nil {
 					upd.Lock()
-					upd.v, upd.url = r.Version, r.URL
+					upd.v, upd.url, upd.rel = r.Version, r.URL, r
 					upd.Unlock()
 					refresh()
 				}
@@ -134,12 +171,8 @@ func main() {
 				case <-mSite.ClickedCh:
 					system.Open("https://foreverline.de/")
 				case <-mUpdate.ClickedCh:
-					upd.Lock()
-					u := upd.url
-					upd.Unlock()
-					if u != "" {
-						system.Open(u)
-					}
+					mUpdate.SetTitle("Installing …")
+					go install()
 				case <-mQuit.ClickedCh:
 					cancel()
 					systray.Quit()

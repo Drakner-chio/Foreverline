@@ -38,7 +38,9 @@ th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;le
 <h1>Foreverline <span>App</span></h1>
 <p class="muted small">Version {{.Version}} · uploads your own addon data to <b>{{.Server}}</b> and brings data back into the game.</p>
 
-{{if .Update.Version}}<div class="banner upd">A new version ({{.Update.Version}}) is available: <a href="{{.Update.URL}}" style="color:inherit">download it on GitHub</a>.</div>{{end}}
+{{if .Update.Version}}<div class="banner upd">A new version ({{.Update.Version}}) is available.
+  <form method="post" action="install-update" style="display:inline"><button class="primary">Install now</button></form>
+  <a href="{{.Update.URL}}" style="color:inherit">what's new</a></div>{{end}}
 {{if .Problem}}<div class="banner bad">{{.Problem}}</div>{{else if .Saved}}<div class="banner ok">Saved – everything is running.</div>{{end}}
 
 <form method="post" action="save">
