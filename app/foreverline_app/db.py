@@ -184,6 +184,8 @@ def connect(path: str) -> sqlite3.Connection:
     con.executescript(SCHEMA)
     from .craftlists import SCHEMA as LISTS, migrate as lists_migrate   # Craftline collection lists
     con.executescript(LISTS)
+    from .tooltips import SCHEMA as TOOLTIPS
+    con.executescript(TOOLTIPS)
     lists_migrate(con)
     migrate(con)
     return con

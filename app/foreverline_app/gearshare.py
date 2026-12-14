@@ -16,6 +16,7 @@ import re
 import sqlite3
 
 from .craftline import UploadError, _int, _text
+from . import tooltips
 from .db import now
 
 MAX_DROPS = 20000
@@ -111,7 +112,8 @@ def parse_upload(data) -> dict:
         drops[item] = {"iid": iid, "eid": _int(d.get("eid"), 1, 10**7) or 0, "n": _int(d.get("n"), 1, 10**6) or 1,
                        "t": _int(d.get("t"), 0, 2**40), "instance": _text(d.get("instance"), 80),
                        "boss": _text(d.get("boss"), 80), "name": _text(d.get("name"), 120),
-                       "icon": _int(d.get("i"), 1, 99_999_999), "q": _int(d.get("q"), 0, 8)}
+                       "icon": _int(d.get("i"), 1, 99_999_999), "q": _int(d.get("q"), 0, 8),
+                       "tt": tooltips.parse(d.get("tt"))}
     journal = {}
     jt = data.get("journal") if isinstance(data.get("journal"), dict) else {}
     jloc = jt.get("locale") if isinstance(jt.get("locale"), str) and len(jt["locale"]) == 4 else locale
@@ -140,7 +142,7 @@ def parse_upload(data) -> dict:
                            "profession": _text(it.get("profession"), 40), "added": _int(it.get("added"), 0, 2**40),
                            "have": bool(it.get("have")), "name": _text(it.get("name"), 120),
                            "icon": _int(it.get("i"), 1, 99_999_999), "q": _int(it.get("q"), 0, 8),
-                           "ah": _int(it.get("ah"), 1, 10**10)}
+                           "ah": _int(it.get("ah"), 1, 10**10), "tt": tooltips.parse(it.get("tt"))}
         chars[key] = {"name": name, "realm": _text(c.get("realm"), 40), "class": _text(c.get("class"), 20),
                       "faction": _text(c.get("faction"), 10), "updated": _int(c.get("updated"), 0, 2**40),
                       "items": items}
@@ -164,6 +166,7 @@ def _name(con, kind, id_, locale, name):
 
 def _item_meta(con, item, d, locale):
     _name(con, "item", item, locale, d.get("name"))
+    tooltips.store(con, item, locale, d.get("tt"))
     if d.get("icon") or d.get("q") is not None or d.get("ah"):
         con.execute("INSERT INTO gs_items (id, icon, q, ah, ah_t) VALUES (?, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET "
                     "icon = COALESCE(excluded.icon, gs_items.icon), q = COALESCE(excluded.q, gs_items.q), "

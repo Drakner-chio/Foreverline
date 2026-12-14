@@ -20,7 +20,7 @@
     <tr{% if not ln.need %} class="ok"{% endif %}>
       <td class="cl-item q-{{ ln.quality or 'none' }}">
         {% set u = icon_url(ln.icon) %}{% if u %}<img src="{{ u }}" alt="" width="36" height="36">{% endif %}
-        <span><b class="cl-name">{% if ln.craft %}<a href="/craftline/recipe/{{ ln.craft.key }}">{{ ln.name }}</a>{% else %}{{ ln.name }}{% endif %}</b>
+        <span><b class="cl-name tt" tabindex="0">{% if ln.craft %}<a href="/craftline/recipe/{{ ln.craft.key }}">{{ ln.name }}</a>{% else %}{{ ln.name }}{% endif %}{{ tooltip(ln.item, ln.name, ln.q) }}</b>
         {% if ln.note %}<br><span class="small muted">{{ ln.note }}</span>{% endif %}</span>
       </td>
       <td class="num">{% if not ln.need %}✓ {% endif %}{{ ln.have }} / {{ ln.qty }}{% if ln.each_player is not none %}<br><span class="small muted">{{ ln.each_player }} {{ t("each") }}</span>{% endif %}</td>

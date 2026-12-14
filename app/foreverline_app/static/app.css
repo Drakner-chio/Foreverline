@@ -84,7 +84,7 @@ textarea.code{width:100%;background:var(--bg2);border:1px dashed var(--gold);bor
 
 /* ------------------------------------------------- Craftline shop (like in the game) */
 .shop{--sh-win:#0d0e11;--sh-head:#090a0c;--sh-card:#141619;--sh-cardhi:#191b1f;--sh-line:#24262b;--sh-edge:#30333a;
-  --gold:#f5c044;background:var(--sh-win);border:1px solid var(--sh-edge);border-radius:12px;overflow:hidden;margin-bottom:24px}
+  --gold:#f5c044;background:var(--sh-win);border:1px solid var(--sh-edge);border-radius:12px;overflow:visible;margin-bottom:24px}
 .shop-head{display:flex;align-items:center;gap:22px;padding:14px 18px;background:#0f1218;border-bottom:1px solid var(--sh-line);flex-wrap:wrap}
 .shop-head.slim{padding:10px 18px}
 .shop-logo{display:flex;align-items:center;gap:10px;color:var(--text);text-decoration:none}
@@ -270,3 +270,19 @@ progress.skill.full::-moz-progress-bar{background:linear-gradient(90deg,#e8c26a,
 .gs-price .cheaper{color:#1eff00}
 a.plain{color:inherit;text-decoration:none}
 a.plain:hover{text-decoration:underline}
+
+/* WoW-like item tooltips (lines read from the game by the addons; no JavaScript) */
+.tt{position:relative;cursor:help}
+.tt .wow-tt{display:none;position:absolute;left:0;top:calc(100% + 6px);z-index:60;min-width:240px;max-width:340px;
+  padding:8px 10px;background:rgba(6,9,22,.97);border:1px solid #4a5a7a;border-radius:6px;
+  box-shadow:0 0 0 1px #000,0 10px 30px rgba(0,0,0,.6);font:400 13px/1.35 "Segoe UI",Verdana,sans-serif;
+  text-align:left;white-space:normal;pointer-events:none;text-transform:none;letter-spacing:0;min-width:280px}
+.tt:hover > .wow-tt,.tt:focus-within > .wow-tt,.tt:focus > .wow-tt{display:block}
+.ptile.tt .wow-tt{left:50%;transform:translateX(-50%)}
+.wow-tt .tt-l{display:flex;justify-content:space-between;gap:18px}
+.wow-tt .tt-title{font-size:15px;font-weight:600;margin-bottom:1px}
+.wow-tt .tt-r{text-align:right;white-space:nowrap}
+.wow-tt .c-white{color:#fff}.wow-tt .c-grey{color:#9d9d9d}.wow-tt .c-green{color:#1eff00}.wow-tt .c-blue{color:#0070dd}
+.wow-tt .c-epic{color:#a335ee}.wow-tt .c-legendary{color:#ff8000}.wow-tt .c-artifact{color:#e6cc80}
+.wow-tt .c-yellow{color:#ffd100}.wow-tt .c-red{color:#ff2020}.wow-tt .c-light{color:#71d5ff}.wow-tt .c-dim{color:#808080}
+.wow-tt .c-gold{color:#ffd200}

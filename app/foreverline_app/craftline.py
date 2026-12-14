@@ -18,6 +18,7 @@ import re
 import sqlite3
 from dataclasses import dataclass, field
 
+from . import tooltips
 from .db import now, prune_game_data
 
 PROFS = ["alchemy", "blacksmithing", "enchanting", "engineering", "leatherworking", "tailoring",
@@ -171,7 +172,8 @@ def parse_upload(data) -> dict:
                       "q": _int(it.get("q"), 0, 8), "ilvl": _int(it.get("lvl"), 0, 1000),
                       "req": _int(it.get("req"), 0, 200), "cls": _int(it.get("cls"), 0, 100),
                       "sub": _int(it.get("sub"), 0, 100),
-                      "slot": slot if isinstance(slot, str) and re.match(r"^INVTYPE_[A-Z0-9_]{1,30}$", slot) else None}
+                      "slot": slot if isinstance(slot, str) and re.match(r"^INVTYPE_[A-Z0-9_]{1,30}$", slot) else None,
+                      "tt": tooltips.parse(it.get("tt"))}   # tooltip lines as in the game (optional)
         if len(items) > MAX_ITEMS:
             raise UploadError("too many items")
 
@@ -234,6 +236,7 @@ def import_upload(con: sqlite3.Connection, discord_id: str, up: dict) -> ImportR
 
         for iid, it in up["items"].items():
             merge_item(con, iid, it, up["locale"])
+            tooltips.store(con, iid, up["locale"], it.get("tt"))
             res.items += 1
 
         if up.get("lists") is not None:   # collection lists (only when that part is live)
@@ -438,7 +441,7 @@ def _catalog(con) -> tuple[list[dict], dict]:
                 cost += each * count
         q = it.get("q")
         out.append({
-            "key": r["key"], "title": it.get("name") or r["name"] or r["key"], "prof": r["prof"],
+            "key": r["key"], "title": it.get("name") or r["name"] or r["key"], "prof": r["prof"], "item": r["item"],
             "made": r["made"], "cost": cost if mats else None, "complete": complete,
             "market": it.get("ah"), "q": q, "quality": QUALITY[q] if q is not None and q < len(QUALITY) else None,
             "ilvl": it.get("ilvl"), "req": it.get("req"), "slot": it.get("slot"),

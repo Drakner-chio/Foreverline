@@ -98,7 +98,10 @@ def test_gearshare(env2):
     up3 = {**up1, "journal": {"scanned": NOW, "locale": "deDE", "items": {
         "9001": {"iid": 230, "eid": 501, "instance": "Schwarzfelstiefen", "boss": "Ambossar"}}}}
     up3["wishlists"]["Drakner-Forever"]["items"].update({
-        "9001": {"slot": 13, "from": "gs", "name": "Journal Trinket", "ah": 154000},
+        "9001": {"slot": 13, "from": "gs", "name": "Journal Trinket", "ah": 154000,
+                 "tt": [["Journal Trinket", "0070dd"], ["Beim Aufheben gebunden", "ffffff"],
+                        ["Schmuck", "ffffff", "", ""], ["Anlegen: <b>Stärke</b> +5.|r", "1eff00"],
+                        ["Kopf", "ffffff", "Platte", "ffffff"]]},
         "2851": {"slot": 6, "from": "gs", "name": "Bronze Belt"}})
     assert client.post("/api/gearshare/upload", json=up3, headers=hs[0]).status_code == 200
     page = client.get("/gearshare", headers={"Accept-Language": "de"}).text
@@ -106,6 +109,9 @@ def test_gearshare(env2):
     text = _re.sub(r"<[^>]+>", "", page)
     assert "Schwarzfelstiefen" in text and "Journal Trinket" in text and "15g 40s" in text, text[-3000:]
     assert "Herstellbar" in page and "/craftline/recipe/i2851" in page and "Schmuck" in page
+    assert 'class="wow-tt"' in page and "Beim Aufheben gebunden" in page and "c-green" in page
+    assert "&lt;b&gt;Stärke&lt;/b&gt; +5." in page and "|r" not in page        # escaped, colour codes gone
+    assert '<span class="tt-r c-white">Platte</span>' in page
     ing = client.get("/api/ingame", headers=hs[0]).json()["gearshare"]
     assert ing["drops"]["9001"]["iid"] == 230 and ing["drops"]["7719"]["eid"] == 445
     # wish list removed

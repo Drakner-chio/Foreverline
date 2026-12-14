@@ -222,7 +222,7 @@ def detail(con: sqlite3.Connection, lid: str, light: bool = False) -> dict | Non
         need = max(want - have, 0)
         buy = e["ah"] or e["vendor"]
         q = e["q"]
-        line = {"item": e["item"], "name": e["item_name"] or f"Item {e['item']}", "icon": e["icon"],
+        line = {"item": e["item"], "name": e["item_name"] or f"Item {e['item']}", "icon": e["icon"], "q": q,
                 "quality": craftline.QUALITY[q] if q is not None and q < len(craftline.QUALITY) else None,
                 "qty": want, "each_player": e["qty"] if per_player else None, "note": e["note"], "by": e["by_name"], "have": have, "need": need, "who": who,
                 "buy": buy}

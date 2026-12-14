@@ -21,7 +21,7 @@ from . import config as config_mod
 from . import craftline, gatherline, gearshare, heatline, namescore, paceline
 from .db import connect, delete_user, now, purge_inactive
 from .discord import DiscordClient, DiscordError, authorize_url
-from . import craftlists, i18n
+from . import craftlists, i18n, tooltips
 from .discordbot import SCHEMA as BOT_SCHEMA, Bot, verify as verify_interaction
 from .icons import Icons
 from .maps import Maps
@@ -141,6 +141,7 @@ def create_app(settings=None, discord: DiscordClient | None = None, icons: Icons
     templates.env.filters["date"] = lambda t: (
         datetime.fromtimestamp(t, timezone.utc).strftime("%Y-%m-%d") if t else "–")
     templates.env.globals["PROF_NAMES"] = craftline.PROF_NAMES
+    templates.env.globals["tooltip"] = lambda item, name="", q=None, extra=None: tooltips.render(con, item, name, q, extra)
     templates.env.globals["LIVE"] = live
     templates.env.filters["km"] = heatline.km
 
