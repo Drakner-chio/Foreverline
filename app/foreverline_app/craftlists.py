@@ -176,11 +176,11 @@ def _craft(con, item: int) -> dict | None:
         rec = craftline.recipe(con, r["key"])
         if not rec or not rec["complete"]:
             if rec and best is None:
-                best = {"key": rec["key"], "each": None, "crafters": rec["crafters"]}
+                best = {"key": rec["key"], "each": None, "crafters": rec["crafters"], "prof": rec["prof"]}
             continue
         each = -(-rec["cost"] // max(rec["made"] or 1, 1))
         if best is None or best["each"] is None or each < best["each"]:
-            best = {"key": rec["key"], "each": each, "crafters": rec["crafters"]}
+            best = {"key": rec["key"], "each": each, "crafters": rec["crafters"], "prof": rec["prof"]}
     return best
 
 

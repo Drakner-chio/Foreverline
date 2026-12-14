@@ -3,7 +3,7 @@ import time
 import pytest
 from fastapi.testclient import TestClient
 
-from test_app import FakeDiscord, get_token, icon_transport, login, no_maps, settings
+from test_app import upload_data, FakeDiscord, get_token, icon_transport, login, no_maps, settings
 from foreverline_app import heatline
 from foreverline_app.icons import Icons
 from foreverline_app.main import create_app
@@ -93,6 +93,21 @@ def test_gearshare(env2):
     ing = client.get("/api/ingame", headers=hs[0]).json()["gearshare"]
     assert ing["drops"]["7719"]["instance"] == {"deDE": "Scharlachrotes Kloster", "enUS": "Scarlet Monastery"}
     assert ing["wishes"]["7719"] == ["Bea"]           # own character left out
+    # GearShare 0.6: journal as origin, AH price, craftable items from Craftline
+    client.post("/api/craftline/upload", headers=hs[0], json=upload_data())
+    up3 = {**up1, "journal": {"scanned": NOW, "locale": "deDE", "items": {
+        "9001": {"iid": 230, "eid": 501, "instance": "Schwarzfelstiefen", "boss": "Ambossar"}}}}
+    up3["wishlists"]["Drakner-Forever"]["items"].update({
+        "9001": {"slot": 13, "from": "gs", "name": "Journal Trinket", "ah": 154000},
+        "2851": {"slot": 6, "from": "gs", "name": "Bronze Belt"}})
+    assert client.post("/api/gearshare/upload", json=up3, headers=hs[0]).status_code == 200
+    page = client.get("/gearshare", headers={"Accept-Language": "de"}).text
+    import re as _re
+    text = _re.sub(r"<[^>]+>", "", page)
+    assert "Schwarzfelstiefen" in text and "Journal Trinket" in text and "15g 40s" in text, text[-3000:]
+    assert "Herstellbar" in page and "/craftline/recipe/i2851" in page and "Schmuck" in page
+    ing = client.get("/api/ingame", headers=hs[0]).json()["gearshare"]
+    assert ing["drops"]["9001"]["iid"] == 230 and ing["drops"]["7719"]["eid"] == 445
     # wish list removed
     client.post("/api/gearshare/upload", json={**up2, "wishlists": {}}, headers=hs[1])
     assert client.get("/api/ingame", headers=hs[0]).json()["gearshare"]["wishes"] == {}

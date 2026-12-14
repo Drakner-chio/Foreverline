@@ -266,3 +266,7 @@ progress.skill.full::-moz-progress-bar{background:linear-gradient(90deg,#e8c26a,
 .p-enchanting{color:#b58cff}.p-jewelcrafting{color:#5ce1e6}.p-inscription{color:#9ad0ff}.p-poisons{color:#9be15d}
 .shop-pad{padding:4px 22px 22px}
 .shop-pad > h1{margin-top:14px}
+.gs-price{white-space:nowrap;text-align:right}
+.gs-price .cheaper{color:#1eff00}
+a.plain{color:inherit;text-decoration:none}
+a.plain:hover{text-decoration:underline}

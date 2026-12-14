@@ -48,6 +48,12 @@ CREATE TABLE IF NOT EXISTS gs_items (             -- item name/icon/quality if G
     icon         INTEGER,
     q            INTEGER
 );
+CREATE TABLE IF NOT EXISTS gs_journal (           -- where the game's dungeon journal says an item drops
+    item         INTEGER PRIMARY KEY,             -- (game data, no observation, no personal data)
+    iid          INTEGER NOT NULL,
+    eid          INTEGER NOT NULL DEFAULT 0,
+    seen         INTEGER NOT NULL
+);
 CREATE TABLE IF NOT EXISTS gs_chars (
     discord_id   TEXT NOT NULL REFERENCES users(discord_id) ON DELETE CASCADE,
     src          TEXT NOT NULL,
@@ -106,6 +112,14 @@ def parse_upload(data) -> dict:
                        "t": _int(d.get("t"), 0, 2**40), "instance": _text(d.get("instance"), 80),
                        "boss": _text(d.get("boss"), 80), "name": _text(d.get("name"), 120),
                        "icon": _int(d.get("i"), 1, 99_999_999), "q": _int(d.get("q"), 0, 8)}
+    journal = {}
+    jt = data.get("journal") if isinstance(data.get("journal"), dict) else {}
+    jloc = jt.get("locale") if isinstance(jt.get("locale"), str) and len(jt["locale"]) == 4 else locale
+    for item, d in list(_id_map(jt.get("items")).items())[:MAX_DROPS]:
+        iid = _int(d.get("iid"), 1, 10**7)
+        if iid:
+            journal[item] = {"iid": iid, "eid": _int(d.get("eid"), 1, 10**7) or 0,
+                             "instance": _text(d.get("instance"), 80), "boss": _text(d.get("boss"), 80)}
     wl = data.get("wishlists") or {}
     if not isinstance(wl, dict) or len(wl) > MAX_CHARS:
         raise UploadError("bad or too many wish lists")
@@ -125,16 +139,21 @@ def parse_upload(data) -> dict:
                            "instance": _text(it.get("instance"), 80), "boss": _text(it.get("boss"), 80),
                            "profession": _text(it.get("profession"), 40), "added": _int(it.get("added"), 0, 2**40),
                            "have": bool(it.get("have")), "name": _text(it.get("name"), 120),
-                           "icon": _int(it.get("i"), 1, 99_999_999), "q": _int(it.get("q"), 0, 8)}
+                           "icon": _int(it.get("i"), 1, 99_999_999), "q": _int(it.get("q"), 0, 8),
+                           "ah": _int(it.get("ah"), 1, 10**10)}
         chars[key] = {"name": name, "realm": _text(c.get("realm"), 40), "class": _text(c.get("class"), 20),
                       "faction": _text(c.get("faction"), 10), "updated": _int(c.get("updated"), 0, 2**40),
                       "items": items}
-    return {"src": src, "locale": locale, "drops": drops, "chars": chars}
+    return {"src": src, "locale": locale, "drops": drops, "chars": chars, "journal": journal, "jlocale": jloc}
 
 
 def migrate(con) -> None:
     if "rank" not in {r["name"] for r in con.execute("PRAGMA table_info(gs_wishes)")}:
         con.execute("ALTER TABLE gs_wishes ADD COLUMN rank INTEGER")   # Naowh BiS list: 1 = BiS, 2 = 2nd choice
+    cols = {r["name"] for r in con.execute("PRAGMA table_info(gs_items)")}
+    if "ah" not in cols:
+        con.execute("ALTER TABLE gs_items ADD COLUMN ah INTEGER")      # auction price in copper (GearShare 0.6)
+        con.execute("ALTER TABLE gs_items ADD COLUMN ah_t INTEGER")
 
 
 def _name(con, kind, id_, locale, name):
@@ -145,10 +164,12 @@ def _name(con, kind, id_, locale, name):
 
 def _item_meta(con, item, d, locale):
     _name(con, "item", item, locale, d.get("name"))
-    if d.get("icon") or d.get("q") is not None:
-        con.execute("INSERT INTO gs_items VALUES (?, ?, ?) ON CONFLICT(id) DO UPDATE SET "
-                    "icon = COALESCE(excluded.icon, gs_items.icon), q = COALESCE(excluded.q, gs_items.q)",
-                    (item, d.get("icon"), d.get("q")))
+    if d.get("icon") or d.get("q") is not None or d.get("ah"):
+        con.execute("INSERT INTO gs_items (id, icon, q, ah, ah_t) VALUES (?, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET "
+                    "icon = COALESCE(excluded.icon, gs_items.icon), q = COALESCE(excluded.q, gs_items.q), "
+                    "ah = COALESCE(excluded.ah, gs_items.ah), ah_t = CASE WHEN excluded.ah IS NULL THEN gs_items.ah_t "
+                    "ELSE excluded.ah_t END",
+                    (item, d.get("icon"), d.get("q"), d.get("ah"), now() if d.get("ah") else None))
 
 
 def import_upload(con: sqlite3.Connection, discord_id: str, up: dict) -> dict:
@@ -163,6 +184,11 @@ def import_upload(con: sqlite3.Connection, discord_id: str, up: dict) -> dict:
             _name(con, "i", d["iid"], loc, d["instance"])
             _name(con, "e", d["eid"], loc, d["boss"])
             _item_meta(con, item, d, loc)
+        for item, j in up.get("journal", {}).items():   # game data: newest scan wins
+            con.execute("INSERT INTO gs_journal VALUES (?, ?, ?, ?) ON CONFLICT(item) DO UPDATE SET "
+                        "iid = excluded.iid, eid = excluded.eid, seen = excluded.seen", (item, j["iid"], j["eid"], t))
+            _name(con, "i", j["iid"], up.get("jlocale", loc), j["instance"])
+            _name(con, "e", j["eid"], up.get("jlocale", loc), j["boss"])
         con.execute("DELETE FROM gs_chars WHERE discord_id = ? AND src = ?", (discord_id, up["src"]))
         n_items = 0
         for key, c in up["chars"].items():
@@ -182,7 +208,8 @@ def import_upload(con: sqlite3.Connection, discord_id: str, up: dict) -> dict:
     except BaseException:
         con.execute("ROLLBACK")
         raise
-    return {"drops": len(up["drops"]), "chars": len(up["chars"]), "items": n_items}
+    return {"drops": len(up["drops"]), "chars": len(up["chars"]), "items": n_items,
+            "journal": len(up.get("journal", {}))}
 
 
 # ------------------------------------------------------------------ queries
@@ -202,30 +229,70 @@ def pick(by_locale: dict | None, prefer=("enUS", "deDE")) -> str | None:
     return next(iter(by_locale.values()))
 
 
-def planner(con, instance: int | None = None) -> dict:
-    """Wishes grouped by instance -> boss -> item, with who wants it."""
-    inst_n, boss_n, item_n = names(con, "i"), names(con, "e"), names(con, "item")
-    meta = {r["id"]: dict(r) for r in con.execute("SELECT * FROM gs_items")}
-    # where an item drops: own wish entry first, otherwise the drop database
+def _known(con) -> dict:
+    """Where items drop: the drop database first (seen by most people), then the game's journal."""
     known = {}
     for r in con.execute("SELECT item, iid, eid, SUM(1) AS people FROM gs_drops GROUP BY item, iid, eid ORDER BY people DESC"):
         known.setdefault(r["item"], (r["iid"], r["eid"]))
+    for r in con.execute("SELECT item, iid, eid FROM gs_journal"):
+        known.setdefault(r["item"], (r["iid"], r["eid"] or None))
+    return known
+
+
+def _price(con, item: int, meta: dict) -> int | None:
+    """Auction price: GearShare's, otherwise Craftline's (cheaper of auction and vendor)."""
+    if (meta.get(item) or {}).get("ah"):
+        return meta[item]["ah"]
+    r = con.execute("SELECT ah, vendor FROM items WHERE id = ?", (item,)).fetchone()
+    vals = [v for v in (r["ah"], r["vendor"]) if v] if r else []
+    return min(vals) if vals else None
+
+
+def planner(con, instance: int | None = None) -> dict:
+    """Wishes grouped by instance -> boss -> item, with who wants it, price and who can craft it."""
+    from . import craftlists
+    from .craftline import PROF_NAMES
+    inst_n, boss_n, item_n = names(con, "i"), names(con, "e"), names(con, "item")
+    meta = {r["id"]: dict(r) for r in con.execute("SELECT * FROM gs_items")}
+    known = _known(con)
+    crafts: dict[int, dict | None] = {}
     groups: dict[tuple, dict] = {}
     for w in con.execute("""SELECT w.*, c.name AS char, c.class, u.name AS player FROM gs_wishes w
                              JOIN gs_chars c USING (discord_id, src, key) JOIN users u USING (discord_id)"""):
         iid, eid = (w["iid"], w["eid"]) if w["iid"] else known.get(w["item"], (None, None))
         if instance and iid != instance:
             continue
-        g = groups.setdefault((iid or 0, eid or 0), {
-            "iid": iid, "eid": eid, "instance": pick(inst_n.get(iid)) or ("Crafted" if w["profession"] else "Unknown origin"),
-            "boss": pick(boss_n.get(eid)) or ("" if iid else w["profession"] or ""), "items": {}})
-        it = g["items"].setdefault(w["item"], {"item": w["item"], "name": pick(item_n.get(w["item"])) or f"Item {w['item']}",
-                                               "icon": (meta.get(w["item"]) or {}).get("icon"),
-                                               "q": (meta.get(w["item"]) or {}).get("q"),
-                                               "slot": SLOTS.get(w["slot"]), "who": []})
+        if w["item"] not in crafts:
+            crafts[w["item"]] = craftlists._craft(con, w["item"])  # noqa: SLF001
+        craft = crafts[w["item"]]
+        if iid:
+            gkey = (iid, eid or 0)
+            head = {"instance": pick(inst_n.get(iid)) or f"Instance {iid}", "boss": pick(boss_n.get(eid)) or ""}
+        elif craft:
+            gkey = (0, "craft:" + craft["prof"])
+            head = {"instance": "Craftable", "boss": PROF_NAMES.get(craft["prof"], craft["prof"]), "craft": True}
+        elif w["profession"]:
+            gkey = (0, "prof:" + w["profession"])
+            head = {"instance": "Crafted", "boss": w["profession"]}
+        else:
+            gkey = (0, 0)
+            head = {"instance": "Unknown origin", "boss": ""}
+        g = groups.setdefault(gkey, {"iid": iid, "eid": eid, **head, "items": {}})
+        if w["item"] not in g["items"]:
+            buy = _price(con, w["item"], meta)
+            each = craft["each"] if craft else None
+            g["items"][w["item"]] = {
+                "item": w["item"], "name": pick(item_n.get(w["item"])) or f"Item {w['item']}",
+                "icon": (meta.get(w["item"]) or {}).get("icon"), "q": (meta.get(w["item"]) or {}).get("q"),
+                "slot": SLOTS.get(w["slot"]), "who": [], "buy": buy, "craft": craft,
+                "crafters": sorted({c["char"] for c in craft["crafters"]}) if craft else [],
+                "cheaper": ("craft" if each is not None and (buy is None or each < buy) else "buy" if buy else None)}
+        it = g["items"][w["item"]]
         it["who"].append({"char": w["char"], "class": w["class"], "player": w["player"], "have": bool(w["have"]),
                           "rank": w["rank"] if w["source"] == "naowh" else None})
-    out = sorted(groups.values(), key=lambda g: (g["instance"].lower(), g["boss"].lower()))
+    order = {"Craftable": 1, "Crafted": 2, "Unknown origin": 3}
+    out = sorted(groups.values(), key=lambda g: (order.get(g["instance"], 0) if not g["iid"] else 0,
+                                                  g["instance"].lower(), (g["boss"] or "").lower()))
     for g in out:
         g["entries"] = sorted(g.pop("items").values(), key=lambda i: (-sum(not x["have"] for x in i["who"]), i["name"].lower()))
     instances = sorted({(g["iid"], g["instance"]) for g in out if g["iid"]}, key=lambda x: x[1].lower())
@@ -265,6 +332,17 @@ def ingame(con, discord_id: str) -> dict:
             if boss_n.get(r["eid"]):
                 d["boss"] = boss_n[r["eid"]]
         out_drops[str(item)] = d
+    for r in con.execute("SELECT item, iid, eid FROM gs_journal"):   # where nobody saw it drop yet
+        if str(r["item"]) in out_drops:
+            continue
+        d = {"iid": r["iid"]}
+        if inst_n.get(r["iid"]):
+            d["instance"] = inst_n[r["iid"]]
+        if r["eid"]:
+            d["eid"] = r["eid"]
+            if boss_n.get(r["eid"]):
+                d["boss"] = boss_n[r["eid"]]
+        out_drops[str(r["item"])] = d
     wishes: dict[str, list] = {}
     for w in con.execute("""SELECT w.item, c.name FROM gs_wishes w JOIN gs_chars c USING (discord_id, src, key)
                              WHERE w.discord_id != ? AND w.have = 0 ORDER BY c.name""", (discord_id,)):

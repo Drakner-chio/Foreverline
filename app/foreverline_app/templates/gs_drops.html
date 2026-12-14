@@ -8,7 +8,7 @@
 <table class="list">
   <thead><tr><th>{{ t("Item") }}</th><th>{{ t("Instance") }}</th><th>{{ t("Boss") }}</th><th class="num">{{ t("Seen by") }}</th><th class="num">{{ t("Times") }}</th></tr></thead>
   <tbody>{% for r in rows %}
-  <tr><td>{{ r.name }}</td><td>{{ r.instance }}</td><td>{{ r.boss }}</td><td class="num">{{ r.people }}</td><td class="num">{{ r.seen }}</td></tr>
+  <tr><td>{{ r.name }}</td><td>{{ r.instance }}</td><td>{{ t(r.boss) }}</td><td class="num">{{ r.people }}</td><td class="num">{{ r.seen }}</td></tr>
   {% endfor %}</tbody>
 </table>
 {% else %}<p class="empty">{{ t("No drops recorded yet.") }}</p>{% endif %}

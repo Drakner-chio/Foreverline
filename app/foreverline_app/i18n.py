@@ -338,6 +338,18 @@ DE: dict[str, str] = {
         "Ausgegraut = hat es schon. Item-Namen erscheinen, sobald GearShare sie mitschickt; bis dahin steht die Nummer da.",
 
     "BiS": "BiS",
+    "Unknown origin": "Herkunft unbekannt",
+    "Crafted": "Hergestellt",
+    "Craftable": "Herstellbar",
+    "Craftable by": "Herstellbar von",
+    "Trash": "Trash",
+    "Prices from the auction house (GearShare or Craftline); “craft” = material cost of the cheapest recipe in the group, the cheaper way is highlighted.":
+        "Preise aus dem Auktionshaus (GearShare oder Craftline); „herstellen“ = Materialkosten des günstigsten Rezepts "
+        "in der Gruppe, der günstigere Weg ist grün.",
+    "Head": "Kopf", "Neck": "Hals", "Shoulder": "Schulter", "Shirt": "Hemd", "Chest": "Brust", "Waist": "Taille",
+    "Legs": "Beine", "Feet": "Füße", "Wrist": "Handgelenke", "Hands": "Hände", "Finger": "Finger",
+    "Trinket": "Schmuck", "Back": "Rücken", "Main hand": "Waffenhand", "Off hand": "Schildhand",
+    "Ranged": "Distanz", "Tabard": "Wappenrock",
     "{n}. choice": "{n}. Wahl",
 
     # ---- Heatline

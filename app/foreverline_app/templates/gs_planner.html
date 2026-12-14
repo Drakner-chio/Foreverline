@@ -10,12 +10,18 @@
 </form>
 {% for g in p.groups %}
 <section class="card">
-  <h2>{{ g.instance }}{% if g.boss %} <span class="muted">› {{ g.boss }}</span>{% endif %}</h2>
+  <h2>{{ t(g.instance) }}{% if g.boss %} <span class="muted">› {{ t(g.boss) }}</span>{% endif %}</h2>
   <table class="list">
     {% for it in g.entries %}
     <tr><td class="wish-item">{% set u = icon_url(it.icon) %}{% if u %}<img src="{{ u }}" alt="" width="28" height="28" loading="lazy">{% endif %}
-        <b class="{% if it.q is not none %}q-{{ ['poor','common','uncommon','rare','epic','legendary'][it.q] if it.q < 6 else 'epic' }}{% endif %}">{{ it.name }}</b>
-        {% if it.slot %}<span class="muted small">{{ it.slot }}</span>{% endif %}</td>
+        <b class="{% if it.q is not none %}q-{{ ['poor','common','uncommon','rare','epic','legendary'][it.q] if it.q < 6 else 'epic' }}{% endif %}">{% if it.craft %}<a class="plain" href="/craftline/recipe/{{ it.craft.key }}">{{ it.name }}</a>{% else %}{{ it.name }}{% endif %}</b>
+        {% if it.slot %}<span class="muted small">{{ t(it.slot) }}</span>{% endif %}
+        {% if it.craft and g.iid %}<br><span class="small muted">{{ t("Craftable by") }} {{ it.crafters|join(', ') }} ({{ t(PROF_NAMES.get(it.craft.prof, it.craft.prof)) }})</span>{% elif it.craft %}<br><span class="small muted">{{ t("by") }} {{ it.crafters|join(', ') }}</span>{% endif %}</td>
+      <td class="small gs-price">
+        {% if it.buy %}<span{% if it.cheaper == 'buy' and it.craft %} class="cheaper"{% endif %}>{{ t("AH") }} {{ it.buy|gold }}</span>{% endif %}
+        {% if it.craft %}{% if it.buy %}<br>{% endif %}<span{% if it.cheaper == 'craft' %} class="cheaper"{% endif %}>{{ t("craft") }} {% if it.craft.each is not none %}{{ it.craft.each|gold }}{% else %}?{% endif %}</span>{% endif %}
+        {% if not it.buy and not it.craft %}<span class="muted">–</span>{% endif %}
+      </td>
       <td>{% for w in it.who %}<span class="who cls-{{ (w.class or '')|lower }}{% if w.have %} have{% endif %}" title="{{ w.player }}">{{ w.char }}{% if w.rank == 1 %} <small class="bis">{{ t("BiS") }}</small>{% elif w.rank %} <small class="bis alt">{{ t("{n}. choice", n=w.rank) }}</small>{% endif %}</span>{% endfor %}</td></tr>
     {% endfor %}
   </table>
@@ -23,5 +29,6 @@
 {% else %}
 <p class="empty">{{ t("No wish lists shared yet.") }}</p>
 {% endfor %}
-<p class="small muted">{{ t("Greyed out = already has it. Item names appear once GearShare sends them; until then items show their number.") }}</p>
+<p class="small muted">{{ t("Greyed out = already has it. Item names appear once GearShare sends them; until then items show their number.") }}
+{{ t("Prices from the auction house (GearShare or Craftline); “craft” = material cost of the cheapest recipe in the group, the cheaper way is highlighted.") }}</p>
 {% endblock %}
