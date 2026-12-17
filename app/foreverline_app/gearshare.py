@@ -134,7 +134,7 @@ def parse_upload(data) -> dict:
             continue
         items = {}
         for item, it in list(_id_map(c.get("items")).items())[:MAX_ITEMS]:
-            src_ = it.get("from") if it.get("from") in ("gs", "ofa", "naowh") else None
+            src_ = it.get("from") if it.get("from") in ("gs", "naowh") else None
             items[item] = {"slot": _int(it.get("slot"), 1, 30), "source": src_,
                            "rank": _int(it.get("rank"), 1, 20) if src_ == "naowh" else None,
                            "iid": _int(it.get("iid"), 1, 10**7), "eid": _int(it.get("eid"), 1, 10**7),
@@ -257,18 +257,34 @@ def planner(con, instance: int | None = None) -> dict:
     from .craftline import PROF_NAMES
     inst_n, boss_n, item_n = names(con, "i"), names(con, "e"), names(con, "item")
     meta = {r["id"]: dict(r) for r in con.execute("SELECT * FROM gs_items")}
+    from . import foreverdb, i18n
     known = _known(con)
     crafts: dict[int, dict | None] = {}
     groups: dict[tuple, dict] = {}
-    for w in con.execute("""SELECT w.*, c.name AS char, c.class, u.name AS player FROM gs_wishes w
-                             JOIN gs_chars c USING (discord_id, src, key) JOIN users u USING (discord_id)"""):
+    wishes = list(con.execute("""SELECT w.*, c.name AS char, c.class, u.name AS player FROM gs_wishes w
+                                  JOIN gs_chars c USING (discord_id, src, key) JOIN users u USING (discord_id)"""))
+    fdb = foreverdb.origins(con, {w["item"] for w in wishes if not w["iid"] and w["item"] not in known})
+    de = i18n.current.get() == "de"
+    for w in wishes:
         iid, eid = (w["iid"], w["eid"]) if w["iid"] else known.get(w["item"], (None, None))
+        f = fdb.get(w["item"]) if not iid else None
+        if f and f["kind"] != "world":
+            iid = -f["area"]       # ForeverDB instance (negative: not a GearShare instance id)
         if instance and iid != instance:
             continue
         if w["item"] not in crafts:
             crafts[w["item"]] = craftlists._craft(con, w["item"])  # noqa: SLF001
         craft = crafts[w["item"]]
-        if iid:
+        if f:
+            place = (f["place_de"] if de else None) or f["place_en"] or ""
+            boss = (f["boss_de"] if de else None) or f["boss_en"]
+            if f["kind"] == "world":
+                gkey = ("fdb-world", f["area"])
+                head = {"instance": "World drop", "boss": place, "fdb": True}
+            else:
+                gkey = (iid, "fdb:" + (str(f["npc"]) if f["kind"] == "boss" else "trash"))
+                head = {"instance": place, "boss": boss or "Trash", "fdb": True}
+        elif iid:
             gkey = (iid, eid or 0)
             head = {"instance": pick(inst_n.get(iid)) or f"Instance {iid}", "boss": pick(boss_n.get(eid)) or ""}
         elif craft:
@@ -289,17 +305,19 @@ def planner(con, instance: int | None = None) -> dict:
                 "icon": (meta.get(w["item"]) or {}).get("icon"), "q": (meta.get(w["item"]) or {}).get("q"),
                 "slot": SLOTS.get(w["slot"]), "who": [], "buy": buy, "craft": craft,
                 "crafters": sorted({c["char"] for c in craft["crafters"]}) if craft else [],
+                "chance": (f["chance"] / 100) if f and f["chance"] else None,
+                "few": bool(f and f["corpses"] is not None and f["corpses"] < 10),
                 "cheaper": ("craft" if each is not None and (buy is None or each < buy) else "buy" if buy else None)}
         it = g["items"][w["item"]]
         it["who"].append({"char": w["char"], "class": w["class"], "player": w["player"], "have": bool(w["have"]),
                           "rank": w["rank"] if w["source"] == "naowh" else None})
-    order = {"Craftable": 1, "Crafted": 2, "Unknown origin": 3}
+    order = {"World drop": 1, "Craftable": 2, "Crafted": 3, "Unknown origin": 4}
     out = sorted(groups.values(), key=lambda g: (order.get(g["instance"], 0) if not g["iid"] else 0,
                                                   g["instance"].lower(), (g["boss"] or "").lower()))
     for g in out:
         g["entries"] = sorted(g.pop("items").values(), key=lambda i: (-sum(not x["have"] for x in i["who"]), i["name"].lower()))
     instances = sorted({(g["iid"], g["instance"]) for g in out if g["iid"]}, key=lambda x: x[1].lower())
-    return {"groups": out, "instances": instances}
+    return {"groups": out, "instances": instances, "fdb": any(g.get("fdb") for g in out)}
 
 
 def drops(con, q: str = "") -> list[dict]:
@@ -334,6 +352,15 @@ def ingame(con, discord_id: str) -> dict:
             d["eid"] = r["eid"]
             if boss_n.get(r["eid"]):
                 d["boss"] = boss_n[r["eid"]]
+        out_drops[str(item)] = d
+    from . import foreverdb   # where nobody saw it drop: ForeverDB for the group's wished items
+    wished = {r[0] for r in con.execute("SELECT DISTINCT item FROM gs_wishes")}
+    for item, f in foreverdb.origins(con, [i for i in wished if str(i) not in out_drops]).items():
+        d = {"instance": {k: v for k, v in (("enUS", f["place_en"]), ("deDE", f["place_de"])) if v}}
+        if f["kind"] == "boss" and (f["boss_en"] or f["boss_de"]):
+            d["boss"] = {k: v for k, v in (("enUS", f["boss_en"]), ("deDE", f["boss_de"])) if v}
+        if f["kind"] == "world":
+            d["world"] = True
         out_drops[str(item)] = d
     for r in con.execute("SELECT item, iid, eid FROM gs_journal"):   # where nobody saw it drop yet
         if str(r["item"]) in out_drops:

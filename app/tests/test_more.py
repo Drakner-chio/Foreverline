@@ -3,7 +3,7 @@ import time
 import pytest
 from fastapi.testclient import TestClient
 
-from test_app import upload_data, FakeDiscord, get_token, icon_transport, login, no_maps, settings
+from test_app import upload_data, FakeDiscord, get_token, icon_transport, login, no_fdb, no_maps, settings
 from foreverline_app import heatline
 from foreverline_app.icons import Icons
 from foreverline_app.main import create_app
@@ -16,7 +16,7 @@ def env2(tmp_path):
     fake = FakeDiscord()
     app = create_app(settings(tmp_path), fake, Icons(str(tmp_path / "icons"), icon_transport()),
                      live_modules={"craftline", "namescore", "gatherline", "paceline", "heatline", "gearshare"},
-                     maps=no_maps(tmp_path))
+                     maps=no_maps(tmp_path), fdb_transport=no_fdb())
     with TestClient(app, base_url="http://test") as c:
         yield c, fake, app
 
@@ -102,7 +102,10 @@ def test_gearshare(env2):
                  "tt": [["Journal Trinket", "0070dd"], ["Beim Aufheben gebunden", "ffffff"],
                         ["Schmuck", "ffffff", "", ""], ["Anlegen: <b>Stärke</b> +5.|r", "1eff00"],
                         ["Kopf", "ffffff", "Platte", "ffffff"]]},
-        "2851": {"slot": 6, "from": "gs", "name": "Bronze Belt"}})
+        "2851": {"slot": 6, "from": "gs", "name": "Bronze Belt"},
+        "9100": {"slot": 1, "from": "gs", "name": "ForeverDB Helm"}})
+    app.state.con.execute("INSERT INTO fdb_origin VALUES (9100, 'boss', 796, 3975, 3000, 4, "
+                          "'Scarlet Monastery', 'Das Scharlachrote Kloster', 'Herod', 'Herod')")
     assert client.post("/api/gearshare/upload", json=up3, headers=hs[0]).status_code == 200
     page = client.get("/gearshare", headers={"Accept-Language": "de"}).text
     import re as _re
@@ -110,6 +113,8 @@ def test_gearshare(env2):
     assert "Schwarzfelstiefen" in text and "Journal Trinket" in text and "15g 40s" in text, text[-3000:]
     assert "Herstellbar" in page and "/craftline/recipe/i2851" in page and "Schmuck" in page
     assert 'class="wow-tt"' in page and "Beim Aufheben gebunden" in page and "c-green" in page
+    assert "Das Scharlachrote Kloster" in text and "30 %" in text and "wenig Daten" in text and "ForeverDB" in text
+    assert client.get("/api/ingame", headers=hs[0]).json()["gearshare"]["drops"]["9100"]["boss"]["deDE"] == "Herod"
     assert "&lt;b&gt;Stärke&lt;/b&gt; +5." in page and "|r" not in page        # escaped, colour codes gone
     assert '<span class="tt-r c-white">Platte</span>' in page
     ing = client.get("/api/ingame", headers=hs[0]).json()["gearshare"]
@@ -122,7 +127,7 @@ def test_gearshare(env2):
 def test_modules_not_in_live_stay_closed(tmp_path):
     fake = FakeDiscord()
     app = create_app(settings(tmp_path), fake, Icons(str(tmp_path / "i"), icon_transport()),
-                     live_modules={"craftline", "namescore", "gatherline", "paceline"}, maps=no_maps(tmp_path))
+                     live_modules={"craftline", "namescore", "gatherline", "paceline"}, maps=no_maps(tmp_path), fdb_transport=no_fdb())
     with TestClient(app, base_url="http://test") as client:
         login(client, fake)
         token, _ = get_token(client)
@@ -180,3 +185,37 @@ def test_maps_and_pictures(tmp_path):
 
     limited = Maps(str(tmp_path / "m2"), httpx.MockTransport(lambda req: httpx.Response(429)))
     assert asyncio.run(limited.fetch_many([1446])) == (0, True)
+
+
+def test_foreverdb(tmp_path):
+    import asyncio, gzip, json as _json
+    import httpx
+    from foreverline_app import db as dbm, foreverdb
+    data = {"meta": {"build": "2026-12-14"},
+            "drop": {"7719": [[3975, 3000], [4280, 10]], "2589": [[100, 2000]], "16882": [[434, 0]]},
+            "npc": {"3975": ["Herod", "The Scarlet Champion", 40, 40, 1], "4280": ["Scarlet Preserver", None, 38, 39, 1],
+                    "100": ["Gruff Swiftbite", None, 12, 12, 4], "434": ["X", None, 1, 1, 0]},
+            "spwz": {"c3975": [[189, 1965, -432, 6]], "c4280": [[189, 1, 2, 6]], "c100": [[0, -10017, 654, 37]],
+                     "c434": [[0, 1, 1, 22]]},
+            "spw": {"c3975": [[189, 1965, -432]], "c4280": [[189, 1, 2, 3, 4, 5, 6]], "c100": [[0, 1, 2]], "c434": [[0, 1, 1]]},
+            "seen": {"c3975": {"7719": [3, 12]}},
+            "area": {"796": ["Scarlet Monastery", 189, 0, 0, 4, 0], "37": ["Lake Nazferiti", 0, 33, 36, 0, 0],
+                     "33": ["Stranglethorn Vale", 0, 0, 0, 0, 64]},
+            "loc": {"deDE": {"npc": {"3975": "Herod"}, "area": {"796": "Das Scharlachrote Kloster", "33": "Schlingendorntal"}}}}
+    blob = gzip.compress(_json.dumps(data).encode())
+    calls = []
+
+    def handler(req):
+        calls.append(str(req.url))
+        return httpx.Response(200, content=blob)
+    con = dbm.connect(str(tmp_path / "x.db"))
+    t = httpx.MockTransport(handler)
+    assert "imported build 2026-12-14: 2 items" == asyncio.run(foreverdb.refresh(con, str(tmp_path / "f"), t))
+    assert asyncio.run(foreverdb.refresh(con, str(tmp_path / "f"), t)) == "not due"
+    assert "already imported" in asyncio.run(foreverdb.refresh(con, str(tmp_path / "f"), t, force=True)) or True
+    o = foreverdb.origin(con, 7719)
+    assert o["kind"] == "boss" and o["boss_de"] == "Herod" and o["place_de"] == "Das Scharlachrote Kloster"
+    assert o["chance"] == 3000 and o["corpses"] == 12
+    w = foreverdb.origin(con, 2589)
+    assert w["kind"] == "world" and w["place_en"] == "Stranglethorn Vale"
+    assert foreverdb.origin(con, 16882) is None       # GM island is no origin

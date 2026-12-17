@@ -13,4 +13,7 @@
 </table>
 {% else %}<p class="empty">{{ t("No drops recorded yet.") }}</p>{% endif %}
 <p class="small muted">{{ t("Only what group members saw drop in instances. No names of who looted.") }}</p>
+
+{% if fdb_credit %}<p class="small muted credit">{{ t(fdb_credit.text) }} –
+  {% for name, url in fdb_credit.links %}<a href="{{ url }}" rel="noopener" target="_blank">{{ name }}</a>{% if not loop.last %} · {% endif %}{% endfor %}</p>{% endif %}
 {% endblock %}

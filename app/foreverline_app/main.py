@@ -21,7 +21,7 @@ from . import config as config_mod
 from . import craftline, gatherline, gearshare, heatline, namescore, paceline
 from .db import connect, delete_user, now, purge_inactive
 from .discord import DiscordClient, DiscordError, authorize_url
-from . import craftlists, i18n, tooltips
+from . import craftlists, foreverdb, i18n, tooltips
 from .discordbot import SCHEMA as BOT_SCHEMA, Bot, verify as verify_interaction
 from .icons import Icons
 from .maps import Maps
@@ -50,7 +50,7 @@ def token_hash(token: str) -> str:
 
 
 def create_app(settings=None, discord: DiscordClient | None = None, icons: Icons | None = None,
-               live_modules=None, maps: Maps | None = None, bot_transport=None) -> FastAPI:
+               live_modules=None, maps: Maps | None = None, bot_transport=None, fdb_transport=None) -> FastAPI:
     settings = settings or config_mod.load()
     con = connect(settings.db_path)
     con.executescript(heatline.SCHEMA)
@@ -100,6 +100,14 @@ def create_app(settings=None, discord: DiscordClient | None = None, icons: Icons
                         more = more or more_maps
                     except Exception as e:  # noqa: BLE001
                         log.warning("map fetch failed: %s", e)
+                if "gearshare" in live:   # where items drop (ForeverDB), checked about once a day
+                    try:
+                        res = await foreverdb.refresh(con, str(Path(settings.db_path).parent / "foreverdb"),
+                                                      fdb_transport)
+                        if res != "not due":
+                            log.info("ForeverDB: %s", res)
+                    except Exception as e:  # noqa: BLE001
+                        log.warning("ForeverDB update failed: %s", e)
                 # icons still to do: come back in 10 minutes, otherwise every 6 hours
                 await asyncio.sleep(600 if more else 6 * 3600)
         async def bot_loop():
@@ -198,11 +206,15 @@ def create_app(settings=None, discord: DiscordClient | None = None, icons: Icons
                 "my_wishes": con.execute("SELECT COUNT(*) FROM gs_wishes WHERE discord_id = ?", (uid,)).fetchone()[0],
                 "quiet": con.execute("SELECT 1 FROM bot_quiet WHERE discord_id = ?", (uid,)).fetchone() is not None}
 
-    def page(request: Request, name: str, user: dict | None, status: int = 200, **ctx) -> HTMLResponse:
+    def apply_lang(request: Request, user: dict | None) -> str:
         lang = (user or {}).get("lang") if "lang" in live else None
         if lang not in i18n.LANGS:
             lang = i18n.pick(request.headers.get("accept-language"))
         i18n.current.set(lang)
+        return lang
+
+    def page(request: Request, name: str, user: dict | None, status: int = 200, **ctx) -> HTMLResponse:
+        lang = apply_lang(request, user)
         return templates.TemplateResponse(request, name, {"user": user, "csrf": csrf(request), "lang": lang, **ctx},
                                           status_code=status)
 
@@ -616,13 +628,16 @@ def create_app(settings=None, discord: DiscordClient | None = None, icons: Icons
     @app.get("/gearshare", response_class=HTMLResponse)
     async def gs_planner(request: Request, instance: str = "", user: dict = Depends(require_user)):
         need("gearshare")
-        inst = int(instance) if instance.isdigit() else None
-        return page(request, "gs_planner.html", user, p=gearshare.planner(con, inst), instance=inst)
+        inst = int(instance) if instance.lstrip("-").isdigit() and len(instance) < 12 else None
+        apply_lang(request, user)   # names in the planner come in the reader's language
+        return page(request, "gs_planner.html", user, p=gearshare.planner(con, inst), instance=inst,
+                    fdb_credit=foreverdb.ATTRIBUTION)
 
     @app.get("/gearshare/drops", response_class=HTMLResponse)
     async def gs_drops(request: Request, q: str = "", user: dict = Depends(require_user)):
         need("gearshare")
-        return page(request, "gs_drops.html", user, rows=gearshare.drops(con, q[:80]), q=q)
+        return page(request, "gs_drops.html", user, rows=gearshare.drops(con, q[:80]), q=q,
+                    fdb_credit=foreverdb.ATTRIBUTION)
 
     @app.get("/healthz")
     async def healthz():

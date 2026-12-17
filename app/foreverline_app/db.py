@@ -186,6 +186,8 @@ def connect(path: str) -> sqlite3.Connection:
     con.executescript(LISTS)
     from .tooltips import SCHEMA as TOOLTIPS
     con.executescript(TOOLTIPS)
+    from .foreverdb import SCHEMA as FOREVERDB   # where items drop (ForeverDB)
+    con.executescript(FOREVERDB)
     lists_migrate(con)
     migrate(con)
     return con

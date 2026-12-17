@@ -41,6 +41,11 @@ def png_bytes():
     return b.getvalue()
 
 
+def no_fdb():
+    import httpx
+    return httpx.MockTransport(lambda req: httpx.Response(404))
+
+
 def no_maps(tmp_path):
     import httpx
     from foreverline_app.maps import Maps
@@ -61,7 +66,7 @@ def env(tmp_path):
     from foreverline_app.icons import Icons
     fake = FakeDiscord()
     app = create_app(settings(tmp_path), fake, Icons(str(tmp_path / "icons"), icon_transport()),
-                     maps=no_maps(tmp_path))
+                     maps=no_maps(tmp_path), fdb_transport=no_fdb())
     with TestClient(app, base_url="http://test") as c:
         yield c, fake, app
 

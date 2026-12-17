@@ -6,7 +6,7 @@ import httpx
 from fastapi.testclient import TestClient
 from nacl.signing import SigningKey
 
-from test_app import FakeDiscord, GUILD, icon_transport, login, no_maps, settings, upload_data
+from test_app import FakeDiscord, GUILD, icon_transport, login, no_fdb, no_maps, settings, upload_data
 from test_modules import ns_upload, setup_user, v
 
 from foreverline_app.config import Settings
@@ -92,7 +92,7 @@ def test_bot(tmp_path):
                     "recap_day": -1})
     fake = FakeDiscord()
     app = create_app(s, fake, Icons(str(tmp_path / "icons"), icon_transport()), live_modules=LIVE,
-                     maps=no_maps(tmp_path), bot_transport=httpx.MockTransport(rest))
+                     maps=no_maps(tmp_path), bot_transport=httpx.MockTransport(rest), fdb_transport=no_fdb())
     with TestClient(app, base_url="http://test") as client:
         bot = app.state.bot
         assert wait(lambda: rest.commands is not None)
@@ -204,7 +204,7 @@ def test_collection_lists(tmp_path):
     s = Settings(**{**s.__dict__, "bot_token": "tok", "bot_public_key": KEY.verify_key.encode().hex(), "recap_day": -1})
     fake = FakeDiscord()
     app = create_app(s, fake, Icons(str(tmp_path / "icons"), icon_transport()), live_modules=LIVE,
-                     maps=no_maps(tmp_path), bot_transport=httpx.MockTransport(rest))
+                     maps=no_maps(tmp_path), bot_transport=httpx.MockTransport(rest), fdb_transport=no_fdb())
     with TestClient(app, base_url="http://test") as client:
         bot = app.state.bot
         bot.set("channel:all", "555")

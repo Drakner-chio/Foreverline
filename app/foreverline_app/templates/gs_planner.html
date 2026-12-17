@@ -16,6 +16,7 @@
     <tr><td class="wish-item">{% set u = icon_url(it.icon) %}{% if u %}<img src="{{ u }}" alt="" width="28" height="28" loading="lazy">{% endif %}
         <span class="tt" tabindex="0"><b class="{% if it.q is not none %}q-{{ ['poor','common','uncommon','rare','epic','legendary'][it.q] if it.q < 6 else 'epic' }}{% endif %}">{% if it.craft %}<a class="plain" href="/craftline/recipe/{{ it.craft.key }}">{{ it.name }}</a>{% else %}{{ it.name }}{% endif %}</b>{{ tooltip(it.item, it.name, it.q, [t(it.slot)] if it.slot else []) }}</span>
         {% if it.slot %}<span class="muted small">{{ t(it.slot) }}</span>{% endif %}
+        {% if it.chance %}<span class="small chance">{{ '%.1f'|format(it.chance)|replace('.0', '') }} %{% if it.few %} <span class="muted">({{ t("little data") }})</span>{% endif %}</span>{% endif %}
         {% if it.craft and g.iid %}<br><span class="small muted">{{ t("Craftable by") }} {{ it.crafters|join(', ') }} ({{ t(PROF_NAMES.get(it.craft.prof, it.craft.prof)) }})</span>{% elif it.craft %}<br><span class="small muted">{{ t("by") }} {{ it.crafters|join(', ') }}</span>{% endif %}</td>
       <td class="small gs-price">
         {% if it.buy %}<span{% if it.cheaper == 'buy' and it.craft %} class="cheaper"{% endif %}>{{ t("AH") }} {{ it.buy|gold }}</span>{% endif %}
@@ -31,4 +32,7 @@
 {% endfor %}
 <p class="small muted">{{ t("Greyed out = already has it. Item names appear once GearShare sends them; until then items show their number.") }}
 {{ t("Prices from the auction house (GearShare or Craftline); “craft” = material cost of the cheapest recipe in the group, the cheaper way is highlighted.") }}</p>
+
+{% if fdb_credit %}<p class="small muted credit">{{ t(fdb_credit.text) }} –
+  {% for name, url in fdb_credit.links %}<a href="{{ url }}" rel="noopener" target="_blank">{{ name }}</a>{% if not loop.last %} · {% endif %}{% endfor %}</p>{% endif %}
 {% endblock %}
