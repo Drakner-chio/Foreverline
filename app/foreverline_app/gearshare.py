@@ -265,11 +265,15 @@ def planner(con, instance: int | None = None) -> dict:
                                   JOIN gs_chars c USING (discord_id, src, key) JOIN users u USING (discord_id)"""))
     fdb = foreverdb.origins(con, {w["item"] for w in wishes if not w["iid"] and w["item"] not in known})
     de = i18n.current.get() == "de"
+    all_inst: dict[int, str] = {}
     for w in wishes:
         iid, eid = (w["iid"], w["eid"]) if w["iid"] else known.get(w["item"], (None, None))
         f = fdb.get(w["item"]) if not iid else None
         if f and f["kind"] != "world":
             iid = -f["area"]       # ForeverDB instance (negative: not a GearShare instance id)
+        if iid and iid not in all_inst:   # dropdown always lists every instance, also while one is picked
+            all_inst[iid] = (((f["place_de"] if de else None) or f["place_en"]) if f
+                             else pick(inst_n.get(iid))) or f"Instance {iid}"
         if instance and iid != instance:
             continue
         if w["item"] not in crafts:
@@ -316,7 +320,7 @@ def planner(con, instance: int | None = None) -> dict:
                                                   g["instance"].lower(), (g["boss"] or "").lower()))
     for g in out:
         g["entries"] = sorted(g.pop("items").values(), key=lambda i: (-sum(not x["have"] for x in i["who"]), i["name"].lower()))
-    instances = sorted({(g["iid"], g["instance"]) for g in out if g["iid"]}, key=lambda x: x[1].lower())
+    instances = sorted(all_inst.items(), key=lambda x: x[1].lower())
     return {"groups": out, "instances": instances, "fdb": any(g.get("fdb") for g in out)}
 
 
