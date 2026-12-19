@@ -269,7 +269,7 @@ def planner(con, instance: int | None = None) -> dict:
     for w in wishes:
         iid, eid = (w["iid"], w["eid"]) if w["iid"] else known.get(w["item"], (None, None))
         f = fdb.get(w["item"]) if not iid else None
-        if f and f["kind"] != "world":
+        if f and f["kind"] in INSTANCE_KINDS and f["area"]:
             iid = -f["area"]       # ForeverDB instance (negative: not a GearShare instance id)
         if iid and iid not in all_inst:   # dropdown always lists every instance, also while one is picked
             all_inst[iid] = (((f["place_de"] if de else None) or f["place_en"]) if f
@@ -282,11 +282,16 @@ def planner(con, instance: int | None = None) -> dict:
         if f:
             place = (f["place_de"] if de else None) or f["place_en"] or ""
             boss = (f["boss_de"] if de else None) or f["boss_en"]
+            src = (f["boss_de"] if de else None) or f["boss_en"] or ""
             if f["kind"] == "world":
-                gkey = ("fdb-world", f["area"])
+                gkey = ("fdb-world", place)
                 head = {"instance": "World drop", "boss": place, "fdb": True}
+            elif f["kind"] in ("quest", "vendor", "npc") or not f["area"]:
+                label = {"quest": "Quest", "vendor": "Vendor"}.get(f["kind"], "Drop")
+                gkey = ("fdb-" + f["kind"], f["npc"])
+                head = {"instance": label, "boss": src + (f" · {place}" if place else ""), "fdb": True}
             else:
-                gkey = (iid, "fdb:" + (str(f["npc"]) if f["kind"] == "boss" else "trash"))
+                gkey = (iid, "fdb:" + (f"{f['kind']}:{f['npc']}" if f["kind"] in ("boss", "chest") else "trash"))
                 head = {"instance": place, "boss": boss or "Trash", "fdb": True}
         elif iid:
             gkey = (iid, eid or 0)
@@ -315,13 +320,16 @@ def planner(con, instance: int | None = None) -> dict:
         it = g["items"][w["item"]]
         it["who"].append({"char": w["char"], "class": w["class"], "player": w["player"], "have": bool(w["have"]),
                           "rank": w["rank"] if w["source"] == "naowh" else None})
-    order = {"World drop": 1, "Craftable": 2, "Crafted": 3, "Unknown origin": 4}
+    order = {"Vendor": 1, "Quest": 2, "Drop": 3, "World drop": 4, "Craftable": 5, "Crafted": 6, "Unknown origin": 7}
     out = sorted(groups.values(), key=lambda g: (order.get(g["instance"], 0) if not g["iid"] else 0,
                                                   g["instance"].lower(), (g["boss"] or "").lower()))
     for g in out:
         g["entries"] = sorted(g.pop("items").values(), key=lambda i: (-sum(not x["have"] for x in i["who"]), i["name"].lower()))
     instances = sorted(all_inst.items(), key=lambda x: x[1].lower())
     return {"groups": out, "instances": instances, "fdb": any(g.get("fdb") for g in out)}
+
+
+INSTANCE_KINDS = ("boss", "trash", "chest")   # ForeverDB origins inside an instance
 
 
 def drops(con, q: str = "") -> list[dict]:
@@ -360,8 +368,10 @@ def ingame(con, discord_id: str) -> dict:
     from . import foreverdb   # where nobody saw it drop: ForeverDB for the group's wished items
     wished = {r[0] for r in con.execute("SELECT DISTINCT item FROM gs_wishes")}
     for item, f in foreverdb.origins(con, [i for i in wished if str(i) not in out_drops]).items():
+        if f["kind"] not in INSTANCE_KINDS + ("world",) or not (f["place_en"] or f["place_de"]):
+            continue   # vendors, quests: GearShare has no group for them (format 1)
         d = {"instance": {k: v for k, v in (("enUS", f["place_en"]), ("deDE", f["place_de"])) if v}}
-        if f["kind"] == "boss" and (f["boss_en"] or f["boss_de"]):
+        if f["kind"] in ("boss", "chest") and (f["boss_en"] or f["boss_de"]):
             d["boss"] = {k: v for k, v in (("enUS", f["boss_en"]), ("deDE", f["boss_de"])) if v}
         if f["kind"] == "world":
             d["world"] = True

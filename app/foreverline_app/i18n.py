@@ -340,9 +340,10 @@ DE: dict[str, str] = {
     "BiS": "BiS",
     "Unknown origin": "Herkunft unbekannt",
     "World drop": "Weltdrop",
+    "Vendor": "Händler",
     "little data": "wenig Daten",
-    "Drop data: ForeverDB (GPL-3.0) · includes Drop Tables contributors (CC BY-SA 4.0)":
-        "Drop-Daten: ForeverDB (GPL-3.0) · enthält Daten der Drop-Tables-Mitwirkenden (CC BY-SA 4.0)",
+    "Item origins: ForeverDB (GPL-3.0) · includes Drop Tables contributors (CC BY-SA 4.0)":
+        "Herkunftsdaten: ForeverDB (GPL-3.0) · enthält Daten der Drop-Tables-Mitwirkenden (CC BY-SA 4.0)",
     "Crafted": "Hergestellt",
     "Craftable": "Herstellbar",
     "Craftable by": "Herstellbar von",

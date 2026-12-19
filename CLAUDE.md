@@ -41,7 +41,7 @@ selbst: Zuordnung uiMapID → Kacheln aus wago.tools-Tabellen (`UiMapXMapArt`, `
 `branch=wow_classic_era`), Kacheln (BLP) über `/api/casc/<id>`, zusammengesetzt zu 1002×668 und unter
 `/data/maps` gespeichert. Darüber kommen alle aufgedeckten Gebiete (`WorldMapOverlay` + `WorldMapOverlayTile`), damit die Karte voll aufgedeckt ist. Auch hier kein Hotlinking.
 
-**ForeverDB (17.12.2026):** GearShare-Herkunft „wo droppt was“ holt der Server täglich aus `forever.json.gz` (ForeverDB-Release, GPL-3.0 / Drop Tables CC BY-SA 4.0), liest es nur als JSON (ijson) und speichert eine Herkunft pro Item (`fdb_origin`). Vorrang: eigene Drops > ForeverDB > Journal. Quellenangabe auf `/gearshare` und `/gearshare/drops` ist Pflicht.
+**ForeverDB (17.12.2026):** GearShare-Herkunft „wo droppt was“ holt der Server täglich aus `forever.json.gz` (ForeverDB-Release, GPL-3.0 / Drop Tables CC BY-SA 4.0), liest es nur als JSON (ijson) und speichert eine Herkunft pro Item (`fdb_origin`): Boss > Trash > Truhe > Quest > Händler (Horde bevorzugt) > Weltdrop > Kreatur ohne Ort. Logik geändert → `LOGIC` in `foreverdb.py` hochzählen (erzwingt Neuimport). Vorrang: eigene Drops > ForeverDB > Journal. Quellenangabe auf `/gearshare` und `/gearshare/drops` ist Pflicht.
 
 **Discord-Bot (9.12.2026):** Ein Bot „Foreverline“ (gleiche Discord-App wie der Login) ersetzt den
 NameScore-Bot auf Unraid: `app/foreverline_app/discordbot.py`. Ohne Gateway: Posts/Rollen über die

@@ -103,7 +103,10 @@ def test_gearshare(env2):
                         ["Schmuck", "ffffff", "", ""], ["Anlegen: <b>Stärke</b> +5.|r", "1eff00"],
                         ["Kopf", "ffffff", "Platte", "ffffff"]]},
         "2851": {"slot": 6, "from": "gs", "name": "Bronze Belt"},
-        "9100": {"slot": 1, "from": "gs", "name": "ForeverDB Helm"}})
+        "9100": {"slot": 1, "from": "gs", "name": "ForeverDB Helm"},
+        "9200": {"slot": 6, "from": "gs", "name": "Vendor Belt"}})
+    app.state.con.execute("INSERT INTO fdb_origin VALUES (9200, 'vendor', NULL, 230317, 0, NULL, "
+                          "'Orgrimmar', NULL, 'Mokvar', 'Mokvar')")
     app.state.con.execute("INSERT INTO fdb_origin VALUES (9100, 'boss', 796, 3975, 3000, 4, "
                           "'Scarlet Monastery', 'Das Scharlachrote Kloster', 'Herod', 'Herod')")
     assert client.post("/api/gearshare/upload", json=up3, headers=hs[0]).status_code == 200
@@ -115,6 +118,8 @@ def test_gearshare(env2):
     assert 'class="wow-tt"' in page and "Beim Aufheben gebunden" in page and "c-green" in page
     assert "Das Scharlachrote Kloster" in text and "30 %" in text and "wenig Daten" in text and "ForeverDB" in text
     assert client.get("/api/ingame", headers=hs[0]).json()["gearshare"]["drops"]["9100"]["boss"]["deDE"] == "Herod"
+    assert "Händler" in text and "Mokvar · Orgrimmar" in text and "Vendor Belt" in text
+    assert "9200" not in client.get("/api/ingame", headers=hs[0]).json()["gearshare"]["drops"]   # not for GearShare
     assert "&lt;b&gt;Stärke&lt;/b&gt; +5." in page and "|r" not in page        # escaped, colour codes gone
     assert '<span class="tt-r c-white">Platte</span>' in page
     ing = client.get("/api/ingame", headers=hs[0]).json()["gearshare"]
@@ -201,7 +206,18 @@ def test_foreverdb(tmp_path):
             "seen": {"c3975": {"7719": [3, 12]}},
             "area": {"796": ["Scarlet Monastery", 189, 0, 0, 4, 0], "37": ["Lake Nazferiti", 0, 33, 36, 0, 0],
                      "33": ["Stranglethorn Vale", 0, 0, 0, 0, 64]},
-            "loc": {"deDE": {"npc": {"3975": "Herod"}, "area": {"796": "Das Scharlachrote Kloster", "33": "Schlingendorntal"}}}}
+            "odrop": {"18537": [[179564, 2475]]}, "obj": {"179564": ["Gordok Tribute"]},
+            "qrw": {"8920": [0, 0, None, [21996]]}, "qg": {"8920": ["c16013"]},
+            "quest": {"8920": ["An Earnest Proposition", 60, 58]},
+            "vend": {"5565": [272437]}, "vp": {"230317": {"226864": [70652, 1, None, None]}, "230318": {"226864": [1, 1]}},
+            "nfac": {"230317": "H", "230318": "A"}, "spz": {"c230317": {"1454": [350, 383]}, "c16013": {"1430": [1, 2]}},
+            "umap": {"1454": ["Orgrimmar", 1414, 3, 0], "1430": ["Deadwind Pass", 1415, 3, 2]},
+            "loc": {"deDE": {"npc": {"3975": "Herod"}, "area": {"796": "Das Scharlachrote Kloster", "33": "Schlingendorntal"},
+                             "obj": {"179564": "Tribut der Gordok"}, "quest": {"8920": "Ein aufrichtiges Angebot"},
+                             "uimap": {"1430": "Gebirgspass der Totenwinde"}}}}
+    data["npc"].update({"230317": ["Mokvar", None, 60, 60, 0], "230318": ["Ally", None, 60, 60, 0]})
+    data["spwz"]["o179564"] = [[429, 808, 482, 37]]
+    data["area"]["2557"] = ["Dire Maul", 429, 0, 0, 0, 0]
     blob = gzip.compress(_json.dumps(data).encode())
     calls = []
 
@@ -210,7 +226,7 @@ def test_foreverdb(tmp_path):
         return httpx.Response(200, content=blob)
     con = dbm.connect(str(tmp_path / "x.db"))
     t = httpx.MockTransport(handler)
-    assert "imported build 2026-12-14: 2 items" == asyncio.run(foreverdb.refresh(con, str(tmp_path / "f"), t))
+    assert "imported build 2026-12-14: 6 items" == asyncio.run(foreverdb.refresh(con, str(tmp_path / "f"), t))
     assert asyncio.run(foreverdb.refresh(con, str(tmp_path / "f"), t)) == "not due"
     assert "already imported" in asyncio.run(foreverdb.refresh(con, str(tmp_path / "f"), t, force=True)) or True
     o = foreverdb.origin(con, 7719)
@@ -219,3 +235,10 @@ def test_foreverdb(tmp_path):
     w = foreverdb.origin(con, 2589)
     assert w["kind"] == "world" and w["place_en"] == "Stranglethorn Vale"
     assert foreverdb.origin(con, 16882) is None       # GM island is no origin
+    c = foreverdb.origin(con, 18537)
+    assert c["kind"] == "chest" and c["place_en"] == "Dire Maul" and c["boss_de"] == "Tribut der Gordok"
+    q = foreverdb.origin(con, 21996)
+    assert q["kind"] == "quest" and q["boss_de"] == "Ein aufrichtiges Angebot" and q["place_de"] == "Gebirgspass der Totenwinde"
+    v = foreverdb.origin(con, 226864)
+    assert v["kind"] == "vendor" and v["boss_en"] == "Mokvar" and v["place_en"] == "Orgrimmar"   # Horde vendor wins
+    assert foreverdb.origin(con, 272437)["kind"] == "vendor"
