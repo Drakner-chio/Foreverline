@@ -24,7 +24,8 @@
       <ul class="pp-crafters">
         {% for c in r.crafters %}
         <li{% if c.discord_id == user.discord_id %} class="me"{% endif %}><b>{{ c.char }}</b><span class="muted">{{ c.player }}</span>
-          <span class="skill">{% if c.rank %}{{ c.rank }}{% if c.max %}/{{ c.max }}{% endif %}{% endif %}</span></li>
+          <span class="skill">{% if c.rank %}{{ c.rank }}{% if c.max %}/{{ c.max }}{% endif %}{% endif %}</span>
+          {% if c.cd is defined and c.cd is not none %}{% set w = cd_wait(c.cd) %}<span class="cd{% if not w %} ready{% endif %}" title="{{ t('Profession cooldown') }}">{% if w %}⏳ {{ t("CD in") }} {{ w }}{% else %}✓ {{ t("CD ready") }}{% endif %}</span>{% endif %}</li>
         {% endfor %}
       </ul>
 

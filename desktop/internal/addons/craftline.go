@@ -94,6 +94,32 @@ func Craftline(db map[string]any) (map[string]any, error) {
 		haves[account] = h
 	}
 
+	// Profession cooldowns (Craftline 0.3.8): only this account's characters, without the local "told".
+	cds := map[string]any{}
+	for name, c := range mapOf(db["cds"]) {
+		cm := mapOf(c)
+		if cm == nil || str(cm["acc"]) != account {
+			continue // learned from the group
+		}
+		e := map[string]any{}
+		for key, v := range mapOf(cm["e"]) {
+			vm := mapOf(v)
+			if vm == nil {
+				continue
+			}
+			o := map[string]any{}
+			for _, k := range []string{"r", "d", "prof", "n", "rk"} {
+				if x, ok := vm[k]; ok {
+					o[k] = x
+				}
+			}
+			e[key] = o
+		}
+		if len(e) > 0 {
+			cds[name] = map[string]any{"u": cm["u"], "e": e}
+		}
+	}
+
 	itemOut := map[string]any{}
 	for id, it := range mapOf(db["items"]) {
 		if items[id] {
@@ -106,6 +132,9 @@ func Craftline(db map[string]any) (map[string]any, error) {
 	}
 	if len(haves) > 0 {
 		out["haves"] = haves
+	}
+	if len(cds) > 0 {
+		out["cds"] = cds
 	}
 	copyIf(out, db, "locale")
 	return out, nil

@@ -25,6 +25,8 @@
           <div class="prof-who">
             <b class="cls-{{ (r.class or '')|lower }}">{{ r.char }}</b>
             <a class="small muted" href="/craftline/crafter/{{ r.discord_id }}">{{ r.player }}</a>
+            {% for g in cds.get((r.char.split('-')[0], p.prof), []) %}{% set w = cd_wait(g.r) %}
+            <span class="cd{% if not w %} ready{% endif %}" title="{{ t('Profession cooldown') }}">{{ g.name }}: {% if w %}{{ w }}{% else %}{{ t("ready") }}{% endif %}</span>{% endfor %}
           </div>
           <div class="prof-skill">
             <progress class="skill{% if r.rank and r.max and r.rank >= r.max %} full{% endif %}" max="{{ r.max or 300 }}" value="{{ r.rank or 0 }}">{{ pct }} %</progress>

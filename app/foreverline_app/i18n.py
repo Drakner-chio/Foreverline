@@ -341,6 +341,17 @@ DE: dict[str, str] = {
     "Unknown origin": "Herkunft unbekannt",
     "World drop": "Weltdrop",
     "Vendor": "Händler",
+    "Profession cooldown": "Berufs-Abklingzeit",
+    "Profession cooldowns": "Berufs-Abklingzeiten",
+    "CD in": "CD in",
+    "CD ready": "CD bereit",
+    "ready": "bereit",
+    "The bot sends you a direct message when a profession cooldown of yours (Transmute, Mooncloth, Salt Shaker …) is ready.":
+        "Der Bot schickt dir eine Direktnachricht, wenn eine deiner Berufs-Abklingzeiten (Transmutieren, Mondstoff, Salzstreuer …) bereit ist.",
+    "No direct messages about your profession cooldowns.": "Keine Direktnachrichten zu deinen Berufs-Abklingzeiten.",
+    "No direct messages": "Keine Direktnachrichten",
+    "Send me direct messages": "Direktnachrichten schicken",
+    "In Discord: /cd notify on or off.": "Im Discord: /cd notify on oder off.",
     "little data": "wenig Daten",
     "Item origins: ForeverDB (GPL-3.0) · includes Drop Tables contributors (CC BY-SA 4.0)":
         "Herkunftsdaten: ForeverDB (GPL-3.0) · enthält Daten der Drop-Tables-Mitwirkenden (CC BY-SA 4.0)",

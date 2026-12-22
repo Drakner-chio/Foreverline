@@ -33,6 +33,8 @@ class FakeRest:
             return httpx.Response(200, json=[])
         if str(req.url) in getattr(self, "files", {}):
             return httpx.Response(200, content=self.files[str(req.url)])
+        if p == "/users/@me/channels":
+            return httpx.Response(200, json={"id": "dm" + json.loads(req.content)["recipient_id"]})
         if p.startswith("/webhooks/"):
             self.followups.append(json.loads(req.content)["content"])
             return httpx.Response(200, json={})
@@ -285,3 +287,65 @@ def test_collection_lists(tmp_path):
         delete_user(app.state.con, "1")
         rest_list = client.get("/craftline/list/ACC1-L1").text
         assert "Arkanitbarren" in rest_list and "Runenstoff" not in rest_list and "Tier 0.5" not in rest_list
+
+
+def test_cooldowns(tmp_path):
+    from foreverline_app import cooldowns
+    rest = FakeRest()
+    s = settings(tmp_path)
+    s = Settings(**{**s.__dict__, "bot_token": "tok", "bot_public_key": KEY.verify_key.encode().hex(), "recap_day": -1})
+    fake = FakeDiscord()
+    app = create_app(s, fake, Icons(str(tmp_path / "icons"), icon_transport()), live_modules=LIVE | {"cl_cds"},
+                     maps=no_maps(tmp_path), bot_transport=httpx.MockTransport(rest), fdb_transport=no_fdb())
+    with TestClient(app, base_url="http://test") as client:
+        bot = app.state.bot
+        assert wait(lambda: rest.commands is not None) and "cd" in {c["name"] for c in rest.commands}
+        h1, csrf1 = setup_user(client, fake, "1", "Alex")
+        now = int(time.time())
+        data = upload_data()
+        data["recipes"]["i12360"] = {"item": 12360, "prof": "alchemy", "name": "Arkanit", "reagents": [[2841, 1]]}
+        data["chars"]["Drakner"]["profs"]["alchemy"] = {"rank": 300, "max": 300, "recipes": {"i12360": True}}
+        data["cds"] = {"Drakner-Forever": {"u": 5, "e": {
+            "s17187": {"r": now + 30, "d": 172800, "prof": "alchemy", "n": "Transmutieren: Arkanit", "rk": "i12360"},
+            "s11479": {"r": now + 60, "d": 172800, "prof": "alchemy", "n": "Transmutieren: Eisen zu Gold", "rk": "i3577"},
+            "i15846": {"r": now + 7200, "d": 10800, "prof": "leatherworking", "n": "Salzstreuer"},
+            "s1": {"r": now, "d": 60, "n": "too short"},
+            "x1": {"r": 1}}},
+            "Fremder-Forever": {"u": 1, "e": {"s2": {"r": now - 50000, "d": 7200, "n": "Fremd"}}}}
+        assert client.post("/api/craftline/upload", headers=h1, json=data).status_code == 200
+        rows = bot.con.execute("SELECT key FROM cl_cds ORDER BY key").fetchall()
+        assert [r[0] for r in rows] == ["i15846", "s11479", "s17187", "s2"]   # app filters foreign chars, server keeps format
+        g = cooldowns.of_user(bot.con, "1")
+        assert {x["name"] for x in g} == {"Transmutieren", "Salzstreuer", "Fremd"}
+        # pages
+        page = client.get("/craftline/recipe/i12360").text
+        assert "CD in" in page
+        assert "Transmutieren" in client.get("/craftline/professions").text
+        assert "Transmutieren" in client.get("/me").text
+        # /cd mine (private) and /cd all
+        def cd(sub, uid="1", **opts):
+            return signed(client, {"type": 2, "member": {"permissions": "0", "user": {"id": uid}},
+                                   "data": {"name": "cd", "options": [{"type": 1, "name": sub, "options": [
+                                       {"type": 3, "name": k, "value": v} for k, v in opts.items()]}]}}).json()["data"]
+        mine = cd("mine")
+        assert "Transmutieren" in mine["content"] and mine["flags"] & 64
+        assert not cd("all")["flags"] & 64 and "<@1>" in cd("all")["content"]
+        assert "angemeldet" in cd("mine", uid="77")["content"]
+        # due: one DM with the shared transmute cooldown once
+        bot.con.execute("UPDATE cl_cds SET r = ? WHERE key IN ('s17187', 's11479')", (now - 5,))
+        bot.con.execute("UPDATE cl_cds SET r = ? WHERE key = 's11479'", (now - 50,))
+        import asyncio
+        asyncio.run(bot.pump())
+        dms = [m for ch, m in rest.messages if ch == "dm1"]
+        assert len(dms) == 1 and "Transmutieren" in dms[0] and "Drakner" in dms[0] and "Salzstreuer" not in dms[0]
+        asyncio.run(bot.pump())
+        assert len([m for ch, m in rest.messages if ch == "dm1"]) == 1          # told once
+        # a new upload with the same r keeps "told"; switched off -> no DM
+        assert "Keine Direkt" in cd("notify", state="off")["content"]
+        bot.con.execute("UPDATE cl_cds SET r = ?, told = NULL WHERE key = 'i15846'", (now - 5,))
+        asyncio.run(bot.pump())
+        assert len([m for ch, m in rest.messages if ch == "dm1"]) == 1
+        assert bot.con.execute("SELECT told FROM cl_cds WHERE key = 'i15846'").fetchone()[0] == now - 5
+        # /me switch
+        client.post("/me/cooldowns", data={"csrf_token": csrf1, "dm": "on"})
+        assert cooldowns.notify_on(bot.con, "1")

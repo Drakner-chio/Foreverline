@@ -49,3 +49,6 @@ craftline_lists_live: true
 
 # Sammellisten pro Spieler (Haken „mache mit“) + /list import (Text ins Spiel) – zusammen mit "cl_lists2" in LIVE.
 craftline_lists2_live: true
+
+# Craftline-Berufs-Abklingzeiten (Upload, Seite, Bot-DM, /cd) – zusammen mit "cl_cds" in LIVE.
+craftline_cds_live: false

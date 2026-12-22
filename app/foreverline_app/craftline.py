@@ -177,8 +177,9 @@ def parse_upload(data) -> dict:
         if len(items) > MAX_ITEMS:
             raise UploadError("too many items")
 
+    from . import cooldowns
     return {"account": account, "locale": locale, "chars": chars, "recipes": recipes,
-            "items": items, "skipped": skipped, "lists": lists}
+            "items": items, "skipped": skipped, "lists": lists, "cds": cooldowns.parse(data)}
 
 
 # ------------------------------------------------------------------- import
@@ -242,6 +243,9 @@ def import_upload(con: sqlite3.Connection, discord_id: str, up: dict) -> ImportR
         if up.get("lists") is not None:   # collection lists (only when that part is live)
             from . import craftlists
             craftlists.store(con, up["account"], up["lists"])
+        if up.get("cds") is not None:     # profession cooldowns (only when that part is live)
+            from . import cooldowns
+            cooldowns.store(con, up["account"], up["cds"])
 
         con.execute("UPDATE users SET last_upload = ? WHERE discord_id = ?", (t, discord_id))
         prune_game_data(con)

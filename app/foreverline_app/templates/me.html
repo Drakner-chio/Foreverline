@@ -72,6 +72,16 @@
     {% if quiet %}<button class="btn" name="mention" value="yes">{{ t("Mention me again") }}</button>
     {% else %}<button class="btn" name="mention" value="no">{{ t("Don't mention me in Discord") }}</button>{% endif %}
   </form>
+  {% if 'cl_cds' in LIVE %}
+  <h3 class="mt">{{ t("Profession cooldowns") }}</h3>
+  <p>{% if cd_dm %}{{ t("The bot sends you a direct message when a profession cooldown of yours (Transmute, Mooncloth, Salt Shaker …) is ready.") }}{% else %}{{ t("No direct messages about your profession cooldowns.") }}{% endif %}</p>
+  {% if my_cds %}<p>{% for g in my_cds %}{% set w = cd_wait(g.r) %}<span class="cd{% if not w %} ready{% endif %}">{{ g.short }} · {{ g.name }}: {% if w %}{{ w }}{% else %}{{ t("ready") }}{% endif %}</span>{% endfor %}</p>{% endif %}
+  <form method="post" action="/me/cooldowns"><input type="hidden" name="csrf_token" value="{{ csrf }}">
+    {% if cd_dm %}<button class="btn" name="dm" value="off">{{ t("No direct messages") }}</button>
+    {% else %}<button class="btn" name="dm" value="on">{{ t("Send me direct messages") }}</button>{% endif %}
+  </form>
+  <p class="small muted">{{ t("In Discord: /cd notify on or off.") }}</p>
+  {% endif %}
 </section>{% endif %}
 {% if 'gearshare' in LIVE %}<section class="card">
   <h2>{{ t("GearShare") }}</h2>

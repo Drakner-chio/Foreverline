@@ -170,6 +170,20 @@ TEXT = {
         "import_bad": "Konnte die Liste nicht lesen: {err}",
         "import_need": "Bitte den Listentext oder eine .txt-Datei angeben.",
         "import_long": "(Die Einzeile ist zu lang für Discord – mit der Foreverline-App kommt die Liste trotzdem ins Spiel.)",
+        "cd_ready": "⏰ Deine Abklingzeit ist bereit: {items}",
+        "cd_item": "**{name}** ({char})",
+        "cd_mine_title": "⏳ Deine Berufs-Abklingzeiten",
+        "cd_all_title": "⏳ Berufs-Abklingzeiten der Gruppe",
+        "cd_line": "{mark} **{name}** – {char}{who}: {when}",
+        "cd_ready_now": "bereit",
+        "cd_in": "in {w}",
+        "cd_none": "Keine Berufs-Abklingzeiten bekannt. Craftline lernt sie, wenn der Beruf auf dem Charakter einmal "
+                   "offen war; hochgeladen werden sie mit der Foreverline-App.",
+        "cd_none_all": "Noch keine Berufs-Abklingzeiten in der Gruppe bekannt.",
+        "cd_on": "Du bekommst eine Direktnachricht, wenn eine deiner Abklingzeiten bereit ist.",
+        "cd_off": "Keine Direktnachrichten mehr zu deinen Abklingzeiten. Wieder an: /cd notify on",
+        "cd_nouser": "Du bist auf app.foreverline.de noch nicht angemeldet.",
+        "cd_footer": "Abschalten: /cd notify off",
     },
     "en": {
         "rankup": "🎖️ {who} is now **{rank}**! ({n} names rated with {char})",
@@ -239,6 +253,20 @@ TEXT = {
         "import_bad": "Could not read the list: {err}",
         "import_need": "Please give the list text or a .txt file.",
         "import_long": "(The one-liner is too long for Discord – with the Foreverline app the list still comes into the game.)",
+        "cd_ready": "⏰ Your cooldown is ready: {items}",
+        "cd_item": "**{name}** ({char})",
+        "cd_mine_title": "⏳ Your profession cooldowns",
+        "cd_all_title": "⏳ The group's profession cooldowns",
+        "cd_line": "{mark} **{name}** – {char}{who}: {when}",
+        "cd_ready_now": "ready",
+        "cd_in": "in {w}",
+        "cd_none": "No profession cooldowns known. Craftline learns them once the profession was open on the "
+                   "character; the Foreverline app uploads them.",
+        "cd_none_all": "No profession cooldowns known in the group yet.",
+        "cd_on": "You get a direct message when one of your cooldowns is ready.",
+        "cd_off": "No more direct messages about your cooldowns. Back on: /cd notify on",
+        "cd_nouser": "You haven't logged in on app.foreverline.de yet.",
+        "cd_footer": "Turn off: /cd notify off",
     },
 }
 
@@ -318,6 +346,12 @@ COMMANDS = [
                      {"type": 11, "name": "file", "description": "…or the list as a .txt file"}]}]},
     {"name": "have", "description": "Craftline: who in the group has an item from a collection list?", "options": [
         {"type": 3, "name": "item", "description": "Item on a list", "required": True, "autocomplete": True}]},
+    {"name": "cd", "description": "Craftline: profession cooldowns (Transmute, Mooncloth …)", "options": [
+        {"type": 1, "name": "mine", "description": "Your own cooldowns"},
+        {"type": 1, "name": "all", "description": "Who in the group has what ready (handy for orders)"},
+        {"type": 1, "name": "notify", "description": "Direct message when one of your cooldowns is ready",
+         "options": [{"type": 3, "name": "state", "description": "on or off", "required": True,
+                      "choices": [{"name": "on", "value": "on"}, {"name": "off", "value": "off"}]}]}]},
     {"name": "foreverline", "description": "Foreverline bot settings", "default_member_permissions": str(1 << 5),
      "options": [{"type": 1, "name": "channel", "description": "Admin: post an addon's news in this channel",
                   "options": [{"type": 3, "name": "addon", "description": "Which addon", "required": True,
@@ -366,6 +400,7 @@ class Bot:
         self.members_due = True       # give the member role to everyone once after start / a change
         self.lists_live = False       # Craftline collection lists (set by the app)
         self.import_live = False      # /list import and per-player lists
+        self.cds_live = False         # profession cooldowns: DMs and /cd
         self.todo: list = []          # work a slash command started (posting a card)
         self.todo_token: str | None = None
         con.executescript(SCHEMA)
@@ -664,7 +699,8 @@ class Bot:
 
     async def register(self) -> None:
         async with self._client() as h:
-            r = await self._req(h, "PUT", f"/applications/{self.app_id}/guilds/{self.guild}/commands", json=COMMANDS)
+            cmds = [c for c in COMMANDS if c["name"] != "cd" or self.cds_live]
+            r = await self._req(h, "PUT", f"/applications/{self.app_id}/guilds/{self.guild}/commands", json=cmds)
             if r.status_code >= 300:
                 log.warning("bot: registering commands failed: HTTP %s %s", r.status_code, r.text[:300])
 
@@ -695,7 +731,68 @@ class Bot:
                     if text:
                         sent += await self.send(h, ch, text)
             self.con.execute("DELETE FROM bot_events WHERE created < ?", (int(time.time()) - 30 * 86400,))
+            if self.cds_live:
+                sent += await self.cooldown_dms(h)
         return sent
+
+    # ------------------------------------------------------------ profession cooldowns
+    def user_T(self, uid: str) -> dict:
+        r = self.con.execute("SELECT lang FROM users WHERE discord_id = ?", (uid,)).fetchone()
+        return TEXT.get(r["lang"] if r and r["lang"] in TEXT else self.lang, self.T)
+
+    async def dm(self, h, uid: str, text: str) -> bool:
+        r = await self._req(h, "POST", "/users/@me/channels", json={"recipient_id": uid})
+        if r.status_code >= 300:
+            log.warning("bot: DM channel for %s failed: HTTP %s", uid, r.status_code)
+            return False
+        ch = r.json().get("id")
+        r = await self._req(h, "POST", f"/channels/{ch}/messages",
+                            json={"content": text[:2000], "allowed_mentions": {"parse": []}})
+        if r.status_code >= 300:   # e.g. DMs closed for server members
+            log.info("bot: DM to %s failed: HTTP %s", uid, r.status_code)
+        return r.status_code < 300
+
+    async def cooldown_dms(self, h) -> int:
+        """One DM per person with every cooldown that just got ready. Told once – also when it fails."""
+        from . import cooldowns
+        per: dict[str, list] = {}
+        for g in cooldowns.due(self.con):
+            per.setdefault(g["discord_id"], []).append(g)
+        sent = 0
+        for uid, groups in per.items():
+            for g in groups:
+                cooldowns.mark_told(self.con, g)
+            if not cooldowns.notify_on(self.con, uid):
+                continue
+            T = self.user_T(uid)
+            items = ", ".join(T["cd_item"].format(name=g["name"], char=g["short"]) for g in groups)
+            sent += await self.dm(h, uid, T["cd_ready"].format(items=items) + f"\n-# {T['cd_footer']}")
+        return sent
+
+    def _cmd_cd(self, sub: str | None, args: dict, uid: str) -> tuple[str, bool]:
+        from . import cooldowns
+        T, con = self.T, self.con
+        if not con.execute("SELECT 1 FROM users WHERE discord_id = ?", (uid,)).fetchone():
+            return T["cd_nouser"], True
+        if sub == "notify":
+            on = args.get("state") == "on"
+            cooldowns.set_notify(con, uid, on)
+            return T["cd_on" if on else "cd_off"], True
+        mine = sub != "all"
+        groups = cooldowns.of_user(con, uid) if mine else cooldowns.everyone(con)
+        if not groups:
+            return T["cd_none" if mine else "cd_none_all"], True
+        now = int(time.time())
+        quiet = self.quiet_ids()
+        groups.sort(key=lambda g: (g["r"] > now, g["r"], g["short"]))
+        lines = [f"**{T['cd_mine_title' if mine else 'cd_all_title']}**"]
+        for g in groups[:25]:
+            ready = g["r"] <= now
+            who = "" if mine or g["discord_id"] in quiet else f" ({self.who(g['discord_id'])})"
+            when = T["cd_ready_now"] if ready else T["cd_in"].format(w=cooldowns.wait_text(g["r"] - now, self.lang == "de"))
+            lines.append(T["cd_line"].format(mark="✅" if ready else "⏳", name=g["name"], char=g["short"],
+                                             who=who, when=when))
+        return "\n".join(lines), mine
 
     async def sync_roles(self, only: set[str] | None = None) -> int:
         """Gives everyone the role of their best NameScore judge rank; posts rank-ups."""
@@ -795,7 +892,8 @@ class Bot:
                            "inline": True})
         fields.append({"name": L["addon"], "value": " · ".join(links), "inline": True})
         if a.get("cmds"):
-            fields.append({"name": L["cmds"], "value": f"`{a['cmds']}`"})
+            cmds = a["cmds"] + (" · /cd" if addon == "craftline" and self.cds_live else "")
+            fields.append({"name": L["cmds"], "value": f"`{cmds}`"})
         return {"title": a["name"], "url": site, "description": a.get(self.lang, a["en"]), "color": 0xFF6A2B,
                 "thumbnail": {"url": f"{SITE}/{addon}/icon.png"}, "fields": fields,
                 "footer": {"text": "Foreverline · foreverline.de"}}
@@ -871,6 +969,8 @@ class Bot:
             return self._cmd_list(str(args.get("name") or "")), False
         if name == "have" and self.lists_live:
             return self._cmd_have(str(args.get("item") or "")), False
+        if name == "cd" and self.cds_live:
+            return self._cmd_cd(sub, args, uid)
         if name == "namescore":
             if sub == "name":
                 q = str(args.get("name") or "")[:40]

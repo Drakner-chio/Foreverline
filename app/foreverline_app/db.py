@@ -188,8 +188,11 @@ def connect(path: str) -> sqlite3.Connection:
     con.executescript(TOOLTIPS)
     from .foreverdb import SCHEMA as FOREVERDB   # where items drop (ForeverDB)
     con.executescript(FOREVERDB)
+    from .cooldowns import SCHEMA as CDS, migrate as cds_migrate   # Craftline profession cooldowns
+    con.executescript(CDS)
     lists_migrate(con)
     migrate(con)
+    cds_migrate(con)
     return con
 
 

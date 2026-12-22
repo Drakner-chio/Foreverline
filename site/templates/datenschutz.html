@@ -79,7 +79,10 @@
     als Summe pro WoW-Account, nicht pro Charakter. Die Gruppe sieht die Listen, Ihre Summen und Ihren Namen
     dazu.{% if legal.craftline_lists2_live %} Bei Listen mit Mengen pro Spieler außerdem, ob Sie angehakt haben, dass
     Sie mitmachen. Listen, die jemand im Discord mit <code>/list import</code> einliest, speichern wir als Text und
-    geben sie über die App an alle ins Spiel.{% endif %}{% else %}Materialpreise aus Auctionator.{% endif %}</li>
+    geben sie über die App an alle ins Spiel.{% endif %}{% if legal.craftline_cds_live %} Berufs-Abklingzeiten Ihrer
+    Charaktere (z. B. Transmutieren, Mondstoff, Salzstreuer): welches Rezept oder Item, wann es wieder bereit ist und
+    wie lang die Abklingzeit ist. Die Gruppe sieht, welcher Charakter was wann wieder herstellen kann; jeder neue
+    Upload ersetzt den alten Stand.{% endif %}{% else %}Materialpreise aus Auctionator.{% endif %}</li>
     <li><b>NameScore:</b> Namen und Fraktion Ihrer Charaktere, die Bewertungen, die diese abgegeben
     haben (bewerteter Name, Sterne, Schlagworte, Zeitpunkt), die Anzahl bewerteter Namen sowie Ihre
     Einstellungen „Mich nicht bewerten“ und „In Richterlisten zeigen“.</li>
@@ -133,6 +136,11 @@
   den Sie zuletzt als Rolle bekommen haben, und Ihre Einstellung „nicht erwähnen“. Rechtsgrundlage ist
   Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an Community-Funktionen innerhalb der Gruppe, mit
   Widerspruchsmöglichkeit unter „My data“).</p>
+  {% if legal.craftline_cds_live %}<p>Wenn eine Ihrer Berufs-Abklingzeiten bereit ist, schickt Ihnen der Bot eine
+  Direktnachricht mit dem Namen der Abklingzeit und des Charakters. Abschalten können Sie das unter „My data“ oder im
+  Discord mit <code>/cd notify off</code>. Dafür speichern wir zusätzlich, für welche Abklingzeit die Nachricht schon
+  verschickt wurde, und Ihre Einstellung. Mit <code>/cd all</code> sehen Mitglieder im Discord, wer in der Gruppe
+  gerade was herstellen kann.</p>{% endif %}
   {% endif %}
 
   {% set n.de = n.de + 1 %}<h2>{{ n.de }}. Speicherdauer und Löschen</h2>
@@ -237,7 +245,9 @@
       per WoW account, not per character. The group sees the lists, your totals and your name with them.{% if legal.craftline_lists2_live %}
     For lists with quantities per player also whether you ticked that you take part. Lists someone reads in on
     Discord with <code>/list import</code> are stored as text and handed into the game to everyone through the
-    app.{% endif %}{% else %}material prices from Auctionator.{% endif %}</li>
+    app.{% endif %}{% if legal.craftline_cds_live %} Profession cooldowns of your characters (e.g. Transmute,
+    Mooncloth, Salt Shaker): which recipe or item, when it is ready again and how long the cooldown is. The group
+    sees which character can make what again when; each new upload replaces the earlier state.{% endif %}{% else %}material prices from Auctionator.{% endif %}</li>
       <li><b>NameScore:</b> names and faction of your characters, the ratings they gave (rated name,
       stars, tags, time), how many names they rated, and your settings "don't rate me" and "show in
       judges".</li>
@@ -287,6 +297,10 @@
     last got as a role, and your "don't mention me" setting. Legal basis is Art. 6 (1) (f) GDPR
     (legitimate interest in community features within the group, with an objection option under
     "My data").</p>
+    {% if legal.craftline_cds_live %}<p>When one of your profession cooldowns is ready, the bot sends you a direct
+    message with the name of the cooldown and the character. You can switch this off under "My data" or in Discord
+    with <code>/cd notify off</code>. For this we also store for which cooldown the message was already sent, and
+    your setting. With <code>/cd all</code> members see in Discord who in the group can make what right now.</p>{% endif %}
     {% endif %}
 
     {% set n.en = n.en + 1 %}<h2>{{ n.en }}. Retention and deletion</h2>

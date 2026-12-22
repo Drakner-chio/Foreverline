@@ -8,6 +8,7 @@ import hmac
 import json
 import logging
 import secrets
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -18,7 +19,7 @@ from fastapi.templating import Jinja2Templates
 from starlette.middleware.sessions import SessionMiddleware
 
 from . import config as config_mod
-from . import craftline, gatherline, gearshare, heatline, namescore, paceline
+from . import cooldowns, craftline, gatherline, gearshare, heatline, namescore, paceline
 from .db import connect, delete_user, now, purge_inactive
 from .discord import DiscordClient, DiscordError, authorize_url
 from . import craftlists, foreverdb, i18n, tooltips
@@ -66,9 +67,11 @@ def create_app(settings=None, discord: DiscordClient | None = None, icons: Icons
               settings.recap_hour, bot_transport) \
         if "bot" in live and settings.bot_token and settings.bot_public_key else None
     craftline.MEMBERS_LIVE[0] = "cl_lists2" in live      # per-player ticks of collection lists
+    cooldowns.LIVE[0] = "cl_cds" in live                 # profession cooldowns (upload, pages, DMs)
     if bot:
         bot.lists_live = "cl_lists" in live
         bot.import_live = "cl_lists2" in live
+        bot.cds_live = "cl_cds" in live
 
     def wanted_maps() -> list[int]:
         ids = [r[0] for r in con.execute("SELECT DISTINCT map_id FROM hl_maps")]
@@ -146,6 +149,12 @@ def create_app(settings=None, discord: DiscordClient | None = None, icons: Icons
     templates.env.filters["money"] = craftline.money
     templates.env.filters["gold"] = craftline.money_html
     templates.env.globals["icon_url"] = icons.url
+
+    def cd_wait(r: int | None) -> str:
+        """'' when ready, else '1d 3h' (German: '1T 3h')."""
+        left = (r or 0) - int(time.time())
+        return cooldowns.wait_text(left, i18n.current.get() == "de") if left > 0 else ""
+    templates.env.globals["cd_wait"] = cd_wait
     templates.env.filters["date"] = lambda t: (
         datetime.fromtimestamp(t, timezone.utc).strftime("%Y-%m-%d") if t else "–")
     templates.env.globals["PROF_NAMES"] = craftline.PROF_NAMES
@@ -204,7 +213,9 @@ def create_app(settings=None, discord: DiscordClient | None = None, icons: Icons
                 "my_hl": con.execute("SELECT COUNT(*) FROM hl_chars c JOIN hl_accounts a USING (account) WHERE a.discord_id = ?", (uid,)).fetchone()[0],
                 "my_lists": craftlists.mine(con, uid),
                 "my_wishes": con.execute("SELECT COUNT(*) FROM gs_wishes WHERE discord_id = ?", (uid,)).fetchone()[0],
-                "quiet": con.execute("SELECT 1 FROM bot_quiet WHERE discord_id = ?", (uid,)).fetchone() is not None}
+                "quiet": con.execute("SELECT 1 FROM bot_quiet WHERE discord_id = ?", (uid,)).fetchone() is not None,
+                "cd_dm": cooldowns.notify_on(con, uid),
+                "my_cds": cooldowns.of_user(con, uid) if "cl_cds" in live else []}
 
     def apply_lang(request: Request, user: dict | None) -> str:
         lang = (user or {}).get("lang") if "lang" in live else None
@@ -325,6 +336,10 @@ def create_app(settings=None, discord: DiscordClient | None = None, icons: Icons
         if not r:
             return page(request, "message.html", user, status=404, title="Not found",
                         text="Nobody in the group knows this recipe (any more).")
+        if "cl_cds" in live:   # profession cooldown per crafter of this recipe
+            cds = cooldowns.by_recipe(con).get(key, {})
+            for c in r["crafters"]:
+                c["cd"] = cds.get(c["char"].split("-")[0])
         return page(request, "recipe.html", user, r=r, CATEGORY_NAMES=craftline.CATEGORY_NAMES)
 
     @app.get("/craftline/crafter/{discord_id}", response_class=HTMLResponse)
@@ -351,7 +366,11 @@ def create_app(settings=None, discord: DiscordClient | None = None, icons: Icons
 
     @app.get("/craftline/professions", response_class=HTMLResponse)
     async def professions_page(request: Request, user: dict = Depends(require_user)):
-        return page(request, "professions.html", user, profs=craftline.professions(con))
+        cds: dict = {}
+        if "cl_cds" in live:   # cooldowns per character and profession
+            for g in cooldowns.everyone(con):
+                cds.setdefault((g["short"], g["prof"]), []).append(g)
+        return page(request, "professions.html", user, profs=craftline.professions(con), cds=cds)
 
     # --------------------------------------------------- my data / tokens
     @app.get("/me", response_class=HTMLResponse)
@@ -391,6 +410,13 @@ def create_app(settings=None, discord: DiscordClient | None = None, icons: Icons
             con.execute("DELETE FROM bot_quiet WHERE discord_id = ?", (user["discord_id"],))
         if bot:
             asyncio.get_running_loop().create_task(bot.sync_roles({user["discord_id"]}))
+        return RedirectResponse("/me", 303)
+
+    @app.post("/me/cooldowns")
+    async def me_cooldowns(request: Request, csrf_token: str = Form(""), dm: str = Form(""),
+                           user: dict = Depends(require_user)):
+        check_csrf(request, csrf_token)
+        cooldowns.set_notify(con, user["discord_id"], dm == "on")
         return RedirectResponse("/me", 303)
 
     @app.post("/discord/interactions")

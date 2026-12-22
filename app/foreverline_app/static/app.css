@@ -288,3 +288,10 @@ a.plain:hover{text-decoration:underline}
 .wow-tt .c-gold{color:#ffd200}
 .chance{margin-left:6px;color:#e8c26a}
 .credit{margin-top:22px}
+
+/* profession cooldowns */
+.cd{display:inline-block;font-size:.78rem;padding:1px 7px;margin:3px 4px 0 0;border-radius:9px;
+  background:#2a2f3a;color:#c9ced8;white-space:nowrap}
+.cd.ready{background:#1f3a24;color:#6fdc7e}
+.prof-who .cd{display:block;width:max-content}
+.pp-crafters .cd{margin-left:8px}

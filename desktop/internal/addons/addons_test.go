@@ -195,3 +195,28 @@ func TestCraftlineListsOnlyOwnLines(t *testing.T) {
 		t.Fatal("bags per character must not be uploaded")
 	}
 }
+
+func TestCraftlineCooldownsOnlyOwn(t *testing.T) {
+	db := parse(t, `CraftlineDB = {
+	["account"] = "me000001",
+	["chars"] = { ["Drakner"] = { ["account"] = "me000001", ["profs"] = {} } },
+	["cds"] = {
+		["Drakner-Forever"] = { ["acc"] = "me000001", ["u"] = 5, ["e"] = {
+			["s17187"] = { ["r"] = 1766572800, ["d"] = 172800, ["prof"] = "alchemy", ["n"] = "Transmutieren: Arkanit",
+			               ["rk"] = "i12360", ["told"] = 1766572800 } } },
+		["Fremder-Forever"] = { ["acc"] = "other001", ["u"] = 9, ["e"] = { ["i15846"] = { ["r"] = 1 } } },
+	},
+}`, "CraftlineDB")
+	out, err := Craftline(db)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cds := out["cds"].(map[string]any)
+	if len(cds) != 1 || cds["Drakner-Forever"] == nil {
+		t.Fatalf("cds: %v", cds)
+	}
+	e := cds["Drakner-Forever"].(map[string]any)["e"].(map[string]any)["s17187"].(map[string]any)
+	if _, ok := e["told"]; ok || e["r"] == nil || e["n"] == nil {
+		t.Fatalf("entry: %v", e)
+	}
+}
