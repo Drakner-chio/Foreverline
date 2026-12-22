@@ -51,4 +51,4 @@ craftline_lists_live: true
 craftline_lists2_live: true
 
 # Craftline-Berufs-Abklingzeiten (Upload, Seite, Bot-DM, /cd) – zusammen mit "cl_cds" in LIVE.
-craftline_cds_live: false
+craftline_cds_live: true

@@ -70,5 +70,5 @@ Schalter: `craftline_lists2_live` + `"cl_lists2"` – Text am 11.12.2026 von Ale
 `told` = r, für das die DM raus ist), `users.cd_dm` (NULL/1 = an). App lädt `CraftlineDB.cds` nur für
 `acc == account` ohne `told` (App ≥ 0.3.3). Bot: DM zur Zeit `r` (nur wenn höchstens 12 h her), gleiche Abklingzeit
 (Char, Beruf, `d`, `r` ±120 s) = eine Zeile mit Text vor dem „:“; `/cd mine|all|notify`. Seite: Produktseite „CD in …“
-pro Crafter, Berufe-Seite, /me mit Schalter. Schalter: `craftline_cds_live` + `"cl_cds"` – **Text wartet auf
-Alex' Bestätigung**.
+pro Crafter, Berufe-Seite, /me mit Schalter. Schalter: `craftline_cds_live` + `"cl_cds"` – Text am 22.12.2026 von Alex
+bestätigt, beide live.
