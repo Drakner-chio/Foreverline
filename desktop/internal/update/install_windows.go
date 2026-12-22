@@ -10,6 +10,11 @@ import (
 // Install replaces Foreverline.exe with the new release and starts it.
 // Windows lets a running program be renamed, not overwritten: the old file
 // becomes Foreverline.exe.old and is removed at the next start (Cleanup).
+// CanInstall reports whether the release has the files to install itself here.
+func CanInstall(r *Release) bool {
+	return r != nil && r.Assets["Foreverline.exe"] != "" && r.Assets["Foreverline.exe.sha256"] != ""
+}
+
 func Install(r *Release) error {
 	b, err := r.download("Foreverline.exe", 200<<20)
 	if err != nil {

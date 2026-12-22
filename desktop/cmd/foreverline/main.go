@@ -20,6 +20,7 @@ import (
 	"github.com/Drakner-chio/Foreverline/desktop/internal/system"
 	"github.com/Drakner-chio/Foreverline/desktop/internal/ui"
 	"github.com/Drakner-chio/Foreverline/desktop/internal/update"
+	"github.com/Drakner-chio/Foreverline/desktop/internal/wow"
 )
 
 var version = "dev" // set by the build: -ldflags "-X main.version=1.0.0"
@@ -79,12 +80,14 @@ func main() {
 		v, url  string
 		rel     *update.Release
 		running bool
+		failed  string // version whose automatic install failed: left to the menu / settings page
 	}
 	srv.Update = func() (string, string) { upd.Lock(); defer upd.Unlock(); return upd.v, upd.url }
 	var quit func()
 	// install downloads the new version, swaps it in and restarts; on any problem
-	// the release page opens so the update can be done by hand.
-	install := func() {
+	// the release page opens so the update can be done by hand (not when it ran on its own).
+	var install func(auto bool)
+	install = func(auto bool) {
 		upd.Lock()
 		r, busy := upd.rel, upd.running
 		upd.running = r != nil
@@ -97,8 +100,13 @@ func main() {
 			log.Print("update: ", err)
 			upd.Lock()
 			upd.running = false
+			if auto {
+				upd.failed = r.Version
+			}
 			upd.Unlock()
-			system.Open(r.URL)
+			if !auto {
+				system.Open(r.URL)
+			}
 			return
 		}
 		log.Print("update installed, restarting")
@@ -107,7 +115,7 @@ func main() {
 		}
 		os.Exit(0)
 	}
-	srv.Install = func() { go install() }
+	srv.Install = func() { go install(false) }
 
 	onReady := func() {
 		setTrayIcon()
@@ -143,19 +151,43 @@ func main() {
 		ctx, cancel := context.WithCancel(context.Background())
 		quit = func() { cancel(); systray.Quit() }
 		go a.Run(ctx)
+		// Updates: look once an hour; a new version installs itself as soon as WoW is closed
+		// (the app restarts in a second). If that fails, the menu and the settings page offer it.
 		go func() {
+			next := time.Duration(0)
 			for {
-				if r, err := update.Check(version); err == nil && r != nil {
-					upd.Lock()
-					upd.v, upd.url, upd.rel = r.Version, r.URL, r
-					upd.Unlock()
-					refresh()
-				}
 				select {
 				case <-ctx.Done():
 					return
-				case <-time.After(12 * time.Hour):
+				case <-time.After(next):
 				}
+				next = time.Hour
+				upd.Lock()
+				known := upd.rel
+				upd.Unlock()
+				if known == nil {
+					if r, err := update.Check(version); err == nil && r != nil {
+						upd.Lock()
+						upd.v, upd.url, upd.rel = r.Version, r.URL, r
+						upd.Unlock()
+						refresh()
+						known = r
+					}
+				}
+				if known == nil {
+					continue
+				}
+				upd.Lock()
+				failed := upd.failed == known.Version
+				upd.Unlock()
+				if failed || !update.CanInstall(known) {
+					continue
+				}
+				if wow.Running() || a.Busy() {
+					next = 5 * time.Minute // try again when the game is closed
+					continue
+				}
+				install(true)
 			}
 		}()
 		if !*background || cfg.Key() == "" {
@@ -172,7 +204,7 @@ func main() {
 					system.Open("https://foreverline.de/")
 				case <-mUpdate.ClickedCh:
 					mUpdate.SetTitle("Installing …")
-					go install()
+					go install(false)
 				case <-mQuit.ClickedCh:
 					cancel()
 					systray.Quit()

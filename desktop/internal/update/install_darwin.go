@@ -27,6 +27,11 @@ func bundle() (string, error) {
 }
 
 // Install unpacks the new Foreverline.app next to the running one, swaps them and starts it.
+// CanInstall reports whether the release has the files to install itself here.
+func CanInstall(r *Release) bool {
+	return r != nil && r.Assets["Foreverline-mac.zip"] != "" && r.Assets["Foreverline-mac.zip.sha256"] != ""
+}
+
 func Install(r *Release) error {
 	app, err := bundle()
 	if err != nil {

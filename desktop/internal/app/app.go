@@ -13,6 +13,7 @@ import (
 	"os"
 	"sort"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/Drakner-chio/Foreverline/desktop/internal/addons"
@@ -72,6 +73,7 @@ type App struct {
 	ingameData map[string]any
 	ingameMsg  string
 	force      chan struct{}
+	busy       atomic.Bool // a round (reading files, uploading) is running
 	lastErr    string
 }
 
@@ -178,7 +180,12 @@ func (a *App) client() *api.Client {
 }
 
 // Round does one pass over all files.
+// Busy reports whether a round is running right now (the updater waits for it).
+func (a *App) Busy() bool { return a.busy.Load() }
+
 func (a *App) Round() {
+	a.busy.Store(true)
+	defer a.busy.Store(false)
 	game := a.GameDir()
 	a.mu.Lock()
 	a.lastErr = ""
