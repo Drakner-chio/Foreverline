@@ -54,5 +54,5 @@ craftline_lists2_live: true
 craftline_cds_live: true
 
 # Simline (Ausrüstung, Taschen, Bank, Talente; Berechnung auf dem eigenen Rechner zu Hause; /sim; App installiert das
-# Addon): Text erscheint erst bei true – zusammen mit "simline" in LIVE umstellen, nachdem Alex ihn bestätigt hat.
-simline_live: false
+# Addon): Text erscheint erst bei true; von Alex am 24.12.2026 bestätigt, live seitdem.
+simline_live: true
