@@ -21,6 +21,7 @@ class Settings:
     bot_lang: str = "de"
     recap_day: int = 6             # weekly recap: 0 = Monday … 6 = Sunday, -1 = off
     recap_hour: int = 19
+    sim_worker_key: str = ""       # Simline: the key of the computer that sims (empty: none may)
 
     @property
     def redirect_uri(self) -> str:
@@ -51,4 +52,5 @@ def load() -> Settings:
         bot_lang=os.environ.get("BOT_LANG", "de").strip() or "de",
         recap_day=int(os.environ.get("RECAP_DAY", "6")),
         recap_hour=int(os.environ.get("RECAP_HOUR", "19")),
+        sim_worker_key=os.environ.get("SIM_WORKER_KEY", "").strip(),
     )

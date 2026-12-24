@@ -52,3 +52,7 @@ craftline_lists2_live: true
 
 # Craftline-Berufs-Abklingzeiten (Upload, Seite, Bot-DM, /cd) – zusammen mit "cl_cds" in LIVE.
 craftline_cds_live: true
+
+# Simline (Ausrüstung, Taschen, Bank, Talente; Berechnung auf dem eigenen Rechner zu Hause; /sim; App installiert das
+# Addon): Text erscheint erst bei true – zusammen mit "simline" in LIVE umstellen, nachdem Alex ihn bestätigt hat.
+simline_live: false

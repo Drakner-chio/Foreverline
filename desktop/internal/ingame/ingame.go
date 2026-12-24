@@ -37,6 +37,15 @@ func Lua(data map[string]any, generated time.Time) []byte {
 	return b.Bytes()
 }
 
+// Global renders `name = { ... }` for an addon that reads data from foreverline.de itself.
+func Global(name string, data map[string]any) []byte {
+	var b bytes.Buffer
+	b.WriteString("-- Written by the Foreverline app from foreverline.de – do not edit, it is replaced.\n" + name + " = ")
+	write(&b, data, 0)
+	b.WriteString("\n")
+	return b.Bytes()
+}
+
 func write(b *bytes.Buffer, v any, depth int) {
 	ind := strings.Repeat("\t", depth+1)
 	switch t := v.(type) {
@@ -132,16 +141,17 @@ func Write(addonsDir string, data map[string]any, iface string) (bool, error) {
 	if old, err := os.ReadFile(marker); err == nil && string(old) == hash {
 		return false, nil
 	}
-	if err := atomicWrite(filepath.Join(dir, Folder+".toc"), TOC(iface)); err != nil {
+	if err := AtomicWrite(filepath.Join(dir, Folder+".toc"), TOC(iface)); err != nil {
 		return false, err
 	}
-	if err := atomicWrite(filepath.Join(dir, "ForeverlineData.lua"), Lua(data, time.Now())); err != nil {
+	if err := AtomicWrite(filepath.Join(dir, "ForeverlineData.lua"), Lua(data, time.Now())); err != nil {
 		return false, err
 	}
 	return true, os.WriteFile(marker, []byte(hash), 0o644)
 }
 
-func atomicWrite(path string, data []byte) error {
+// AtomicWrite replaces a file in one step, so the game never reads half of it.
+func AtomicWrite(path string, data []byte) error {
 	tmp := path + ".tmp"
 	if err := os.WriteFile(tmp, data, 0o644); err != nil {
 		return err

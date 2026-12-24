@@ -7,7 +7,7 @@
 <title>{% block title %}{{ t("App") }}{% endblock %} – {{ t("Foreverline") }}</title>
 <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/static/app.css">
-</head>
+{% block head %}{% endblock %}</head>
 <body>
 <header class="top">
   <div class="wrap top-in">
@@ -20,6 +20,7 @@
       <a href="/paceline">{{ t("Paceline") }}</a>
       {% if 'heatline' in LIVE %}<a href="/heatline">{{ t("Heatline") }}</a>{% endif %}
       {% if 'gearshare' in LIVE %}<a href="/gearshare">{{ t("GearShare") }}</a>{% endif %}
+      {% if 'simline' in LIVE %}<a href="/simline">{{ t("Simline") }}</a>{% endif %}
       <a href="/me">{{ t("My data") }}</a>
       {% if 'lang' in LIVE %}<form method="post" action="/lang"><input type="hidden" name="csrf_token" value="{{ csrf }}"><input type="hidden" name="next" value="{{ request.url.path }}{% if request.url.query %}?{{ request.url.query }}{% endif %}"><button class="link" name="lang" value="{{ 'en' if lang == 'de' else 'de' }}" title="{{ t('Language') }}">{{ 'English' if lang == 'de' else 'Deutsch' }}</button></form>{% endif %}
       <form method="post" action="/logout"><input type="hidden" name="csrf_token" value="{{ csrf }}"><button class="link">{{ t("Log out") }}</button></form>

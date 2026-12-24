@@ -19,7 +19,7 @@ from fastapi.templating import Jinja2Templates
 from starlette.middleware.sessions import SessionMiddleware
 
 from . import config as config_mod
-from . import cooldowns, craftline, gatherline, gearshare, heatline, namescore, paceline
+from . import cooldowns, craftline, gatherline, gearshare, heatline, namescore, paceline, simline
 from .db import connect, delete_user, now, purge_inactive
 from .discord import DiscordClient, DiscordError, authorize_url
 from . import craftlists, foreverdb, i18n, tooltips
@@ -72,6 +72,7 @@ def create_app(settings=None, discord: DiscordClient | None = None, icons: Icons
         bot.lists_live = "cl_lists" in live
         bot.import_live = "cl_lists2" in live
         bot.cds_live = "cl_cds" in live
+        bot.sim_live = "simline" in live
 
     def wanted_maps() -> list[int]:
         ids = [r[0] for r in con.execute("SELECT DISTINCT map_id FROM hl_maps")]
@@ -160,6 +161,8 @@ def create_app(settings=None, discord: DiscordClient | None = None, icons: Icons
     templates.env.globals["PROF_NAMES"] = craftline.PROF_NAMES
     templates.env.globals["tooltip"] = lambda item, name="", q=None, extra=None: tooltips.render(con, item, name, q, extra)
     templates.env.globals["LIVE"] = live
+    templates.env.globals["sim_spec"] = lambda p: simline.spec_name(p, i18n.current.get() == "de")
+    templates.env.globals["sim_source"] = lambda s: simline.source_text(s, i18n.current.get() == "de")
     templates.env.filters["km"] = heatline.km
 
     def duration(sec):
@@ -215,6 +218,8 @@ def create_app(settings=None, discord: DiscordClient | None = None, icons: Icons
                 "my_wishes": con.execute("SELECT COUNT(*) FROM gs_wishes WHERE discord_id = ?", (uid,)).fetchone()[0],
                 "quiet": con.execute("SELECT 1 FROM bot_quiet WHERE discord_id = ?", (uid,)).fetchone() is not None,
                 "cd_dm": cooldowns.notify_on(con, uid),
+                "my_sims": con.execute("SELECT COUNT(*) FROM sl_chars WHERE discord_id = ?", (uid,)).fetchone()[0],
+                "sim_dm": simline.notify_on(con, uid),
                 "my_cds": cooldowns.of_user(con, uid) if "cl_cds" in live else []}
 
     def apply_lang(request: Request, user: dict | None) -> str:
@@ -251,6 +256,7 @@ def create_app(settings=None, discord: DiscordClient | None = None, icons: Icons
             "boards": len(paceline.boards(con)),
             "zones": len(heatline.overview(con)["zones"]) if "heatline" in live else 0,
             "wishes": con.execute("SELECT COUNT(*) FROM gs_wishes").fetchone()[0] if "gearshare" in live else 0,
+            "sims": con.execute("SELECT COUNT(*) FROM sl_chars WHERE discord_id = ?", (user["discord_id"],)).fetchone()[0],
         }
         return page(request, "home.html", user, counts=counts)
 
@@ -412,6 +418,14 @@ def create_app(settings=None, discord: DiscordClient | None = None, icons: Icons
             asyncio.get_running_loop().create_task(bot.sync_roles({user["discord_id"]}))
         return RedirectResponse("/me", 303)
 
+    @app.post("/simline/notify")
+    async def simline_notify(request: Request, csrf_token: str = Form(""), dm: str = Form(""),
+                             user: dict = Depends(require_user)):
+        need("simline")
+        check_csrf(request, csrf_token)
+        simline.set_notify(con, user["discord_id"], dm == "on")
+        return RedirectResponse("/simline", 303)
+
     @app.post("/me/cooldowns")
     async def me_cooldowns(request: Request, csrf_token: str = Form(""), dm: str = Form(""),
                            user: dict = Depends(require_user)):
@@ -446,7 +460,7 @@ def create_app(settings=None, discord: DiscordClient | None = None, icons: Icons
 
     # ------------------------------------------------------------- upload
     MODULES = {"craftline": craftline, "namescore": namescore, "gatherline": gatherline, "paceline": paceline,
-               "heatline": heatline, "gearshare": gearshare}
+               "heatline": heatline, "gearshare": gearshare, "simline": simline}
 
     def token_user(request: Request) -> str | None:
         auth = request.headers.get("authorization", "")
@@ -504,6 +518,75 @@ def create_app(settings=None, discord: DiscordClient | None = None, icons: Icons
         if "cl_lists2" in live:   # lists read in with /list import; Craftline takes each version once
             out["craftline"] = {"lists": craftlists.ingame(con)}
         return JSONResponse(out)
+
+    # -------------------------------------------------------------- Simline
+    @app.get("/simline", response_class=HTMLResponse)
+    async def simline_page(request: Request, user: dict = Depends(require_user)):
+        need("simline")
+        chars = simline.of_user(con, user["discord_id"])     # only your own
+        return page(request, "simline.html", user, chars=chars, online=simline.online(), SLOTS=simline.SLOTS,
+                    pending=any(c["pending"] for c in chars), sim_dm=simline.notify_on(con, user["discord_id"]),
+                    has_bot=bot is not None)
+
+    @app.get("/api/simline/results")
+    async def simline_results(request: Request):
+        """For the app: the newest results of the caller's own characters."""
+        uid = token_user(request)
+        if not uid:
+            return JSONResponse({"error": "missing or unknown upload key"}, 401)
+        if "simline" not in live:
+            return JSONResponse({"error": "unknown module"}, 404)
+        return JSONResponse(simline.ingame(con, uid))
+
+    def worker(request: Request) -> None:
+        """Only the computer that sims, with its own key."""
+        key = settings.sim_worker_key
+        if "simline" not in live or len(key) < 32:
+            raise HTTPException(404)
+        auth = request.headers.get("authorization", "")
+        if not hmac.compare_digest(auth.encode(), f"Bearer {key}".encode()):
+            raise HTTPException(401)
+
+    async def worker_json(request: Request):
+        body = await request.body()
+        if len(body) > simline.MAX_RESULT:
+            raise HTTPException(413)
+        try:
+            data = json.loads(body)
+        except ValueError:
+            raise HTTPException(400)
+        if not isinstance(data, dict):
+            raise HTTPException(400)
+        return data
+
+    @app.post("/api/simline/worker/next")
+    async def worker_next(request: Request):
+        worker(request)
+        job = simline.claim(con)
+        return JSONResponse(job) if job else Response(status_code=204)
+
+    @app.post("/api/simline/worker/{job}/progress")
+    async def worker_progress(request: Request, job: str):
+        worker(request)
+        data = await worker_json(request)
+        try:
+            return JSONResponse({"wanted": simline.progress(con, job, data.get("done"), data.get("total"))})
+        except craftline.UploadError as e:
+            return JSONResponse({"error": str(e)}, 422)
+
+    @app.post("/api/simline/worker/{job}/result")
+    async def worker_result(request: Request, job: str):
+        worker(request)
+        try:
+            wanted = simline.finish(con, job, await worker_json(request))
+        except craftline.UploadError as e:
+            return JSONResponse({"error": str(e)}, 422)
+        if wanted and bot:
+            async def tell():
+                with contextlib.suppress(Exception):
+                    await bot.pump()
+            asyncio.get_running_loop().create_task(tell())
+        return JSONResponse({"wanted": wanted})
 
     # ------------------------------------------------------------ NameScore
     @app.get("/namescore", response_class=HTMLResponse)

@@ -10,5 +10,6 @@
   <a class="card tile c-paceline" href="/paceline"><h2>{{ t("Paceline") }}</h2><p>{{ t("Leveling leaderboards per RestedXP guide, ghosts for the game.") }}</p><span class="big">{{ counts.boards }}</span> <span class="muted">{{ t("guides") }}</span></a>
   {% if 'heatline' in LIVE %}<a class="card tile c-heatline" href="/heatline"><h2>{{ t("Heatline") }}</h2><p>{{ t("Where the group has been – heatmaps per zone, this week's distances.") }}</p><span class="big">{{ counts.zones }}</span> <span class="muted">{{ t("zones") }}</span></a>{% endif %}
   {% if 'gearshare' in LIVE %}<a class="card tile c-gearshare" href="/gearshare"><h2>{{ t("GearShare") }}</h2><p>{{ t("Who wants what from which boss, and where items drop.") }}</p><span class="big">{{ counts.wishes }}</span> <span class="muted">{{ t("wishes") }}</span></a>{% endif %}
+  {% if 'simline' in LIVE %}<a class="card tile c-simline" href="/simline"><h2>{{ t("Simline") }}</h2><p>{{ t("The best sets from your own bags and bank, simmed for every spec.") }}</p><span class="big">{{ counts.sims }}</span> <span class="muted">{{ tn("character of yours", "characters of yours", counts.sims) }}</span></a>{% endif %}
 </div>
 {% endblock %}

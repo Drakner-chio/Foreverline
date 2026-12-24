@@ -13,12 +13,14 @@ import (
 const DefaultServer = "https://app.foreverline.de"
 
 type Config struct {
-	Server    string            `json:"server,omitempty"`
-	GameDir   string            `json:"gameDir,omitempty"`
-	KeyEnc    string            `json:"key,omitempty"`      // DPAPI-protected, base64
-	Disabled  []string          `json:"disabled,omitempty"` // module ids the player switched off
-	Autostart *bool             `json:"autostart,omitempty"`
-	Uploaded  map[string]string `json:"uploaded,omitempty"` // "<src>/<module>" -> hash of the last accepted upload
+	Server    string   `json:"server,omitempty"`
+	GameDir   string   `json:"gameDir,omitempty"`
+	KeyEnc    string   `json:"key,omitempty"`      // DPAPI-protected, base64
+	Disabled  []string `json:"disabled,omitempty"` // module ids the player switched off
+	Autostart *bool    `json:"autostart,omitempty"`
+	// The player wants the app to install the Simline addon and keep it up to date.
+	SimlineAddon bool              `json:"simlineAddon,omitempty"`
+	Uploaded     map[string]string `json:"uploaded,omitempty"` // "<src>/<module>" -> hash of the last accepted upload
 
 	mu   sync.Mutex
 	path string

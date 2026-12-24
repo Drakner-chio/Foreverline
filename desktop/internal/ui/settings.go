@@ -33,6 +33,7 @@ var describe = map[string]string{
 	"paceline":   "Your own runs, unless you set them private or switched sharing off in Paceline.",
 	"heatline":   "Where your shared characters have been in the game world (heatmap, activities of the last 30 days).",
 	"gearshare":  "Your characters' wish lists and the drops you saw in instances – each switchable in GearShare.",
+	"simline":    "What your characters wear and have in bags and bank, and their talents, to find their best sets. Only you see the results. Leave a character out with /simline share off.",
 }
 
 type Server struct {
@@ -135,6 +136,7 @@ func (s *Server) handle(w http.ResponseWriter, r *http.Request) {
 		"GameDir": s.Cfg.GameDir, "GameOK": wow.IsGameDir(s.Cfg.GameDir), "Candidates": wow.Candidates(),
 		"Modules": mods, "Statuses": s.App.Statuses(), "Problem": s.App.Problem(),
 		"InGame": s.App.InGameMessage(), "Autostart": s.Cfg.AutostartOn(), "Update": upd,
+		"SimlineAddon": s.Cfg.SimlineAddon, "SimlineMsg": s.App.SimlineMessage(),
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	if err := s.tmpl.Execute(w, data); err != nil {
@@ -163,6 +165,7 @@ func (s *Server) save(r *http.Request) {
 	s.Cfg.Disabled = off
 	on := r.FormValue("autostart") == "1"
 	s.Cfg.Autostart = &on
+	s.Cfg.SimlineAddon = r.FormValue("simline_addon") == "1"
 	if err := system.SetAutostart(on); err != nil {
 		log.Print("autostart: ", err)
 	}

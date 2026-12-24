@@ -24,9 +24,9 @@ func TestDownloadChecksAndSource(t *testing.T) {
 		}
 	}))
 	defer srv.Close()
-	old := allowedPrefix
-	allowedPrefix = srv.URL + "/"
-	defer func() { allowedPrefix = old }()
+	old := allowed
+	allowed = []string{srv.URL + "/"}
+	defer func() { allowed = old }()
 
 	r := &Release{Assets: map[string]string{
 		"a.exe": srv.URL + "/a.exe", "a.exe.sha256": srv.URL + "/a.exe.sha256",

@@ -72,3 +72,11 @@ Schalter: `craftline_lists2_live` + `"cl_lists2"` – Text am 11.12.2026 von Ale
 (Char, Beruf, `d`, `r` ±120 s) = eine Zeile mit Text vor dem „:“; `/cd mine|all|notify`. Seite: Produktseite „CD in …“
 pro Crafter, Berufe-Seite, /me mit Schalter. Schalter: `craftline_cds_live` + `"cl_cds"` – Text am 22.12.2026 von Alex
 bestätigt, beide live.
+
+**Simline (24.12.2026, noch nicht live):** `simline.py`, Seite `/simline`, Bot `/sim show|notify`. Upload
+`{src, chars: {"Name-Realm": "SIMLINE1;…"}}`; jeder Stand eines Charakters ist ein Auftrag in `sl_jobs` (Schlüssel = Hash
+ohne Name und ohne Ort der Items). Der Rechner zu Hause (Container aus `Drakner-chio/Simline`) **holt** Aufträge über
+`/api/simline/worker/next`, meldet `…/progress` und `…/result` (Schlüssel `SIM_WORKER_KEY`, ≥ 32 Zeichen); er bekommt nie
+Name, Realm oder Konto. Ergebnisse sieht nur der Besitzer. Die App (≥ 0.4.0) holt sie über `/api/simline/results` und schreibt
+`Interface/AddOns/Simline/Results.lua`, auch während WoW läuft. DM ist standardmäßig aus (`users.sim_dm`). Schalter:
+`simline_live` in `legal.yml` + `"simline"` in `LIVE` – **wartet auf Alex' Bestätigung des Textes**.

@@ -27,6 +27,7 @@ var All = []Module{
 	{ID: "heatline", Name: "Heatline", File: "Heatline.lua", Global: "HeatlineDB", Extract: Heatline},
 	{ID: "namescore", Name: "NameScore", File: "NameScore.lua", Global: "NameScoreDB", Extract: NameScore},
 	{ID: "paceline", Name: "Paceline", File: "Paceline.lua", Global: "PacelineDB", Extract: Paceline},
+	{ID: "simline", Name: "Simline", File: "Simline.lua", Global: "SimlineDB", Extract: Simline},
 }
 
 // ByID finds a module.

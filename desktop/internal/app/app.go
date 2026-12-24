@@ -65,6 +65,8 @@ type App struct {
 	Running func() bool
 	// Changed is called after every round (e.g. to refresh the tray).
 	Changed func()
+	// NewAddon looks for a Simline release newer than the installed version (replaceable in tests).
+	NewAddon func(installed string) (version string, data []byte, err error)
 
 	mu         sync.Mutex
 	status     map[string]*Status
@@ -72,13 +74,16 @@ type App struct {
 	ingameAt   time.Time
 	ingameData map[string]any
 	ingameMsg  string
+	simAt      time.Time // when to ask for sims again
+	simMsg     string
+	addonAt    time.Time // when to look for a new Simline addon again
 	force      chan struct{}
 	busy       atomic.Bool // a round (reading files, uploading) is running
 	lastErr    string
 }
 
 func New(cfg *config.Config, version string) *App {
-	return &App{Cfg: cfg, Version: version, Running: wow.Running, status: map[string]*Status{},
+	return &App{Cfg: cfg, Version: version, Running: wow.Running, NewAddon: newAddon, status: map[string]*Status{},
 		seen: map[string]fileSeen{}, force: make(chan struct{}, 1)}
 }
 
@@ -86,7 +91,7 @@ func New(cfg *config.Config, version string) *App {
 func (a *App) UploadNow() {
 	a.mu.Lock()
 	a.seen = map[string]fileSeen{}
-	a.ingameAt = time.Time{}
+	a.ingameAt, a.simAt, a.addonAt = time.Time{}, time.Time{}, time.Time{}
 	for k := range a.Cfg.Uploaded {
 		a.Cfg.SetHash(k, "")
 	}
@@ -210,6 +215,8 @@ func (a *App) Round() {
 		}
 	}
 	a.inGame(cl, game)
+	a.simlineAddon(game)
+	a.sims(cl, game)
 }
 
 func (a *App) file(cl *api.Client, acc wow.Account, m addons.Module) {
@@ -276,6 +283,9 @@ func (a *App) file(cl *api.Client, acc wow.Account, m addons.Module) {
 		a.Cfg.Save()
 		a.set(acc.Name, m.Name, StateOK, summary(res))
 		mark(0)
+		if m.ID == "simline" {
+			a.simAt = time.Time{}
+		}
 		log.Printf("uploaded %s for %s: %s", m.ID, acc.Src, summary(res))
 	case errors.Is(err, api.ErrNotLive):
 		a.set(acc.Name, m.Name, StateNotLive, "coming soon on foreverline.de")

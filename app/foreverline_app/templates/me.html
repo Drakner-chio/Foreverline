@@ -88,6 +88,11 @@
   <p><span class="big">{{ my_wishes }}</span> <span class="muted">{{ t("wishes") }}</span></p>
   <p class="small muted">{{ t("In GearShare: Settings → Foreverline to stop sharing wish lists or drops.") }}</p>
 </section>{% endif %}
+{% if 'simline' in LIVE %}<section class="card">
+  <h2>{{ t("Simline") }}</h2>
+  <p><span class="big">{{ my_sims }}</span> <span class="muted">{{ t("characters") }}</span> · <a href="/simline">{{ t("show") }}</a></p>
+  <p class="small muted">{{ t("Only you see your gear and results. In the game /simline share off removes a character.") }}</p>
+</section>{% endif %}
 </div>
 
 <section class="card danger">

@@ -190,9 +190,12 @@ def connect(path: str) -> sqlite3.Connection:
     con.executescript(FOREVERDB)
     from .cooldowns import SCHEMA as CDS, migrate as cds_migrate   # Craftline profession cooldowns
     con.executescript(CDS)
+    from .simline import SCHEMA as SIMLINE, migrate as simline_migrate   # best gear sets
+    con.executescript(SIMLINE)
     lists_migrate(con)
     migrate(con)
     cds_migrate(con)
+    simline_migrate(con)
     return con
 
 

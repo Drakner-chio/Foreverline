@@ -12,14 +12,21 @@ import (
 	"time"
 )
 
-// Only files from this repository's releases are installed.
-var allowedPrefix = "https://github.com/Drakner-chio/Foreverline/releases/download/"
+// Only files from the releases of the app and of Simline are installed.
+var allowed = []string{
+	"https://github.com/Drakner-chio/Foreverline/releases/download/",
+	"https://github.com/Drakner-chio/Simline/releases/download/",
+}
 
 var ErrManual = errors.New("this update has to be installed by hand")
 
 // fetch downloads one release file (GitHub redirects to its storage; that's fine).
 func fetch(url string, max int64) ([]byte, error) {
-	if !strings.HasPrefix(url, allowedPrefix) {
+	ok := false
+	for _, p := range allowed {
+		ok = ok || strings.HasPrefix(url, p)
+	}
+	if !ok {
 		return nil, fmt.Errorf("unexpected download address %q", url)
 	}
 	cl := &http.Client{Timeout: 5 * time.Minute}
@@ -40,6 +47,9 @@ func fetch(url string, max int64) ([]byte, error) {
 	}
 	return b, nil
 }
+
+// Addon downloads the Simline addon of a release.
+func (r *Release) Addon() ([]byte, error) { return r.download("SimlineAddon.zip", 20<<20) }
 
 // download fetches a release file and checks it against its .sha256 file.
 func (r *Release) download(name string, max int64) ([]byte, error) {

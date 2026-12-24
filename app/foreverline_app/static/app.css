@@ -295,3 +295,14 @@ a.plain:hover{text-decoration:underline}
 .cd.ready{background:#1f3a24;color:#6fdc7e}
 .prof-who .cd{display:block;width:max-content}
 .pp-crafters .cd{margin-left:8px}
+
+/* Simline */
+.c-simline{--c:#4fc3f7}
+.sim details{border-top:1px solid var(--line);padding:9px 0}
+.sim summary{cursor:pointer;display:flex;flex-wrap:wrap;gap:2px 16px}
+.sim summary b{min-width:200px}
+.sim .sim-up{color:#6fdc7e;white-space:nowrap}
+.sim summary .sim-up{margin-left:auto}
+.sim-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:6px 28px;padding-top:8px}
+.sim-cols h3{font-size:.9rem;color:var(--muted);margin:4px 0}
+.steps li{margin:6px 0}

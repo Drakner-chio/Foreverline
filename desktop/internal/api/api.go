@@ -91,8 +91,13 @@ func (c *Client) Upload(module string, payload []byte) (map[string]any, error) {
 }
 
 // InGame fetches the data for the ForeverlineData addon.
-func (c *Client) InGame() (map[string]any, error) {
-	resp, err := c.do("GET", "/api/ingame", nil)
+func (c *Client) InGame() (map[string]any, error) { return c.get("/api/ingame") }
+
+// Sims fetches the player's own Simline results: {"pending": n, "online": bool, "chars": {...}}.
+func (c *Client) Sims() (map[string]any, error) { return c.get("/api/simline/results") }
+
+func (c *Client) get(path string) (map[string]any, error) {
+	resp, err := c.do("GET", path, nil)
 	if err != nil {
 		return nil, err
 	}

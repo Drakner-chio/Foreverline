@@ -184,6 +184,17 @@ TEXT = {
         "cd_off": "Keine Direktnachrichten mehr zu deinen Abklingzeiten. Wieder an: /cd notify on",
         "cd_nouser": "Du bist auf app.foreverline.de noch nicht angemeldet.",
         "cd_footer": "Abschalten: /cd notify off",
+        "sim_ready": "🎯 Simline ist fertig: {chars}\nIm Spiel `/reload`, dann `/simline`. Oder hier: {url}",
+        "sim_footer": "Abschalten: /sim notify off",
+        "sim_none": "Von dir liegt noch nichts vor. So geht es los: {url}",
+        "sim_unknown": "Keinen deiner Charaktere mit „{q}“ gefunden.",
+        "sim_wait": "⏳ wird gerade simuliert",
+        "sim_fail": "⚠️ die letzte Sim hat nicht geklappt",
+        "sim_est": "geschätzt",
+        "sim_tank": "{t} Bedrohung/s, {h} Leben",
+        "sim_up": "bestes Upgrade: {item} (+{g:.1f} %){src}",
+        "sim_on": "Du bekommst eine Direktnachricht, wenn eine Sim fertig ist.",
+        "sim_off": "Keine Direktnachrichten mehr zu deinen Sims.",
     },
     "en": {
         "rankup": "🎖️ {who} is now **{rank}**! ({n} names rated with {char})",
@@ -267,6 +278,17 @@ TEXT = {
         "cd_off": "No more direct messages about your cooldowns. Back on: /cd notify on",
         "cd_nouser": "You haven't logged in on app.foreverline.de yet.",
         "cd_footer": "Turn off: /cd notify off",
+        "sim_ready": "🎯 Simline is done: {chars}\nIn the game `/reload`, then `/simline`. Or here: {url}",
+        "sim_footer": "Turn off: /sim notify off",
+        "sim_none": "There is nothing from you yet. How to start: {url}",
+        "sim_unknown": "None of your characters matches “{q}”.",
+        "sim_wait": "⏳ being simmed right now",
+        "sim_fail": "⚠️ the last sim did not work",
+        "sim_est": "estimated",
+        "sim_tank": "{t} threat/s, {h} health",
+        "sim_up": "best upgrade: {item} (+{g:.1f} %){src}",
+        "sim_on": "You get a direct message when a sim is done.",
+        "sim_off": "No more direct messages about your sims.",
     },
 }
 
@@ -352,6 +374,13 @@ COMMANDS = [
         {"type": 1, "name": "notify", "description": "Direct message when one of your cooldowns is ready",
          "options": [{"type": 3, "name": "state", "description": "on or off", "required": True,
                       "choices": [{"name": "on", "value": "on"}, {"name": "off", "value": "off"}]}]}]},
+    {"name": "sim", "description": "Simline: your best gear sets (only you see the answer)", "options": [
+        {"type": 1, "name": "show", "description": "The best sets of your characters",
+         "options": [{"type": 3, "name": "character", "description": "Which character (empty: the newest)",
+                      "autocomplete": True}]},
+        {"type": 1, "name": "notify", "description": "Direct message when a sim is done",
+         "options": [{"type": 3, "name": "state", "description": "on or off", "required": True,
+                      "choices": [{"name": "on", "value": "on"}, {"name": "off", "value": "off"}]}]}]},
     {"name": "foreverline", "description": "Foreverline bot settings", "default_member_permissions": str(1 << 5),
      "options": [{"type": 1, "name": "channel", "description": "Admin: post an addon's news in this channel",
                   "options": [{"type": 3, "name": "addon", "description": "Which addon", "required": True,
@@ -401,6 +430,7 @@ class Bot:
         self.lists_live = False       # Craftline collection lists (set by the app)
         self.import_live = False      # /list import and per-player lists
         self.cds_live = False         # profession cooldowns: DMs and /cd
+        self.sim_live = False         # Simline: DMs and /sim
         self.todo: list = []          # work a slash command started (posting a card)
         self.todo_token: str | None = None
         con.executescript(SCHEMA)
@@ -699,7 +729,7 @@ class Bot:
 
     async def register(self) -> None:
         async with self._client() as h:
-            cmds = [c for c in COMMANDS if c["name"] != "cd" or self.cds_live]
+            cmds = [c for c in COMMANDS if (c["name"] != "cd" or self.cds_live) and (c["name"] != "sim" or self.sim_live)]
             r = await self._req(h, "PUT", f"/applications/{self.app_id}/guilds/{self.guild}/commands", json=cmds)
             if r.status_code >= 300:
                 log.warning("bot: registering commands failed: HTTP %s %s", r.status_code, r.text[:300])
@@ -733,6 +763,8 @@ class Bot:
             self.con.execute("DELETE FROM bot_events WHERE created < ?", (int(time.time()) - 30 * 86400,))
             if self.cds_live:
                 sent += await self.cooldown_dms(h)
+            if self.sim_live:
+                sent += await self.sim_dms(h)
         return sent
 
     # ------------------------------------------------------------ profession cooldowns
@@ -768,6 +800,59 @@ class Bot:
             items = ", ".join(T["cd_item"].format(name=g["name"], char=g["short"]) for g in groups)
             sent += await self.dm(h, uid, T["cd_ready"].format(items=items) + f"\n-# {T['cd_footer']}")
         return sent
+
+    # ------------------------------------------------------------ Simline
+    async def sim_dms(self, h) -> int:
+        """One DM per person who wants it, for every sim that just got done."""
+        from . import simline
+        per: dict[str, list] = {}
+        for r in simline.due(self.con):
+            per.setdefault(r["discord_id"], []).append(r["char"].rsplit("-", 1)[0])
+        sent = 0
+        for uid, chars in per.items():
+            T = self.user_T(uid)
+            text = T["sim_ready"].format(chars=", ".join(f"**{c}**" for c in chars), url=f"{self.base}/simline")
+            sent += await self.dm(h, uid, text + f"\n-# {T['sim_footer']}")
+        return sent
+
+    def _cmd_sim(self, sub: str | None, args: dict, uid: str) -> str:
+        """Always answered privately: what someone owns is nobody else's business."""
+        from . import simline
+        T, con = self.user_T(uid), self.con
+        if not con.execute("SELECT 1 FROM users WHERE discord_id = ?", (uid,)).fetchone():
+            return T["cd_nouser"]
+        if sub == "notify":
+            on = args.get("state") == "on"
+            simline.set_notify(con, uid, on)
+            return T["sim_on" if on else "sim_off"]
+        chars = simline.of_user(con, uid)
+        if not chars:
+            return T["sim_none"].format(url=f"{self.base}/simline")
+        q = str(args.get("character") or "").strip()[:60]
+        hits = [c for c in chars if q.lower() in c["name"].lower()]
+        if not hits:
+            return T["sim_unknown"].format(q=q)
+        c, de = hits[0], T is TEXT["de"]
+        lines = [f"**[{c['name']}]({self.base}/simline)**"
+                 + (f" – {T['sim_wait']}" if c["pending"] else f" – {T['sim_fail']}" if c["state"] == 3 else "")]
+        for p in (c["result"] or {}).get("profiles", []):
+            if p.get("err"):
+                continue
+            if p.get("est"):
+                value = T["sim_est"]
+            elif p.get("dps"):
+                value = f"{p['dps']:.0f} DPS"
+            else:
+                value = T["sim_tank"].format(t=round(p.get("threat") or 0), h=round(p.get("health") or 0))
+            line = f"• **{simline.spec_name(p, de)}**: {value}"
+            if p.get("upgrades"):
+                u = p["upgrades"][0]
+                src = simline.source_text(u.get("src"), de)
+                line += " · " + T["sim_up"].format(item=u.get("name") or u["id"], g=u["gain"], src=f" – {src}" if src else "")
+            if len("\n".join(lines)) + len(line) > 1900:
+                break
+            lines.append(line)
+        return "\n".join(lines)
 
     def _cmd_cd(self, sub: str | None, args: dict, uid: str) -> tuple[str, bool]:
         from . import cooldowns
@@ -971,6 +1056,8 @@ class Bot:
             return self._cmd_have(str(args.get("item") or "")), False
         if name == "cd" and self.cds_live:
             return self._cmd_cd(sub, args, uid)
+        if name == "sim" and self.sim_live:
+            return self._cmd_sim(sub, args, uid), True
         if name == "namescore":
             if sub == "name":
                 q = str(args.get("name") or "")[:40]
@@ -1065,6 +1152,10 @@ class Bot:
             choices = [h["title"] for h in craftline.search(con, q, limit=25)] if len(q) >= 2 else []
         elif cmd.get("name") == "list" and self.lists_live:
             choices = [l["name"] for l in craftlists.find(con, q)][:25]
+        elif cmd.get("name") == "sim" and self.sim_live:
+            from . import simline
+            uid = ((data.get("member") or {}).get("user") or data.get("user") or {}).get("id", "")
+            choices = [c["name"] for c in simline.of_user(con, uid) if q.lower() in c["name"].lower()]
         elif cmd.get("name") == "have" and self.lists_live:
             choices = [r[0] for r in con.execute(
                 """SELECT DISTINCT i.name FROM cl_entries e JOIN items i ON i.id = e.item
