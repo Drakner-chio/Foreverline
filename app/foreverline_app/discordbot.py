@@ -332,16 +332,28 @@ INFO = {
                  "en": "Fills RestedXP guide gaps with side quests, catches up skipped quest chains, checks your bags.",
                  "de": "Füllt Lücken in RestedXP-Guides mit Nebenquests, holt übersprungene Questreihen nach und "
                        "prüft deine Taschen."},
+    # Not on CurseForge: the Foreverline app installs it (tick in the app), source on GitHub.
+    "simline": {"name": "Simline", "repo": "https://github.com/Drakner-chio/Simline", "icon": "/static/simline.png",
+                "web": ("/simline", "Your best sets", "Deine besten Sets"), "data": True, "app_only": True,
+                "cmds": "/sim show [character] · /sim notify on|off",
+                "en": "Sims your best gear sets from bags and bank – every class and spec, computed on our own "
+                      "server with WoWSims (healers and characters below 60 by stat weights). Equip a set in the "
+                      "game with one click; only you see your results.",
+                "de": "Rechnet deine besten Ausrüstungs-Sets aus Taschen und Bank – für jede Klasse und Skillung, "
+                      "auf unserem eigenen Server mit WoWSims (Heiler und Charaktere unter 60 nach Stat-Gewichten). "
+                      "Im Spiel mit einem Klick anlegen; deine Ergebnisse siehst nur du."},
 }
 INFO_TEXT = {
     "de": {"web": "🌐 Auf app.foreverline.de", "addon": "📦 Addon", "join": "⚙️ Mitmachen", "cmds": "🤖 Befehle",
-           "page": "Addon-Seite", "join_text": "[Foreverline-App]({base}/me) installieren – sie lädt nur deine eigenen "
+           "page": "Addon-Seite", "app_only": "In der Foreverline-App das Häkchen „Install the Simline addon“ setzen",
+           "join_text": "[Foreverline-App]({base}/me) installieren – sie lädt nur deine eigenen "
                                                "Daten hoch. Anleitung unter *Meine Daten*.",
            "posted": "Karte für {addon} gepostet und angepinnt.", "updated": "Karte für {addon} aktualisiert.",
            "pin_failed": " (Anpinnen ging nicht – fehlt dem Bot das Recht „Nachrichten anheften“?)",
            "post_failed": "Konnte hier nicht posten – der Bot braucht in diesem Kanal „Nachrichten senden“ und „Links einbetten“."},
     "en": {"web": "🌐 On app.foreverline.de", "addon": "📦 Addon", "join": "⚙️ Join in", "cmds": "🤖 Commands",
-           "page": "Addon page", "join_text": "Install the [Foreverline app]({base}/me) – it only uploads your own data. "
+           "page": "Addon page", "app_only": "Tick “Install the Simline addon” in the Foreverline app",
+           "join_text": "Install the [Foreverline app]({base}/me) – it only uploads your own data. "
                                               "How-to under *My data*.",
            "posted": "Card for {addon} posted and pinned.", "updated": "Card for {addon} updated.",
            "pin_failed": " (pinning failed – does the bot have “Pin Messages”?)",
@@ -966,8 +978,12 @@ class Bot:
 
     def info_embed(self, addon: str) -> dict:
         a, L = INFO[addon], INFO_TEXT[self.lang]
-        site = f"{SITE}/{addon}/"
-        links = [f"[{L['page']}]({site})", f"[CurseForge](https://www.curseforge.com/projects/{a['cf']})"]
+        if a.get("app_only"):   # no hub page, no CurseForge: installed by the Foreverline app
+            site = self.base + a["web"][0]
+            links = [L["app_only"], f"[GitHub]({a['repo']})"]
+        else:
+            site = f"{SITE}/{addon}/"
+            links = [f"[{L['page']}]({site})", f"[CurseForge](https://www.curseforge.com/projects/{a['cf']})"]
         if a.get("wago"):
             links.append(f"[Wago]({a['wago']})")
         fields = []
@@ -980,7 +996,8 @@ class Bot:
             cmds = a["cmds"] + (" · /cd" if addon == "craftline" and self.cds_live else "")
             fields.append({"name": L["cmds"], "value": f"`{cmds}`"})
         return {"title": a["name"], "url": site, "description": a.get(self.lang, a["en"]), "color": 0xFF6A2B,
-                "thumbnail": {"url": f"{SITE}/{addon}/icon.png"}, "fields": fields,
+                "thumbnail": {"url": self.base + a["icon"] if a.get("icon") else f"{SITE}/{addon}/icon.png"},
+                "fields": fields,
                 "footer": {"text": "Foreverline · foreverline.de"}}
 
     async def post_info(self, channel: str, addon: str) -> str:

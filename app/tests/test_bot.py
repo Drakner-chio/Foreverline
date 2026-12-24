@@ -187,6 +187,13 @@ def test_bot(tmp_path):
         signed(client, info)
         assert wait(lambda: len(rest.followups) == 2) and rest.edits == ["901"] and len(rest.cards) == 1
 
+        # Simline: no CurseForge, no hub page – the app installs it
+        sim = bot.info_embed("simline")
+        assert sim["thumbnail"]["url"].endswith("/static/simline.png") and sim["url"].endswith("/simline")
+        addon = next(f["value"] for f in sim["fields"] if "Addon" in f["name"])
+        assert "GitHub" in addon and "curseforge" not in addon and "/sim show" in str(sim["fields"])
+        assert client.get("/static/simline.png").status_code == 200
+
         # weekly recap text
         assert "Craftline" in bot.weekly("craftline")
 
