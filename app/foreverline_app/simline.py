@@ -40,7 +40,8 @@ CREATE TABLE IF NOT EXISTS sl_jobs (
     done         INTEGER NOT NULL DEFAULT 0,
     total        INTEGER NOT NULL DEFAULT 0,
     error        TEXT,
-    result       TEXT
+    result       TEXT,
+    tool         TEXT                                 -- version of the worker the result is from, "0.5"
 );
 -- a job goes with the last character that refers to it, also when someone deletes their account
 CREATE TRIGGER IF NOT EXISTS sl_drop AFTER DELETE ON sl_chars BEGIN
@@ -65,6 +66,7 @@ TALENT_RE = re.compile(r"^[0-9]{0,30}(-[0-9]{0,30}){0,2}$")
 WORD_RE = re.compile(r"^[A-Za-z]{0,30}$")
 STUCK = 20 * 60          # a job the worker has had this long goes back into the queue
 MAX_TRIES = 3
+RENEW = 30 * 86400       # characters uploaded in this time get their sims renewed
 seen = {"at": 0.0}       # when the worker last asked for something
 
 
@@ -145,16 +147,28 @@ def import_upload(con: sqlite3.Connection, uid: str, up: dict) -> dict:
 
 
 # ------------------------------------------------------------------ worker
-def claim(con) -> dict | None:
-    """The next job for the worker."""
+def claim(con, version: str = "") -> dict | None:
+    """The next job for the worker. With nothing waiting it renews a result of an older worker version:
+    a new version can do more (0.5: dungeons), and nobody should have to upload again for that."""
     t = int(time.time())
     seen["at"] = time.time()
-    con.execute("UPDATE sl_jobs SET state = 3, error = 'timeout', finished = ? WHERE state = 1 AND started < ? AND tries >= ?",
+    con.execute("UPDATE sl_jobs SET state = CASE WHEN result IS NULL THEN 3 ELSE 2 END, error = 'timeout', finished = ? WHERE state = 1 AND started < ? AND tries >= ?",
                 (t, t - STUCK, MAX_TRIES))
     con.execute("UPDATE sl_jobs SET state = 0 WHERE state = 1 AND started < ?", (t - STUCK,))
     r = con.execute("SELECT hash, export FROM sl_jobs WHERE state = 0 ORDER BY created, rowid LIMIT 1").fetchone()
+    m = re.match(r"^\d{1,3}\.\d{1,3}", version)
+    tool = m.group(0) if m else ""
+    if not r and tool:
+        r = con.execute(
+            """SELECT j.hash, j.export FROM sl_jobs j JOIN sl_chars c ON c.hash = j.hash
+                WHERE j.state = 2 AND COALESCE(j.tool, '') <> ? AND c.uploaded > ? ORDER BY c.uploaded DESC LIMIT 1""",
+            (tool, t - RENEW)).fetchone()
     if not r:
         return None
+    if tool:
+        # a job of another version starts counting its tries anew
+        con.execute("UPDATE sl_jobs SET tries = CASE WHEN COALESCE(tool, '') = ? THEN tries ELSE 0 END, tool = ? WHERE hash = ?",
+                    (tool, tool, r["hash"]))
     con.execute("UPDATE sl_jobs SET state = 1, started = ?, tries = tries + 1, done = 0, total = 0 WHERE hash = ?",
                 (t, r["hash"]))
     return {"id": r["hash"], "export": r["export"], "fast": True}
@@ -175,7 +189,8 @@ def finish(con, job: str, data) -> bool:
         raise UploadError("bad result")
     t = int(time.time())
     if data.get("error"):
-        return con.execute("UPDATE sl_jobs SET state = 3, error = ?, finished = ? WHERE hash = ? AND state = 1",
+        return con.execute("""UPDATE sl_jobs SET state = CASE WHEN result IS NULL THEN 3 ELSE 2 END, error = ?, finished = ?
+                               WHERE hash = ? AND state = 1""",
                            (str(data["error"])[:300], t, job)).rowcount > 0
     res = data.get("result")
     if not isinstance(res, dict) or not isinstance(res.get("profiles"), list) \
@@ -219,6 +234,29 @@ def of_user(con, uid: str) -> list[dict]:
     return out
 
 
+def _nameless(p: dict) -> dict:
+    """Without the names of items and enchants: the game knows them itself."""
+    p = dict(p)
+    for k in ("set", "upgrades"):
+        p[k] = [{a: b for a, b in i.items() if a not in ("name", "ench")} for i in p.get(k) or []]
+    return p
+
+
+SCENES = (("boss", "Dungeon boss"), ("pack", "Dungeon cleave (4 targets)"))
+
+
+def scenes(p: dict) -> list[dict]:
+    """The same spec in a dungeon: its numbers, and the items that differ from the raid set."""
+    raid = {(i["id"], i.get("e"), i.get("s")) for i in p.get("set") or []}
+    out = []
+    for key, title in SCENES:
+        d = (p.get("scenes") or {}).get(key)
+        if d and not d.get("err"):
+            out.append({**d, "title": title, "key": key,
+                        "other": [i for i in d.get("set") or [] if (i["id"], i.get("e"), i.get("s")) not in raid]})
+    return out
+
+
 def ingame(con, uid: str) -> dict:
     """For the app: every character's newest result in the addon's format, and whether more is on its way."""
     chars, pending = {}, 0
@@ -228,9 +266,9 @@ def ingame(con, uid: str) -> dict:
             r = {k: v for k, v in c["result"].items() if k != "profiles"}
             r["profiles"] = []
             for p in c["result"]["profiles"]:
-                p = dict(p)
-                for k in ("set", "upgrades"):    # the game knows the names itself
-                    p[k] = [{a: b for a, b in i.items() if a not in ("name", "ench")} for i in p.get(k) or []]
+                p = _nameless(p)
+                if isinstance(p.get("scenes"), dict):
+                    p["scenes"] = {k: _nameless(d) for k, d in p["scenes"].items()}
                 r["profiles"].append(p)
             chars[c["char"]] = r
     return {"pending": pending, "online": online(), "chars": chars}
@@ -259,6 +297,8 @@ def due(con) -> list[dict]:
 
 
 def migrate(con) -> None:
+    if "tool" not in {r["name"] for r in con.execute("PRAGMA table_info(sl_jobs)")}:
+        con.execute("ALTER TABLE sl_jobs ADD COLUMN tool TEXT")
     if "sim_dm" not in {r["name"] for r in con.execute("PRAGMA table_info(users)")}:
         con.execute("ALTER TABLE users ADD COLUMN sim_dm INTEGER")   # DM when a sim is done (NULL = off)
 

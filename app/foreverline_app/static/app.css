@@ -306,3 +306,4 @@ a.plain:hover{text-decoration:underline}
 .sim-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:6px 28px;padding-top:8px}
 .sim-cols h3{font-size:.9rem;color:var(--muted);margin:4px 0}
 .steps li{margin:6px 0}
+.sim-scene{border-top:1px solid var(--line);margin-top:10px}

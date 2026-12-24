@@ -162,6 +162,7 @@ def create_app(settings=None, discord: DiscordClient | None = None, icons: Icons
     templates.env.globals["tooltip"] = lambda item, name="", q=None, extra=None: tooltips.render(con, item, name, q, extra)
     templates.env.globals["LIVE"] = live
     templates.env.globals["sim_spec"] = lambda p: simline.spec_name(p, i18n.current.get() == "de")
+    templates.env.globals["sim_scenes"] = simline.scenes
     templates.env.globals["sim_source"] = lambda s: simline.source_text(s, i18n.current.get() == "de")
     templates.env.filters["km"] = heatline.km
 
@@ -562,7 +563,7 @@ def create_app(settings=None, discord: DiscordClient | None = None, icons: Icons
     @app.post("/api/simline/worker/next")
     async def worker_next(request: Request):
         worker(request)
-        job = simline.claim(con)
+        job = simline.claim(con, str((await worker_json(request)).get("version") or ""))
         return JSONResponse(job) if job else Response(status_code=204)
 
     @app.post("/api/simline/worker/{job}/progress")

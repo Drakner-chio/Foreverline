@@ -167,3 +167,35 @@ def test_off_until_live(tmp_path):
         assert work(c).status_code == 404 and c.get("/simline").status_code == 404
         assert c.get("/api/simline/results", headers=h).status_code == 404
         assert "/simline" not in c.get("/").text
+
+
+def test_dungeons_and_renewal(tmp_path):
+    c, fake, app = make(tmp_path)
+    con = app.state.con
+    with c:
+        h, _ = user(c, fake)
+        up(c, h, {"Testo Sterone-Forever": EXPORT})
+        job = work(c, data={"version": "0.4.1"}).json()
+        work(c, job["id"] + "/result", {"result": RESULT})
+        assert work(c, data={"version": "0.4.9"}).status_code == 204
+        assert work(c).status_code == 204                                   # says no version: nothing to renew
+        again = work(c, data={"version": "0.5.0"}).json()                   # a newer worker renews it, nobody uploads
+        assert again["id"] == job["id"]
+        assert "Arcanite Reaper" in c.get("/simline").text                  # the old result stays meanwhile
+        assert work(c, job["id"] + "/result", {"error": "boom"}).json()["wanted"]
+        assert "Arcanite Reaper" in c.get("/simline").text and "did not work" not in c.get("/simline").text
+        con.execute("UPDATE sl_jobs SET tool = '0.4'")
+        work(c, data={"version": "0.5.0"})
+        res = json.loads(json.dumps(RESULT))
+        same = res["profiles"][0]["set"]
+        res["profiles"][0]["scenes"] = {
+            "boss": {"dps": 500.2, "set": same, "upgrades": [], "alts": [], "lists": []},
+            "pack": {"dps": 800.9, "set": [{"slot": 16, "id": 1, "e": 0, "s": 0, "name": "Ravager", "ench": ""}], "alts": [], "lists": [],
+                     "upgrades": [{"id": 2, "slot": 1, "gain": 1.5, "src": "X", "list": "Pre-BiS", "name": "Helmchen"}]}}
+        assert work(c, job["id"] + "/result", {"result": res}).json()["wanted"]
+        page = c.get("/simline").text
+        assert "500 DPS" in page and "801 DPS" in page and "Ravager" in page and "Helmchen" in page and "too." in page
+        got = c.get("/api/simline/results", headers=h).json()["chars"]["Testo Sterone-Forever"]["profiles"][0]
+        assert got["scenes"]["pack"]["set"] == [{"slot": 16, "id": 1, "e": 0, "s": 0}]
+        assert "Cleave 801" in app.state.bot._cmd_sim("show", {}, "1").replace("cleave", "Cleave")
+        assert work(c, data={"version": "0.5.3"}).status_code == 204

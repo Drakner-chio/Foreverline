@@ -192,6 +192,8 @@ TEXT = {
         "sim_fail": "⚠️ die letzte Sim hat nicht geklappt",
         "sim_est": "geschätzt",
         "sim_tank": "{t} Bedrohung/s, {h} Leben",
+        "sim_boss": "Ini-Boss",
+        "sim_pack": "Ini-Cleave",
         "sim_up": "bestes Upgrade: {item} (+{g:.1f} %){src}",
         "sim_on": "Du bekommst eine Direktnachricht, wenn eine Sim fertig ist.",
         "sim_off": "Keine Direktnachrichten mehr zu deinen Sims.",
@@ -286,6 +288,8 @@ TEXT = {
         "sim_fail": "⚠️ the last sim did not work",
         "sim_est": "estimated",
         "sim_tank": "{t} threat/s, {h} health",
+        "sim_boss": "dungeon boss",
+        "sim_pack": "dungeon cleave",
         "sim_up": "best upgrade: {item} (+{g:.1f} %){src}",
         "sim_on": "You get a direct message when a sim is done.",
         "sim_off": "No more direct messages about your sims.",
@@ -856,6 +860,8 @@ class Bot:
                 value = f"{p['dps']:.0f} DPS"
             else:
                 value = T["sim_tank"].format(t=round(p.get("threat") or 0), h=round(p.get("health") or 0))
+            for d in simline.scenes(p):
+                value += f" · {T['sim_' + d['key']]} " + (f"{d['dps']:.0f}" if d.get("dps") else f"{d.get('threat') or 0:.0f}")
             line = f"• **{simline.spec_name(p, de)}**: {value}"
             if p.get("upgrades"):
                 u = p["upgrades"][0]

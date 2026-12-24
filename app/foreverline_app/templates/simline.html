@@ -42,7 +42,17 @@
         <tr><td class="muted small">{{ t(SLOTS.get(i.slot, "")) }}</td><td>{{ i.name or i.id }}{% if i.ench %}<br><span class="small muted">{{ i.ench }}</span>{% endif %}</td></tr>{% endfor %}</table></div>
       {% if p.upgrades %}<div><h3>{{ t("Worth getting") }}</h3><table class="list">{% for i in p.upgrades %}
         <tr><td>{{ i.name or i.id }}<br><span class="small muted">{{ sim_source(i.src) }}</span></td><td class="num sim-up">+{{ "%.1f"|format(i.gain) }} %</td></tr>{% endfor %}</table></div>{% endif %}
-    </div>{% endif %}
+    </div>
+    {% for d in sim_scenes(p) %}
+    <div class="sim-cols sim-scene">
+      <div><h3>{{ t(d.title) }}: {% if d.dps %}{{ d.dps|round|int }} DPS{% else %}{{ d.threat|round|int }} {{ t("threat/s") }}{% endif %}</h3>
+      {% if d.other %}<p class="small muted">{{ t("Different from the raid set:") }}</p><table class="list">{% for i in d.other %}
+        <tr><td class="muted small">{{ t(SLOTS.get(i.slot, "")) }}</td><td>{{ i.name or i.id }}{% if i.ench %}<br><span class="small muted">{{ i.ench }}</span>{% endif %}</td></tr>{% endfor %}</table>
+      {% else %}<p class="small muted">{{ t("The raid set is the best one here, too.") }}</p>{% endif %}</div>
+      {% if d.upgrades %}<div><h3>{{ t("Worth getting for dungeons") }}</h3><table class="list">{% for i in d.upgrades[:6] %}
+        <tr><td>{{ i.name or i.id }}<br><span class="small muted">{{ sim_source(i.src) }}</span></td><td class="num sim-up">+{{ "%.1f"|format(i.gain) }} %</td></tr>{% endfor %}</table></div>{% endif %}
+    </div>
+    {% endfor %}{% endif %}
   </details>
   {% endfor %}
   {% endif %}
@@ -57,5 +67,5 @@
     {% if sim_dm %}<button class="btn" name="dm" value="off">{{ t("No direct messages") }}</button>
     {% else %}<button class="btn" name="dm" value="on">{{ t("Send me direct messages") }}</button>{% endif %}</form>
 </section>{% endif %}
-<p class="small muted">{{ t("Simmed with") }} <a href="https://github.com/wowsims/forever" rel="noopener" target="_blank">WoWSims</a> · {{ t("one raid boss, about 3 minutes, full raid buffs and consumables. Healers and characters below level 60 are estimated.") }}</p>
+<p class="small muted">{{ t("Simmed with") }} <a href="https://github.com/wowsims/forever" rel="noopener" target="_blank">WoWSims</a> · {{ t("Raid: one boss, about 3 minutes, full raid buffs and consumables. Dungeon: a boss for 60 seconds or four targets for 30, without raid buffs, flasks and potions. Healers and characters below level 60 are estimated.") }}</p>
 {% endblock %}
