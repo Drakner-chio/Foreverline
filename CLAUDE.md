@@ -84,3 +84,5 @@ Seit Simline 0.5: Ergebnisse haben je Skillung `scenes.boss|pack` (Dungeon-Boss,
 Seit Simline 0.6 wird nur auf Klick im Spiel gesimt; der Export trägt dann `n` (Klick, wird verworfen), `want` (Skillungen) und
 `fights` (raid, boss, pack). `profil.fight` sagt, für welchen Kampf das erste Set ist. Schalter `sim_pick` in `LIVE` +
 `simline_pick_live` in `legal.yml` (an seit 25.12.2026, Text von Alex bestätigt); aus = Häkchen werden verworfen und alles gerechnet. Fertige Sims werden nicht mehr von selbst erneuert.
+Seit Simline 0.7 kommen die gewählten Buffs mit (`rb` Raid, `db` Dungeon, `none` = keine). Schalter `sim_buffs` in `LIVE` +
+`simline_buffs_live` in `legal.yml`; aus = Buffs werden verworfen.

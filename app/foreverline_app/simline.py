@@ -68,6 +68,8 @@ MAX_TRIES = 3
 WANT_RE = re.compile(r"^[a-z0-9_]{1,40}(,[a-z0-9_]{1,40}){0,20}$")
 FIGHTS = ("raid", "boss", "pack")
 PICK = [True]            # whether the ticks for specs and fights count (switch "sim_pick")
+BUFFS_RE = re.compile(r"^[a-z]{1,12}(,[a-z]{1,12}){0,40}$")
+BUFFS = [True]           # whether the ticked buffs count (switch "sim_buffs")
 seen = {"at": 0.0}       # when the worker last asked for something
 
 
@@ -95,8 +97,13 @@ def parse_export(text) -> dict:
     want, fights = f.get("want", ""), f.get("fights", "")
     if (want and not WANT_RE.match(want)) or not all(x in FIGHTS for x in fights.split(",") if x):
         raise UploadError("specs or fights not understood")
+    buffs = {k: f[k] for k in ("rb", "db") if f.get(k)}
+    if not all(BUFFS_RE.match(v) for v in buffs.values()):
+        raise UploadError("buffs not understood")
     if PICK[0]:
         head += (f";want={want}" if want else "") + (f";fights={fights}" if fights else "")
+    if BUFFS[0]:
+        head += "".join(f";{k}={v}" for k, v in buffs.items())
     head += "".join(f";tal.{t}={v}" for t, v in talents.items()) + f";bank={1 if f.get('bank') == '1' else 0}"
     # where an item is does not change the best set, so moving things around is no new job
     owned = sorted(i.rsplit(":", 1)[0] for i in items)

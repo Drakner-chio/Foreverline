@@ -70,7 +70,7 @@ DE: dict[str, str] = {
     "The bot can send you a direct message when a sim is done.": "Der Bot kann dir eine Direktnachricht schicken, wenn eine Sim fertig ist.",
     "In Discord /sim show shows your sets, only to you.": "Im Discord zeigt /sim show deine Sets, nur für dich sichtbar.",
     "Simmed with": "Simuliert mit",
-    "Raid: one boss, about 3 minutes, full raid buffs and consumables. Dungeon: a boss for 60 seconds or four targets for 30, without raid buffs, flasks and potions. Healers and characters below level 60 are estimated.": "Raid: ein Boss, rund 3 Minuten, volle Raid-Buffs und Consumables. Dungeon: ein Boss für 60 Sekunden oder vier Ziele für 30, ohne Raid-Buffs, Fläschchen und Tränke. Heiler und Charaktere unter Stufe 60 werden geschätzt.",
+    "Raid: one boss, about 3 minutes, full raid buffs and consumables. Dungeon: a boss for 60 seconds or four targets for 30. Which buffs count you choose in the game. Healers and characters below level 60 are estimated.": "Raid: ein Boss, rund 3 Minuten, volle Raid-Buffs und Consumables. Dungeon: ein Boss für 60 Sekunden oder vier Ziele für 30. Welche Buffs zählen, wählst du im Spiel. Heiler und Charaktere unter Stufe 60 werden geschätzt.",
     "The best sets from your own bags and bank, simmed for every spec.": "Die besten Sets aus deinen Taschen und deiner Bank, für jede Skillung simuliert.",
     "character of yours": "Charakter von dir",
     "characters of yours": "Charaktere von dir",

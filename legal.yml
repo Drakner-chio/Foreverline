@@ -60,3 +60,7 @@ simline_live: true
 # Simline ab 0.6: Upload erst auf Klick, dazu die gewählten Skillungen und Kämpfe. Zusammen mit "sim_pick" in LIVE
 # umgestellt, Text von Alex am 25.12.2026 bestätigt.
 simline_pick_live: true
+
+# Simline ab 0.7: gewählte Buffs werden mitgeschickt. Zusammen mit "sim_buffs" in LIVE umstellen, nachdem Alex den Text
+# bestätigt hat. Erst danach das Addon 0.7.0 veröffentlichen.
+simline_buffs_live: false

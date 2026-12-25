@@ -67,6 +67,7 @@ def create_app(settings=None, discord: DiscordClient | None = None, icons: Icons
               settings.recap_hour, bot_transport) \
         if "bot" in live and settings.bot_token and settings.bot_public_key else None
     craftline.MEMBERS_LIVE[0] = "cl_lists2" in live      # per-player ticks of collection lists
+    simline.BUFFS[0] = "sim_buffs" in live               # ticked buffs
     simline.PICK[0] = "sim_pick" in live                 # ticks for specs and fights
     cooldowns.LIVE[0] = "cl_cds" in live                 # profession cooldowns (upload, pages, DMs)
     if bot:

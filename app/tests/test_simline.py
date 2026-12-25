@@ -21,7 +21,7 @@ RESULT = {"sim": "v1", "t": 5, "total": 1, "bank": True, "owned": "x", "unknown"
      "upgrades": [{"id": 17068, "slot": 16, "gain": 3.21, "src": "Händler: <b>X</b>", "list": "BiS", "name": "Deathbringer"}], "alts": [], "lists": []}]}
 
 
-def make(tmp_path, live=("simline", "sim_pick", "bot", "lang"), dms=None):
+def make(tmp_path, live=("simline", "sim_pick", "sim_buffs", "bot", "lang"), dms=None):
     fake = FakeDiscord()
 
     def discord_api(req):
@@ -218,3 +218,20 @@ def test_ticks_wait_for_the_privacy_text(tmp_path):
         h, _ = user(c, fake)
         up(c, h, {"A-B": EXPORT.replace(";items=", ";n=7;want=arms;fights=boss;items=")})
         assert "want" not in work(c).json()["export"]
+
+
+def test_buffs(tmp_path):
+    mine = EXPORT.replace(";items=", ";n=7;want=arms;fights=boss;rb=;db=fort,wf;items=")
+    c, fake, app = make(tmp_path)
+    with c:
+        h, _ = user(c, fake)
+        up(c, h, {"A-B": mine})
+        assert ";db=fort,wf" in work(c).json()["export"]
+        assert up(c, h, {"A-B": mine.replace("fort,wf", "none")}).json()["queued"] == 1
+        assert up(c, h, {"A-B": mine.replace("fort,wf", "fort, wf")}).status_code == 422
+    c, fake, app = make(tmp_path / "off", live=("simline", "sim_pick"))
+    with c:
+        h, _ = user(c, fake)
+        up(c, h, {"A-B": mine})
+        text = work(c).json()["export"]
+        assert "want=arms" in text and "db=" not in text      # waits for the privacy text
