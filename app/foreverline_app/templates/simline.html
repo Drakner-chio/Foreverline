@@ -2,6 +2,9 @@
 {% block title %}{{ t("Simline") }}{% endblock %}
 {% block head %}{% if pending %}<meta http-equiv="refresh" content="10">{% endif %}{% endblock %}
 {% block main %}
+{% macro setrows(list) %}{% for s in list or [] %}
+        <tr><td><b>{{ t("Set") }}: {{ s.name }}</b> ({{ s.n }} {{ t("set pieces") }})<br><span class="small muted">{% for i in s["items"] %}{{ i.name or i.id }}{% if i.src %} – {{ sim_source(i.src) }}{% endif %}{% if not loop.last %}<br>{% endif %}{% endfor %}</span></td><td class="num sim-up">+{{ "%.1f"|format(s.gain) }} %</td></tr>{% endfor %}{% endmacro %}
+
 <h1>{{ t("Simline") }} <span class="muted small">{{ t("your best sets") }}</span></h1>
 <p class="muted">{{ t("Simmed with WoWSims from what your characters own. Only you see this page.") }}</p>
 {% if not online and pending %}<p class="warn">{{ t("The computer that sims is not reachable right now. Your characters stay in the queue.") }}</p>{% endif %}
@@ -40,7 +43,7 @@
     <div class="sim-cols">
       <div><h3>{{ t("Best set") }}{% if not p.est %}: {{ t(sim_fight(p)) }}{% endif %}</h3><table class="list">{% for i in p.set %}
         <tr><td class="muted small">{{ t(SLOTS.get(i.slot, "")) }}</td><td>{{ i.name or i.id }}{% if i.ench %}<br><span class="small muted">{{ i.ench }}</span>{% endif %}</td></tr>{% endfor %}</table></div>
-      {% if p.upgrades %}<div><h3>{{ t("Worth getting") }}</h3><table class="list">{% for i in p.upgrades %}
+      {% if p.upgrades or p.setups %}<div><h3>{{ t("Worth getting") }}</h3><table class="list">{{ setrows(p.setups) }}{% for i in p.upgrades %}
         <tr><td>{{ i.name or i.id }}<br><span class="small muted">{{ sim_source(i.src) }}</span></td><td class="num sim-up">+{{ "%.1f"|format(i.gain) }} %</td></tr>{% endfor %}</table></div>{% endif %}
     </div>
     {% for d in sim_scenes(p) %}
@@ -49,7 +52,7 @@
       {% if d.other %}<p class="small muted">{{ t("Different from the first set:") }}</p><table class="list">{% for i in d.other %}
         <tr><td class="muted small">{{ t(SLOTS.get(i.slot, "")) }}</td><td>{{ i.name or i.id }}{% if i.ench %}<br><span class="small muted">{{ i.ench }}</span>{% endif %}</td></tr>{% endfor %}</table>
       {% else %}<p class="small muted">{{ t("The first set is the best one here, too.") }}</p>{% endif %}</div>
-      {% if d.upgrades %}<div><h3>{{ t("Worth getting for dungeons") }}</h3><table class="list">{% for i in d.upgrades[:6] %}
+      {% if d.upgrades or d.setups %}<div><h3>{{ t("Worth getting for dungeons") }}</h3><table class="list">{{ setrows(d.setups) }}{% for i in d.upgrades[:6] %}
         <tr><td>{{ i.name or i.id }}<br><span class="small muted">{{ sim_source(i.src) }}</span></td><td class="num sim-up">+{{ "%.1f"|format(i.gain) }} %</td></tr>{% endfor %}</table></div>{% endif %}
     </div>
     {% endfor %}{% endif %}

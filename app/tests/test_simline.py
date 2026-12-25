@@ -235,3 +235,24 @@ def test_buffs(tmp_path):
         up(c, h, {"A-B": mine})
         text = work(c).json()["export"]
         assert "want=arms" in text and "db=" not in text      # waits for the privacy text
+
+
+def test_missing_set_pieces(tmp_path):
+    c, fake, app = make(tmp_path)
+    with c:
+        h, _ = user(c, fake)
+        up(c, h, {"A-B": EXPORT})
+        first = work(c).json()
+        assert first["fast"] is False
+        work(c, first["id"] + "/result", {"result": RESULT})
+        up(c, h, {"A-B": EXPORT.replace(";items=", ";v=2;items=")})
+        job = work(c).json()                                   # a newer addon asks for more: another job
+        assert job["id"] != first["id"] and ";v=2" in job["export"]
+        res = json.loads(json.dumps(RESULT))
+        res["profiles"][0]["setups"] = [{"id": 189, "name": "Battlegear of <Valor>", "n": 4, "gain": 2.44, "items": [
+            {"id": 7, "slot": 1, "src": "Händler: Bob", "name": "Helm"}, {"id": 8, "slot": 3, "src": "", "name": "Schultern"}]}]
+        work(c, job["id"] + "/result", {"result": res})
+        page = c.get("/simline").text
+        assert "Battlegear of &lt;Valor&gt;" in page and "Schultern" in page and "+2.4 %" in page and "Vendor: Bob" in page
+        got = c.get("/api/simline/results", headers=h).json()["chars"]["A-B"]["profiles"][0]["setups"][0]
+        assert got["items"][0] == {"id": 7, "slot": 1, "src": "Händler: Bob"}

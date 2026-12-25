@@ -65,6 +65,8 @@ DE: dict[str, str] = {
     "Different from the first set:": "Anders als im ersten Set:",
     "The first set is the best one here, too.": "Hier ist auch das erste Set das beste.",
     "Worth getting for dungeons": "Lohnt sich für Dungeons",
+    "Set": "Set",
+    "set pieces": "Teile",
     "Worth getting": "Lohnt sich zu holen",
     "The bot sends you a direct message when a sim is done.": "Der Bot schickt dir eine Direktnachricht, wenn eine Sim fertig ist.",
     "The bot can send you a direct message when a sim is done.": "Der Bot kann dir eine Direktnachricht schicken, wenn eine Sim fertig ist.",

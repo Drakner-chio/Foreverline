@@ -100,6 +100,8 @@ def parse_export(text) -> dict:
     buffs = {k: f[k] for k in ("rb", "db") if f.get(k)}
     if not all(BUFFS_RE.match(v) for v in buffs.values()):
         raise UploadError("buffs not understood")
+    if re.match(r"^[0-9]{1,3}$", f.get("v", "")):      # what the addon's version expects of the sim
+        head += f";v={f['v']}"
     if PICK[0]:
         head += (f";want={want}" if want else "") + (f";fights={fights}" if fights else "")
     if BUFFS[0]:
@@ -172,15 +174,15 @@ def claim(con) -> dict | None:
         return None
     con.execute("UPDATE sl_jobs SET state = 1, started = ?, tries = tries + 1, done = 0, total = 0 WHERE hash = ?",
                 (t, r["hash"]))
-    return {"id": r["hash"], "export": r["export"], "fast": True}
+    return {"id": r["hash"], "export": r["export"], "fast": False}
 
 
 def progress(con, job: str, done, total) -> bool:
     seen["at"] = time.time()
     if not all(isinstance(n, int) and 0 <= n <= 1000 for n in (done, total)):
         raise UploadError("bad progress")
-    return con.execute("UPDATE sl_jobs SET done = ?, total = ? WHERE hash = ? AND state = 1",
-                       (done, total, job)).rowcount > 0
+    return con.execute("UPDATE sl_jobs SET done = ?, total = ?, started = ? WHERE hash = ? AND state = 1",   # a sign of life
+                       (done, total, int(time.time()), job)).rowcount > 0
 
 
 def finish(con, job: str, data) -> bool:
@@ -240,6 +242,7 @@ def _nameless(p: dict) -> dict:
     p = dict(p)
     for k in ("set", "upgrades"):
         p[k] = [{a: b for a, b in i.items() if a not in ("name", "ench")} for i in p.get(k) or []]
+    p["setups"] = [{**s, "items": [{a: b for a, b in i.items() if a != "name"} for i in s.get("items") or []]} for s in p.get("setups") or []]
     return p
 
 

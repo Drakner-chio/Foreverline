@@ -86,3 +86,4 @@ Seit Simline 0.6 wird nur auf Klick im Spiel gesimt; der Export trägt dann `n` 
 `simline_pick_live` in `legal.yml` (an seit 25.12.2026, Text von Alex bestätigt); aus = Häkchen werden verworfen und alles gerechnet. Fertige Sims werden nicht mehr von selbst erneuert.
 Seit Simline 0.7 kommen die gewählten Buffs mit (`rb` Raid, `db` Dungeon, `none` = keine). Schalter `sim_buffs` in `LIVE` +
 `simline_buffs_live` in `legal.yml` (an seit 25.12.2026, Text von Alex bestätigt); aus = Buffs werden verworfen.
+Seit Simline 0.8: `setups` je Kampf (Sets, denen höchstens 3 Teile fehlen); Aufträge laufen mit voller Genauigkeit (`fast: false`).
