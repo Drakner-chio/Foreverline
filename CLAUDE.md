@@ -83,4 +83,4 @@ Name, Realm oder Konto. Ergebnisse sieht nur der Besitzer. Die App (≥ 0.4.0) h
 Seit Simline 0.5: Ergebnisse haben je Skillung `scenes.boss|pack` (Dungeon-Boss, Dungeon-Cleave).
 Seit Simline 0.6 wird nur auf Klick im Spiel gesimt; der Export trägt dann `n` (Klick, wird verworfen), `want` (Skillungen) und
 `fights` (raid, boss, pack). `profil.fight` sagt, für welchen Kampf das erste Set ist. Schalter `sim_pick` in `LIVE` +
-`simline_pick_live` in `legal.yml`; aus = Häkchen werden verworfen und alles gerechnet. Fertige Sims werden nicht mehr von selbst erneuert.
+`simline_pick_live` in `legal.yml` (an seit 25.12.2026, Text von Alex bestätigt); aus = Häkchen werden verworfen und alles gerechnet. Fertige Sims werden nicht mehr von selbst erneuert.
