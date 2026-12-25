@@ -62,5 +62,5 @@ simline_live: true
 simline_pick_live: true
 
 # Simline ab 0.7: gewählte Buffs werden mitgeschickt. Zusammen mit "sim_buffs" in LIVE umstellen, nachdem Alex den Text
-# bestätigt hat. Erst danach das Addon 0.7.0 veröffentlichen.
-simline_buffs_live: false
+# bestätigt hat (bestätigt am 25.12.2026).
+simline_buffs_live: true
