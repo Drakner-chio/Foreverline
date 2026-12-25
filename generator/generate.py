@@ -19,6 +19,7 @@ import os
 import re
 import shutil
 import sys
+import time
 from dataclasses import dataclass, field
 from pathlib import Path
 from urllib.parse import urlparse
@@ -81,7 +82,12 @@ class Addon:
 
 # --------------------------------------------------------------------- fetch
 def fetch(url: str, binary: bool = False, optional: bool = False):
-    r = session.get(url, timeout=TIMEOUT)
+    # GitHub now and then answers 429 or 5xx for a moment; that must not keep a changed page (privacy text) offline.
+    for wait in (5, 20, 60, 0):
+        r = session.get(url, timeout=TIMEOUT)
+        if not wait or (r.status_code != 429 and r.status_code < 500):
+            break
+        time.sleep(wait)
     if r.status_code == 404 and optional:
         return None
     if r.status_code != 200:
