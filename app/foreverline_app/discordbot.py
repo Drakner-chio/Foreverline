@@ -860,6 +860,8 @@ class Bot:
                 value = f"{p['dps']:.0f} DPS"
             else:
                 value = T["sim_tank"].format(t=round(p.get("threat") or 0), h=round(p.get("health") or 0))
+            if (p.get("fight") or "raid") != "raid":
+                value = f"{T['sim_' + p['fight']]} {value}"
             for d in simline.scenes(p):
                 value += f" · {T['sim_' + d['key']]} " + (f"{d['dps']:.0f}" if d.get("dps") else f"{d.get('threat') or 0:.0f}")
             line = f"• **{simline.spec_name(p, de)}**: {value}"

@@ -67,6 +67,7 @@ def create_app(settings=None, discord: DiscordClient | None = None, icons: Icons
               settings.recap_hour, bot_transport) \
         if "bot" in live and settings.bot_token and settings.bot_public_key else None
     craftline.MEMBERS_LIVE[0] = "cl_lists2" in live      # per-player ticks of collection lists
+    simline.PICK[0] = "sim_pick" in live                 # ticks for specs and fights
     cooldowns.LIVE[0] = "cl_cds" in live                 # profession cooldowns (upload, pages, DMs)
     if bot:
         bot.lists_live = "cl_lists" in live
@@ -162,6 +163,7 @@ def create_app(settings=None, discord: DiscordClient | None = None, icons: Icons
     templates.env.globals["tooltip"] = lambda item, name="", q=None, extra=None: tooltips.render(con, item, name, q, extra)
     templates.env.globals["LIVE"] = live
     templates.env.globals["sim_spec"] = lambda p: simline.spec_name(p, i18n.current.get() == "de")
+    templates.env.globals["sim_fight"] = simline.fight_title
     templates.env.globals["sim_scenes"] = simline.scenes
     templates.env.globals["sim_source"] = lambda s: simline.source_text(s, i18n.current.get() == "de")
     templates.env.filters["km"] = heatline.km
@@ -563,7 +565,7 @@ def create_app(settings=None, discord: DiscordClient | None = None, icons: Icons
     @app.post("/api/simline/worker/next")
     async def worker_next(request: Request):
         worker(request)
-        job = simline.claim(con, str((await worker_json(request)).get("version") or ""))
+        job = simline.claim(con)
         return JSONResponse(job) if job else Response(status_code=204)
 
     @app.post("/api/simline/worker/{job}/progress")

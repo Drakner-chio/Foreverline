@@ -40,8 +40,7 @@ CREATE TABLE IF NOT EXISTS sl_jobs (
     done         INTEGER NOT NULL DEFAULT 0,
     total        INTEGER NOT NULL DEFAULT 0,
     error        TEXT,
-    result       TEXT,
-    tool         TEXT                                 -- version of the worker the result is from, "0.5"
+    result       TEXT
 );
 -- a job goes with the last character that refers to it, also when someone deletes their account
 CREATE TRIGGER IF NOT EXISTS sl_drop AFTER DELETE ON sl_chars BEGIN
@@ -66,7 +65,9 @@ TALENT_RE = re.compile(r"^[0-9]{0,30}(-[0-9]{0,30}){0,2}$")
 WORD_RE = re.compile(r"^[A-Za-z]{0,30}$")
 STUCK = 20 * 60          # a job the worker has had this long goes back into the queue
 MAX_TRIES = 3
-RENEW = 30 * 86400       # characters uploaded in this time get their sims renewed
+WANT_RE = re.compile(r"^[a-z0-9_]{1,40}(,[a-z0-9_]{1,40}){0,20}$")
+FIGHTS = ("raid", "boss", "pack")
+PICK = [True]            # whether the ticks for specs and fights count (switch "sim_pick")
 seen = {"at": 0.0}       # when the worker last asked for something
 
 
@@ -91,6 +92,11 @@ def parse_export(text) -> dict:
     if not 1 <= len(items) <= MAX_ITEMS or not all(ITEM_RE.match(i) for i in items):
         raise UploadError("items not understood")
     head = f"SIMLINE1;key=x;class={cls};race={race};level={int(level)};prof={','.join(profs)}"
+    want, fights = f.get("want", ""), f.get("fights", "")
+    if (want and not WANT_RE.match(want)) or not all(x in FIGHTS for x in fights.split(",") if x):
+        raise UploadError("specs or fights not understood")
+    if PICK[0]:
+        head += (f";want={want}" if want else "") + (f";fights={fights}" if fights else "")
     head += "".join(f";tal.{t}={v}" for t, v in talents.items()) + f";bank={1 if f.get('bank') == '1' else 0}"
     # where an item is does not change the best set, so moving things around is no new job
     owned = sorted(i.rsplit(":", 1)[0] for i in items)
@@ -147,28 +153,16 @@ def import_upload(con: sqlite3.Connection, uid: str, up: dict) -> dict:
 
 
 # ------------------------------------------------------------------ worker
-def claim(con, version: str = "") -> dict | None:
-    """The next job for the worker. With nothing waiting it renews a result of an older worker version:
-    a new version can do more (0.5: dungeons), and nobody should have to upload again for that."""
+def claim(con) -> dict | None:
+    """The next job for the worker."""
     t = int(time.time())
     seen["at"] = time.time()
     con.execute("UPDATE sl_jobs SET state = CASE WHEN result IS NULL THEN 3 ELSE 2 END, error = 'timeout', finished = ? WHERE state = 1 AND started < ? AND tries >= ?",
                 (t, t - STUCK, MAX_TRIES))
     con.execute("UPDATE sl_jobs SET state = 0 WHERE state = 1 AND started < ?", (t - STUCK,))
     r = con.execute("SELECT hash, export FROM sl_jobs WHERE state = 0 ORDER BY created, rowid LIMIT 1").fetchone()
-    m = re.match(r"^\d{1,3}\.\d{1,3}", version)
-    tool = m.group(0) if m else ""
-    if not r and tool:
-        r = con.execute(
-            """SELECT j.hash, j.export FROM sl_jobs j JOIN sl_chars c ON c.hash = j.hash
-                WHERE j.state = 2 AND COALESCE(j.tool, '') <> ? AND c.uploaded > ? ORDER BY c.uploaded DESC LIMIT 1""",
-            (tool, t - RENEW)).fetchone()
     if not r:
         return None
-    if tool:
-        # a job of another version starts counting its tries anew
-        con.execute("UPDATE sl_jobs SET tries = CASE WHEN COALESCE(tool, '') = ? THEN tries ELSE 0 END, tool = ? WHERE hash = ?",
-                    (tool, tool, r["hash"]))
     con.execute("UPDATE sl_jobs SET state = 1, started = ?, tries = tries + 1, done = 0, total = 0 WHERE hash = ?",
                 (t, r["hash"]))
     return {"id": r["hash"], "export": r["export"], "fast": True}
@@ -242,18 +236,23 @@ def _nameless(p: dict) -> dict:
     return p
 
 
-SCENES = (("boss", "Dungeon boss"), ("pack", "Dungeon cleave (4 targets)"))
+SCENES = (("raid", "Raid boss"), ("boss", "Dungeon boss"), ("pack", "Dungeon cleave (4 targets)"))
+
+
+def fight_title(p: dict) -> str:
+    """The fight a spec's first set is for; results from before the ticks are for the raid."""
+    return dict(SCENES).get(p.get("fight") or "raid", "")
 
 
 def scenes(p: dict) -> list[dict]:
-    """The same spec in a dungeon: its numbers, and the items that differ from the raid set."""
-    raid = {(i["id"], i.get("e"), i.get("s")) for i in p.get("set") or []}
+    """The other fights of a spec: their numbers, and the items that differ from the first one's set."""
+    first = {(i["id"], i.get("e"), i.get("s")) for i in p.get("set") or []}
     out = []
     for key, title in SCENES:
         d = (p.get("scenes") or {}).get(key)
         if d and not d.get("err"):
             out.append({**d, "title": title, "key": key,
-                        "other": [i for i in d.get("set") or [] if (i["id"], i.get("e"), i.get("s")) not in raid]})
+                        "other": [i for i in d.get("set") or [] if (i["id"], i.get("e"), i.get("s")) not in first]})
     return out
 
 
@@ -297,8 +296,6 @@ def due(con) -> list[dict]:
 
 
 def migrate(con) -> None:
-    if "tool" not in {r["name"] for r in con.execute("PRAGMA table_info(sl_jobs)")}:
-        con.execute("ALTER TABLE sl_jobs ADD COLUMN tool TEXT")
     if "sim_dm" not in {r["name"] for r in con.execute("PRAGMA table_info(users)")}:
         con.execute("ALTER TABLE users ADD COLUMN sim_dm INTEGER")   # DM when a sim is done (NULL = off)
 

@@ -21,7 +21,7 @@ RESULT = {"sim": "v1", "t": 5, "total": 1, "bank": True, "owned": "x", "unknown"
      "upgrades": [{"id": 17068, "slot": 16, "gain": 3.21, "src": "Händler: <b>X</b>", "list": "BiS", "name": "Deathbringer"}], "alts": [], "lists": []}]}
 
 
-def make(tmp_path, live=("simline", "bot", "lang"), dms=None):
+def make(tmp_path, live=("simline", "sim_pick", "bot", "lang"), dms=None):
     fake = FakeDiscord()
 
     def discord_api(req):
@@ -169,23 +169,13 @@ def test_off_until_live(tmp_path):
         assert "/simline" not in c.get("/").text
 
 
-def test_dungeons_and_renewal(tmp_path):
+def test_dungeons(tmp_path):
     c, fake, app = make(tmp_path)
     con = app.state.con
     with c:
         h, _ = user(c, fake)
         up(c, h, {"Testo Sterone-Forever": EXPORT})
-        job = work(c, data={"version": "0.4.1"}).json()
-        work(c, job["id"] + "/result", {"result": RESULT})
-        assert work(c, data={"version": "0.4.9"}).status_code == 204
-        assert work(c).status_code == 204                                   # says no version: nothing to renew
-        again = work(c, data={"version": "0.5.0"}).json()                   # a newer worker renews it, nobody uploads
-        assert again["id"] == job["id"]
-        assert "Arcanite Reaper" in c.get("/simline").text                  # the old result stays meanwhile
-        assert work(c, job["id"] + "/result", {"error": "boom"}).json()["wanted"]
-        assert "Arcanite Reaper" in c.get("/simline").text and "did not work" not in c.get("/simline").text
-        con.execute("UPDATE sl_jobs SET tool = '0.4'")
-        work(c, data={"version": "0.5.0"})
+        job = work(c).json()
         res = json.loads(json.dumps(RESULT))
         same = res["profiles"][0]["set"]
         res["profiles"][0]["scenes"] = {
@@ -198,4 +188,33 @@ def test_dungeons_and_renewal(tmp_path):
         got = c.get("/api/simline/results", headers=h).json()["chars"]["Testo Sterone-Forever"]["profiles"][0]
         assert got["scenes"]["pack"]["set"] == [{"slot": 16, "id": 1, "e": 0, "s": 0}]
         assert "Cleave 801" in app.state.bot._cmd_sim("show", {}, "1").replace("cleave", "Cleave")
-        assert work(c, data={"version": "0.5.3"}).status_code == 204
+
+
+def test_ticks(tmp_path):
+    picked = EXPORT.replace(";items=", ";n=7;want=arms,fury;fights=boss,pack;items=")
+    c, fake, app = make(tmp_path)
+    with c:
+        h, _ = user(c, fake)
+        assert up(c, h, {"Testo Sterone-Forever": picked}).json()["queued"] == 1
+        job = work(c).json()
+        assert ";want=arms,fury;fights=boss,pack" in job["export"] and "n=7" not in job["export"]
+        work(c, job["id"] + "/result", {"error": "boom"})
+        assert up(c, h, {"Testo Sterone-Forever": picked.replace("n=7", "n=8")}).json()["queued"] == 1    # a click tries again
+        res = json.loads(json.dumps(RESULT))
+        res["profiles"][0]["fight"] = "boss"
+        res["want"] = "arms,fury|boss,pack"
+        work(c, work(c).json()["id"] + "/result", {"result": res})
+        assert "Best set: Dungeon boss" in c.get("/simline").text
+        assert c.get("/api/simline/results", headers=h).json()["chars"]["Testo Sterone-Forever"]["want"] == "arms,fury|boss,pack"
+        assert "Ini-Boss 1029 DPS" in app.state.bot._cmd_sim("show", {}, "1") or "dungeon boss 1029 DPS" in app.state.bot._cmd_sim("show", {}, "1")
+        assert up(c, h, {"Testo Sterone-Forever": picked.replace("n=7", "n=9")}).json()["queued"] == 0    # done already
+        for bad in ("fights=moon", "want=A;fights=boss", "want=a,,b;fights=boss"):
+            assert up(c, h, {"A-B": EXPORT.replace(";items=", f";{bad};items=")}).status_code == 422, bad
+
+
+def test_ticks_wait_for_the_privacy_text(tmp_path):
+    c, fake, app = make(tmp_path, live=("simline",))
+    with c:
+        h, _ = user(c, fake)
+        up(c, h, {"A-B": EXPORT.replace(";items=", ";n=7;want=arms;fights=boss;items=")})
+        assert "want" not in work(c).json()["export"]

@@ -11,8 +11,8 @@
   <h2>{{ t("How it works") }}</h2>
   <ol class="steps">
     <li>{{ t("In the settings of the Foreverline app: tick “Install the Simline addon”. Then start WoW once more.") }}</li>
-    <li>{{ t("In the game: open your bank once, then") }} <code>/reload</code>.</li>
-    <li>{{ t("Wait about a minute. The game tells you when to reload again,") }} <code>/simline</code> {{ t("opens your sets.") }}</li>
+    <li>{{ t("In the game: open your bank once, then the window with") }} <code>/simline</code>. {{ t("Tick what you want simmed and click “Sim now”.") }}</li>
+    <li>{{ t("The game tells you when to reload again. Then /simline shows your sets.") }}</li>
   </ol>
   <p class="small"><a href="/me">{{ t("Foreverline app") }}</a></p>
 </section>
@@ -23,10 +23,10 @@
   <h2>{{ c.name }} <span class="small muted">{{ t(c.class_name) }} · {{ t("level") }} {{ c.level }}</span></h2>
   {% if c.state == 0 %}<p class="sim-state">⏳ {% if c.ahead %}{{ tn("In the queue, {n} job before it", "In the queue, {n} jobs before it", c.ahead) }}{% else %}{{ t("Next in the queue") }}{% endif %}</p>
   {% elif c.state == 1 %}<p class="sim-state">⚙️ {{ t("Being simmed") }}{% if c.total %}: {{ c.done }} / {{ c.total }}{% endif %}</p>
-  {% elif c.state == 3 %}<p class="sim-state warn">{{ t("The sim did not work. It is tried again with your next upload that changes something.") }}</p>{% endif %}
+  {% elif c.state == 3 %}<p class="sim-state warn">{{ t("The sim did not work. Click “Sim now” in the game again to retry.") }}</p>{% endif %}
   {% if c.result %}
   {% if c.result.unknown %}<p class="small muted">{{ tn("{n} item is not known to WoWSims.", "{n} items are not known to WoWSims.", c.result.unknown|length) }}</p>{% endif %}
-  {% if not c.result.bank %}<p class="small warn">{{ t("Bank not seen yet: open it once in the game, then /reload.") }}</p>{% endif %}
+  {% if not c.result.bank %}<p class="small warn">{{ t("Bank not seen yet: open it once in the game, then sim again.") }}</p>{% endif %}
   {% for p in c.result.profiles %}
   <details>
     <summary><b>{{ sim_spec(p) }}</b>
@@ -38,7 +38,7 @@
     </summary>
     {% if p.err %}<p class="small muted">{{ p.err }}</p>{% else %}
     <div class="sim-cols">
-      <div><h3>{{ t("Best set") }}</h3><table class="list">{% for i in p.set %}
+      <div><h3>{{ t("Best set") }}{% if not p.est %}: {{ t(sim_fight(p)) }}{% endif %}</h3><table class="list">{% for i in p.set %}
         <tr><td class="muted small">{{ t(SLOTS.get(i.slot, "")) }}</td><td>{{ i.name or i.id }}{% if i.ench %}<br><span class="small muted">{{ i.ench }}</span>{% endif %}</td></tr>{% endfor %}</table></div>
       {% if p.upgrades %}<div><h3>{{ t("Worth getting") }}</h3><table class="list">{% for i in p.upgrades %}
         <tr><td>{{ i.name or i.id }}<br><span class="small muted">{{ sim_source(i.src) }}</span></td><td class="num sim-up">+{{ "%.1f"|format(i.gain) }} %</td></tr>{% endfor %}</table></div>{% endif %}
@@ -46,9 +46,9 @@
     {% for d in sim_scenes(p) %}
     <div class="sim-cols sim-scene">
       <div><h3>{{ t(d.title) }}: {% if d.dps %}{{ d.dps|round|int }} DPS{% else %}{{ d.threat|round|int }} {{ t("threat/s") }}{% endif %}</h3>
-      {% if d.other %}<p class="small muted">{{ t("Different from the raid set:") }}</p><table class="list">{% for i in d.other %}
+      {% if d.other %}<p class="small muted">{{ t("Different from the first set:") }}</p><table class="list">{% for i in d.other %}
         <tr><td class="muted small">{{ t(SLOTS.get(i.slot, "")) }}</td><td>{{ i.name or i.id }}{% if i.ench %}<br><span class="small muted">{{ i.ench }}</span>{% endif %}</td></tr>{% endfor %}</table>
-      {% else %}<p class="small muted">{{ t("The raid set is the best one here, too.") }}</p>{% endif %}</div>
+      {% else %}<p class="small muted">{{ t("The first set is the best one here, too.") }}</p>{% endif %}</div>
       {% if d.upgrades %}<div><h3>{{ t("Worth getting for dungeons") }}</h3><table class="list">{% for i in d.upgrades[:6] %}
         <tr><td>{{ i.name or i.id }}<br><span class="small muted">{{ sim_source(i.src) }}</span></td><td class="num sim-up">+{{ "%.1f"|format(i.gain) }} %</td></tr>{% endfor %}</table></div>{% endif %}
     </div>

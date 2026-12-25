@@ -80,5 +80,7 @@ ohne Name und ohne Ort der Items). Der Rechner zu Hause (Container aus `Drakner-
 Name, Realm oder Konto. Ergebnisse sieht nur der Besitzer. Die App (≥ 0.4.0) holt sie über `/api/simline/results` und schreibt
 `Interface/AddOns/Simline/Results.lua`, auch während WoW läuft. DM ist standardmäßig aus (`users.sim_dm`). Schalter:
 `simline_live` in `legal.yml` + `"simline"` in `LIVE` – Text am 24.12.2026 von Alex bestätigt, beide an.
-Seit Simline 0.5: Ergebnisse haben je Skillung `scenes.boss|pack` (Dungeon-Boss, Dungeon-Cleave). Der Rechner schickt seine Version mit;
-wartet nichts, werden fertige Sims einer älteren Version (Haupt.Neben) der letzten 30 Tage von selbst neu gerechnet (`sl_jobs.tool`).
+Seit Simline 0.5: Ergebnisse haben je Skillung `scenes.boss|pack` (Dungeon-Boss, Dungeon-Cleave).
+Seit Simline 0.6 wird nur auf Klick im Spiel gesimt; der Export trägt dann `n` (Klick, wird verworfen), `want` (Skillungen) und
+`fights` (raid, boss, pack). `profil.fight` sagt, für welchen Kampf das erste Set ist. Schalter `sim_pick` in `LIVE` +
+`simline_pick_live` in `legal.yml`; aus = Häkchen werden verworfen und alles gerechnet. Fertige Sims werden nicht mehr von selbst erneuert.

@@ -102,7 +102,8 @@
     „ForeverlineData“ auch ins Spiel der anderen Mitglieder.</li>{% endif %}
     {% if legal.simline_live %}<li><b>Simline:</b> für jeden Charakter, auf dem Sie das Addon nutzen und den Sie nicht vom
     Teilen ausgenommen haben: Name, Realm, Klasse, Volk, Stufe, Berufe, Talente und welche Ausrüstung er angelegt, in
-    den Taschen und in der Bank hat, mit Verzauberungen. Daraus berechnen wir die besten Ausrüstungs-Sets und zeigen
+    den Taschen und in der Bank hat, mit Verzauberungen{% if legal.simline_pick_live %}, und welche Skillungen und Kämpfe Sie
+    berechnen lassen. Hochgeladen wird das erst, wenn Sie im Spiel auf „Simulieren“ klicken{% endif %}. Daraus berechnen wir die besten Ausrüstungs-Sets und zeigen
     sie <b>nur Ihnen selbst</b>, auf app.foreverline.de, im Spiel und im Discord. Gerechnet wird auf einem eigenen
     Rechner des Verantwortlichen in Deutschland. Er bekommt Klasse, Volk, Stufe, Berufe, Talente und Ausrüstung, aber
     weder Name noch Realm noch Ihr Konto, und speichert sie nicht dauerhaft.</li>{% endif %}
@@ -279,7 +280,8 @@
       "ForeverlineData".</li>{% endif %}
       {% if legal.simline_live %}<li><b>Simline:</b> for every character you use the addon on and have not excluded from
       sharing: name, realm, class, race, level, professions, talents and the gear it wears and has in bags and bank,
-      with enchants. From this we work out the best gear sets and show them <b>only to you</b>, on app.foreverline.de,
+      with enchants{% if legal.simline_pick_live %}, and which specs and fights you want calculated. It is only uploaded
+      when you click "Sim now" in the game{% endif %}. From this we work out the best gear sets and show them <b>only to you</b>, on app.foreverline.de,
       in the game and on Discord. The computing is done on the controller's own computer in Germany. It gets class,
       race, level, professions, talents and gear, but neither name nor realm nor your account, and does not store them
       permanently.</li>{% endif %}

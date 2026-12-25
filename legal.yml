@@ -56,3 +56,7 @@ craftline_cds_live: true
 # Simline (Ausrüstung, Taschen, Bank, Talente; Berechnung auf dem eigenen Rechner zu Hause; /sim; App installiert das
 # Addon): Text erscheint erst bei true; von Alex am 24.12.2026 bestätigt, live seitdem.
 simline_live: true
+
+# Simline ab 0.6: Upload erst auf Klick, dazu die gewählten Skillungen und Kämpfe. Zusammen mit "sim_pick" in LIVE
+# umstellen, nachdem Alex den Text bestätigt hat. Erst danach das Addon 0.6.0 veröffentlichen.
+simline_pick_live: false
