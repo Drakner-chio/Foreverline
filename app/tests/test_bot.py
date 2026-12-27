@@ -317,13 +317,17 @@ def test_cooldowns(tmp_path):
             "s11479": {"r": now + 60, "d": 172800, "prof": "alchemy", "n": "Transmutieren: Eisen zu Gold", "rk": "i3577"},
             "i15846": {"r": now + 7200, "d": 10800, "prof": "leatherworking", "n": "Salzstreuer"},
             "s1": {"r": now, "d": 60, "n": "too short"},
+            "s18560": {"r": now + 4294967 + 3600, "d": 345600, "prof": "tailoring", "n": "Mondstoff"},
+            "s99": {"r": now + 9 * 10**6, "d": 3600, "n": "impossible"},
             "x1": {"r": 1}}},
             "Fremder-Forever": {"u": 1, "e": {"s2": {"r": now - 50000, "d": 7200, "n": "Fremd"}}}}
         assert client.post("/api/craftline/upload", headers=h1, json=data).status_code == 200
         rows = bot.con.execute("SELECT key FROM cl_cds ORDER BY key").fetchall()
-        assert [r[0] for r in rows] == ["i15846", "s11479", "s17187", "s2"]   # app filters foreign chars, server keeps format
+        assert [r[0] for r in rows] == ["i15846", "s11479", "s17187", "s18560", "s2"]
+        moon = bot.con.execute("SELECT r FROM cl_cds WHERE key = 's18560'").fetchone()[0]
+        assert abs(moon - (now + 3600)) <= 1          # Craftline 0.3.8: 2^32 ms too late, shifted back   # app filters foreign chars, server keeps format
         g = cooldowns.of_user(bot.con, "1")
-        assert {x["name"] for x in g} == {"Transmutieren", "Salzstreuer", "Fremd"}
+        assert {x["name"] for x in g} == {"Transmutieren", "Salzstreuer", "Fremd", "Mondstoff"}
         # pages
         page = client.get("/craftline/recipe/i12360").text
         assert "CD in" in page

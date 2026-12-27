@@ -151,9 +151,11 @@ def parse_upload(data) -> dict:
         if not (item or spell):
             continue
         prof = r.get("prof") if r.get("prof") in PROFS else None
+        slot = r.get("slot")   # enchants (Craftline 0.3.10): which slot they go on
         recipes[key] = {"item": item, "spell": spell, "made": _int(r.get("made"), 1, 1000) or 1,
                         "prof": prof, "name": _text(r.get("name")), "reagents": reagents,
-                        "icon": _int(r.get("icon"), 1, 99_999_999)}
+                        "icon": _int(r.get("icon"), 1, 99_999_999),
+                        "slot": slot if isinstance(slot, str) and RECIPE_SLOT_RE.match(slot) else None}
 
     from . import craftlists
     lists = craftlists.parse(data, account, members=MEMBERS_LIVE[0])
@@ -227,12 +229,14 @@ def import_upload(con: sqlite3.Connection, discord_id: str, up: dict) -> ImportR
 
         for key, r in up["recipes"].items():
             con.execute(
-                "INSERT INTO recipes (key, item, spell, made, prof, name, reagents, updated, icon) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(key) DO UPDATE SET item = excluded.item, "
+                "INSERT INTO recipes (key, item, spell, made, prof, name, reagents, updated, icon, slot) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(key) DO UPDATE SET item = excluded.item, "
                 "spell = excluded.spell, made = excluded.made, prof = COALESCE(excluded.prof, recipes.prof), "
                 "name = COALESCE(excluded.name, recipes.name), reagents = excluded.reagents, "
-                "updated = excluded.updated, icon = COALESCE(excluded.icon, recipes.icon)",
-                (key, r["item"], r["spell"], r["made"], r["prof"], r["name"], json.dumps(r["reagents"]), t, r["icon"]))
+                "updated = excluded.updated, icon = COALESCE(excluded.icon, recipes.icon), "
+                "slot = COALESCE(excluded.slot, recipes.slot)",
+                (key, r["item"], r["spell"], r["made"], r["prof"], r["name"], json.dumps(r["reagents"]), t, r["icon"],
+                 r.get("slot")))
             res.recipes += 1
 
         for iid, it in up["items"].items():
@@ -449,6 +453,7 @@ def _catalog(con) -> tuple[list[dict], dict]:
             "made": r["made"], "cost": cost if mats else None, "complete": complete,
             "market": it.get("ah"), "q": q, "quality": QUALITY[q] if q is not None and q < len(QUALITY) else None,
             "ilvl": it.get("ilvl"), "req": it.get("req"), "slot": it.get("slot"),
+            "place": place_of(r["slot"] if "slot" in r.keys() else None, it.get("slot")),
             "cat": category(r["key"], r["prof"], it.get("cls")),
             "icon": it.get("icon") or r["icon"],
             "crafters": crafters[r["key"]],
@@ -456,8 +461,31 @@ def _catalog(con) -> tuple[list[dict], dict]:
     return out, items
 
 
+RECIPE_SLOT_RE = re.compile(r"^(INVTYPE_[A-Z0-9_]{1,30}|WEAPON|2HWEAPON)$")
+# Shop filter "Slot": enchants have their own slot (recipes.slot), items theirs (items.slot); robes count as chest
+# and one-hand weapons as weapon, like in the game.
+PLACES = [("INVTYPE_HEAD", "Head"), ("INVTYPE_NECK", "Neck"), ("INVTYPE_SHOULDER", "Shoulder"),
+          ("INVTYPE_CLOAK", "Cloak"), ("INVTYPE_CHEST", "Chest"), ("INVTYPE_BODY", "Shirt"),
+          ("INVTYPE_TABARD", "Tabard"), ("INVTYPE_WRIST", "Wrist"), ("INVTYPE_HAND", "Hands"),
+          ("INVTYPE_WAIST", "Waist"), ("INVTYPE_LEGS", "Legs"), ("INVTYPE_FEET", "Feet"),
+          ("INVTYPE_FINGER", "Finger"), ("INVTYPE_TRINKET", "Trinket"), ("WEAPON", "Weapon"),
+          ("2HWEAPON", "Two-hand weapon"), ("INVTYPE_SHIELD", "Shield"), ("INVTYPE_HOLDABLE", "Held in off hand"),
+          ("INVTYPE_RANGED", "Ranged"), ("INVTYPE_THROWN", "Thrown"), ("INVTYPE_AMMO", "Ammo"),
+          ("INVTYPE_BAG", "Bag")]
+PLACE_NAMES = dict(PLACES)
+_PLACE_ALIAS = {"INVTYPE_ROBE": "INVTYPE_CHEST", "INVTYPE_2HWEAPON": "2HWEAPON", "INVTYPE_WEAPON": "WEAPON",
+                "INVTYPE_WEAPONMAINHAND": "WEAPON", "INVTYPE_WEAPONOFFHAND": "WEAPON",
+                "INVTYPE_RANGEDRIGHT": "INVTYPE_RANGED", "INVTYPE_QUIVER": "INVTYPE_BAG"}
+
+
+def place_of(recipe_slot: str | None, item_slot: str | None) -> str | None:
+    s = recipe_slot or item_slot
+    s = _PLACE_ALIAS.get(s, s)
+    return s if s in PLACE_NAMES else None
+
+
 def shop(con, uid: str, q: str = "", profs=(), players=(), cat: str = "all", max_cost: int | None = None,
-         mine: bool = False, rarity=(), sort: str = "name", page: int = 1) -> dict:
+         mine: bool = False, rarity=(), sort: str = "name", page: int = 1, places=()) -> dict:
     allrec, _ = _catalog(con)
     has_quality = any(r["q"] is not None for r in allrec)
     ql = q.strip().lower()
@@ -476,6 +504,8 @@ def shop(con, uid: str, q: str = "", profs=(), players=(), cat: str = "all", max
         if max_cost is not None and (r["cost"] is None or r["cost"] > max_cost):
             return False
         if skip != "rarity" and rarity and r["quality"] not in rarity:
+            return False
+        if skip != "place" and places and r["place"] not in places:
             return False
         return True
 
@@ -504,6 +534,10 @@ def shop(con, uid: str, q: str = "", profs=(), players=(), cat: str = "all", max
     for r in allrec:
         if r["quality"] and keep(r, skip="rarity"):
             rarity_counts[r["quality"]] = rarity_counts.get(r["quality"], 0) + 1
+    place_counts = {}
+    for r in allrec:
+        if r["place"] and keep(r, skip="place"):
+            place_counts[r["place"]] = place_counts.get(r["place"], 0) + 1
     cat_counts = {}
     for r in allrec:
         if keep(r, skip="cat"):
@@ -515,7 +549,7 @@ def shop(con, uid: str, q: str = "", profs=(), players=(), cat: str = "all", max
     return {"rows": rows[(page - 1) * PAGE_SIZE: page * PAGE_SIZE], "total": len(rows), "page": page,
             "pages": pages, "first": (page - 1) * PAGE_SIZE + 1 if rows else 0,
             "last": min(page * PAGE_SIZE, len(rows)), "prof_counts": prof_counts,
-            "cat_counts": cat_counts, "rarity_counts": rarity_counts, "people": sorted(people.items(), key=lambda kv: kv[1].lower()),
+            "cat_counts": cat_counts, "rarity_counts": rarity_counts, "place_counts": place_counts, "people": sorted(people.items(), key=lambda kv: kv[1].lower()),
             "has_quality": has_quality, "total_all": len(allrec)}
 
 

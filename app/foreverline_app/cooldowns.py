@@ -50,8 +50,14 @@ def parse(data: dict) -> dict | None:
             d = _int(v.get("d"), 0, 90 * 86400)
             if d and d < MIN_CD:
                 continue
+            r = _int(v.get("r"), 0, 2**40) or 0
+            if d and r > time.time() + d:
+                # Craftline 0.3.8 after a PC restart: the game reported long cooldowns 2^32 ms too late
+                r = int(round(r - 4294967.296))
+                if r > time.time() + d:
+                    continue                    # still impossible: drop it
             rk = v.get("rk") if isinstance(v.get("rk"), str) and KEY_RE.match(v["rk"]) else None
-            e[key] = {"r": _int(v.get("r"), 0, 2**40) or 0, "d": d,
+            e[key] = {"r": r, "d": d,
                       "prof": v.get("prof") if v.get("prof") in PROFS else None,
                       "n": _text(v.get("n"), 80), "rk": rk}
         out[char] = e
@@ -157,5 +163,9 @@ def set_notify(con, discord_id: str, on: bool) -> None:
 
 
 def migrate(con) -> None:
+    # stored before the 0.3.8 fix (see parse): shift back by 2^32 ms, drop what is still impossible
+    now = int(time.time())
+    con.execute("UPDATE cl_cds SET r = r - 4294967 WHERE d > 0 AND r > ? + d", (now,))
+    con.execute("DELETE FROM cl_cds WHERE d > 0 AND r > ? + d", (now,))
     if "cd_dm" not in {r["name"] for r in con.execute("PRAGMA table_info(users)")}:
         con.execute("ALTER TABLE users ADD COLUMN cd_dm INTEGER")   # DM when a cooldown is ready (NULL = on)

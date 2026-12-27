@@ -278,6 +278,7 @@ def create_app(settings=None, discord: DiscordClient | None = None, icons: Icons
         profs = [p for p in qp.getlist("prof") if p in craftline.PROFS]
         players = [p for p in qp.getlist("who") if p.isdigit()]
         rarity = [r for r in qp.getlist("rarity") if r in craftline.QUALITY]
+        places = [p for p in qp.getlist("slot") if p in craftline.PLACE_NAMES]
         cat = qp.get("cat", "all") if qp.get("cat") in craftline.CATEGORY_NAMES else "all"
         sort = qp.get("sort") if qp.get("sort") in dict(craftline.SORTS) else "name"
         try:
@@ -291,7 +292,7 @@ def create_app(settings=None, discord: DiscordClient | None = None, icons: Icons
         q = qp.get("q", "")[:80]
         res = craftline.shop(con, user["discord_id"], q, profs, players, cat,
                              int(max_gold * 10000) if max_gold is not None else None,
-                             qp.get("mine") == "1", rarity, sort, pg)
+                             qp.get("mine") == "1", rarity, sort, pg, places)
 
         def link(**change):
             params = [(k, v) for k, v in qp.multi_items() if k not in change and k != "page"]
@@ -301,6 +302,7 @@ def create_app(settings=None, discord: DiscordClient | None = None, icons: Icons
             return "/craftline" + ("?" + urlencode(params) if params else "")
 
         return page(request, "shop.html", user, s=res, q=q, profs=profs, players=players, rarity=rarity,
+                    places=places, PLACES=craftline.PLACES,
                     cat=cat, sort=sort, max=qp.get("max", ""), mine=qp.get("mine") == "1", link=link,
                     PROFS=craftline.PROFS, CATEGORIES=craftline.CATEGORIES, SORTS=craftline.SORTS,
                     QUALITY=list(zip(craftline.QUALITY[:6], craftline.QUALITY_NAMES[:6])))

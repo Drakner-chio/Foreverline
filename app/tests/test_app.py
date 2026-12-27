@@ -255,6 +255,25 @@ def test_shop_filters(env):
     assert "Requires level 15" in page and "/crl Bronzene Kettenhandschuhe" in page
 
 
+def test_shop_slot_filter(env):
+    client, fake, app = env
+    login(client, fake)
+    token, _ = get_token(client)
+    data = upload_data()
+    data["chars"]["Drakner"]["profs"]["enchanting"] = {"rank": 300, "max": 300, "recipes": {"e20011": True, "e20025": True}}
+    data["recipes"]["e20011"] = {"spell": 20011, "prof": "enchanting", "name": "Armschiene - Ausdauer",
+                                 "reagents": [[2589, 1]], "slot": "INVTYPE_WRIST"}
+    data["recipes"]["e20025"] = {"spell": 20025, "prof": "enchanting", "name": "Brust - Werte",
+                                 "reagents": [[2589, 1]], "slot": "evil'slot"}
+    data["items"]["2851"]["slot"] = "INVTYPE_HAND"
+    client.post("/api/craftline/upload", json=data, headers={"Authorization": f"Bearer {token}"})
+    page = client.get("/craftline").text
+    assert "Wrist" in page and 'value="INVTYPE_HAND"' in page and "evil" not in page
+    page = client.get("/craftline?slot=INVTYPE_WRIST").text
+    assert "Armschiene - Ausdauer" in page and "Bronzene" not in page and "Brust - Werte" not in page
+    assert "Armschiene" not in client.get("/craftline?slot=INVTYPE_HAND").text
+
+
 def test_icons(env, tmp_path):
     import asyncio
     client, fake, app = env

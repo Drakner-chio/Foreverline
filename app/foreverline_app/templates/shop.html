@@ -41,6 +41,13 @@
       {% endfor %}
       {% endif %}
 
+      {% if s.place_counts|length > 1 or places %}
+      <h4>{{ t("Slot") }}</h4>
+      {% for key, name in PLACES if s.place_counts.get(key) or key in places %}
+      <label class="fbox{% if key in places %} on{% endif %}"><input type="checkbox" name="slot" value="{{ key }}"{% if key in places %} checked{% endif %}>{{ t(name) }}<span>{{ s.place_counts.get(key, 0) }}</span></label>
+      {% endfor %}
+      {% endif %}
+
       <h4>{{ t("Mat cost up to") }}</h4>
       <div class="fmax"><input type="text" inputmode="decimal" name="max" value="{{ max }}" placeholder="{{ t("any") }}" aria-label="{{ t("Mat cost up to (gold)") }}"><span>{{ t("gold") }}</span></div>
 
@@ -48,7 +55,7 @@
       <label class="fbox{% if mine %} on{% endif %}"><input type="checkbox" name="mine" value="1"{% if mine %} checked{% endif %}>{{ t("Only what I can craft") }}</label>
 
       <button class="fapply">{{ t("Apply filters") }}</button>
-      {% if profs or players or rarity or max or mine or q %}<a class="freset" href="/craftline{% if cat != 'all' %}?cat={{ cat }}{% endif %}">{{ t("Reset filters") }}</a>{% endif %}
+      {% if profs or players or rarity or places or max or mine or q %}<a class="freset" href="/craftline{% if cat != 'all' %}?cat={{ cat }}{% endif %}">{{ t("Reset filters") }}</a>{% endif %}
     </aside>
 
     <section class="shop-results">
