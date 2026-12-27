@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% from "_sim.html" import item_pic, value, logo %}
+{% from "_icons.html" import prof_icon %}
+{% block title %}{{ t("Sim history") }}{% endblock %}
+{% block main %}
+<form class="shop" method="get" action="/simline/history">
+  {% if cls %}<input type="hidden" name="cls" value="{{ cls }}">{% endif %}
+  <div class="shop-head">
+    <a class="shop-logo" href="/simline/history">{{ logo() }}<span><b>{{ t("Simline") }}</b><small>{{ t("All finished sims") }}</small></span></a>
+    <div class="shop-search">
+      <input type="search" name="q" value="{{ q }}" placeholder="{{ t("Search an item or a character …") }}" aria-label="{{ t("Search an item or a character") }}">
+      <button aria-label="{{ t("Search") }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M20 20l-4.5-4.5"/></svg></button>
+    </div>
+    <a class="shop-hello" href="/simline"><small>{{ t("Newest results") }}</small><b>{{ t("My characters") }}</b></a>
+  </div>
+  <nav class="shop-cats">
+    <a href="{{ link(cls=None, spec=None) }}"{% if not cls %} class="on"{% endif %}>{{ t("All classes") }}</a>
+    {% for key, name in CLASSES.items() if s.classes.get(key) %}<a href="{{ link(cls=key, spec=None) }}"{% if cls == key %} class="on"{% endif %}><span class="cls-{{ key|lower }}">{{ t(name) }}</span></a>
+    {% endfor %}
+    <span class="shop-group">{{ s.all }} {{ tn("sim", "sims", s.all) }}</span>
+  </nav>
+
+  <div class="shop-body">
+    <aside class="shop-filters">
+      <h4>{{ t("Whose") }}</h4>
+      <label class="fbox{% if mine %} on{% endif %}"><input type="checkbox" name="mine" value="1"{% if mine %} checked{% endif %}>{{ t("Only mine") }}</label>
+      {% if s.people|length > 1 %}{% for id, name, n in s.people %}
+      <label class="fbox{% if id in who %} on{% endif %}"><input type="checkbox" name="who" value="{{ id }}"{% if id in who %} checked{% endif %}>{{ name }}<span>{{ n }}</span></label>
+      {% endfor %}{% endif %}
+
+      <h4>{{ t("Fight") }}</h4>
+      {% for key, name in FIGHTS %}
+      <label class="fbox{% if key in fights %} on{% endif %}"><input type="checkbox" name="fight" value="{{ key }}"{% if key in fights %} checked{% endif %}>{{ t(name) }}</label>
+      {% endfor %}
+
+      {% for group in s.specs|groupby("cls") %}
+      <h4 class="cls-{{ group.grouper|lower }}">{{ t(CLASSES[group.grouper]) }}</h4>
+      {% for p in group.list %}
+      <label class="fbox{% if p.key in specs %} on{% endif %}"><input type="checkbox" name="spec" value="{{ p.key }}"{% if p.key in specs %} checked{% endif %}>{{ sim_spec(p) }}<span>{{ p.n }}</span></label>
+      {% endfor %}{% endfor %}
+
+      <button class="fapply">{{ t("Apply filters") }}</button>
+      {% if mine or who or fights or specs or q %}<a class="freset" href="/simline/history{% if cls %}?cls={{ cls }}{% endif %}">{{ t("Reset filters") }}</a>{% endif %}
+    </aside>
+
+    <section class="shop-results">
+      <div class="shop-bar">
+        <span>{% if s.total %}{{ s.first }}–{{ s.last }} {{ t("of") }} {{ s.total }} {{ t("results") }}{% else %}{{ t("No results") }}{% endif %}{% if q %} {{ t("for “") }}{{ q }}”{% endif %}</span>
+        <label class="shop-sort">{{ t("Sort") }}:
+          <select name="sort" aria-label="{{ t("Sort") }}">{% for key, name in SORTS %}<option value="{{ key }}"{% if key == sort %} selected{% endif %}>{{ t(name) }}</option>{% endfor %}</select>
+          <button class="fapply small">{{ t("Go") }}</button>
+        </label>
+      </div>
+      {% if s.rows %}
+      <div class="pgrid">
+        {% for r in s.rows %}
+        <a class="pcard q-{{ r.look.quality }}" href="/simline/history/{{ r.id }}">
+          {% if r.discord_id == user.discord_id %}<span class="pband">{{ t("Yours") }}</span>{% endif %}
+          <div class="ptile{% if r.item %} tt{% endif %}"><span class="pglow"></span><span class="pframe">{% set u = icon_url(r.look.icon) %}{% if u %}<img src="{{ u }}" alt="" width="60" height="60" loading="lazy">{% else %}{{ prof_icon("", 34) }}{% endif %}</span>{% if r.item %}{{ tooltip(r.item.id, r.item.name, r.look.q) }}{% endif %}</div>
+          <h3 class="pname sh-name"><span class="cls-{{ r.class|lower }}">{{ sim_spec(r.p) }}</span></h3>
+          <div class="pprof">{{ t(CLASSES[r.class]) }} · {{ t("Level") }} {{ r.level }}</div>
+          <div class="pprice">{{ value(r.p) }}</div>
+          <div class="pline">{% for f in r.fights %}{{ t(f.title) }}{% if not loop.last %} · {% endif %}{% else %}{{ t("by stat weights") }}{% endfor %}</div>
+          <div class="pby">{{ r.name }}{% if r.discord_id != user.discord_id %} ({{ r.player }}){% endif %}<br>{{ r.at|when }}</div>
+        </a>
+        {% endfor %}
+      </div>
+      {% if s.pages > 1 %}
+      <nav class="pager">
+        {% if s.page > 1 %}<a href="{{ link(page=s.page - 1) }}">{{ t("‹ Previous") }}</a>{% endif %}
+        {% for n in range(1, s.pages + 1) %}{% if n == s.page %}<b>{{ n }}</b>{% elif n <= 2 or n > s.pages - 2 or (n - s.page)|abs <= 2 %}<a href="{{ link(page=n) }}">{{ n }}</a>{% elif n == 3 or n == s.pages - 2 %}<span>…</span>{% endif %}{% endfor %}
+        {% if s.page < s.pages %}<a href="{{ link(page=s.page + 1) }}">{{ t("Next ›") }}</a>{% endif %}
+      </nav>
+      {% endif %}
+      {% else %}
+      <p class="empty">{% if s.all %}{{ t("Nothing matches these filters.") }}{% else %}{{ t("No sims yet. Every sim that is finished from now on appears here.") }}{% endif %}</p>
+      {% endif %}
+    </section>
+  </div>
+</form>
+
+<div class="grid">
+<section class="card">
+  <h2>{{ t("Share with the group") }}</h2>
+  <p>{% if share %}{{ t("The group sees all your sims here, with character name, gear and talents.") }}{% else %}{{ t("Only you see your sims. If you share them, the group sees all of them here, with character name, gear and talents – earlier ones, too.") }}{% endif %}</p>
+  <form method="post" action="/simline/history/share"><input type="hidden" name="csrf_token" value="{{ csrf }}">
+    {% if share %}<button class="btn" name="share" value="off">{{ t("Stop sharing") }}</button>
+    {% else %}<button class="btn" name="share" value="on">{{ t("Share my sims") }}</button>{% endif %}</form>
+</section>
+{% if all_mine %}<section class="card">
+  <h2>{{ t("Delete my sims") }}</h2>
+  <p>{{ tn("You have {n} sim here. It stays until you delete it.", "You have {n} sims here. They stay until you delete them.", all_mine) }} <span class="muted">{{ t("A single one you delete on its page.") }}</span></p>
+  <form method="post" action="/simline/history/delete"><input type="hidden" name="csrf_token" value="{{ csrf }}"><input type="hidden" name="entry" value="all">
+    <label><input type="checkbox" name="sure" value="1" required>{{ t("Yes, really all of them") }}</label>
+    <button class="btn">{{ t("Delete all my sims") }}</button></form>
+</section>{% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% from "_sim.html" import item_pic, value, logo %}
+{% from "_icons.html" import prof_icon %}
+{% block title %}{{ sim_spec(e.p) }} – {{ e.name }}{% endblock %}
+{% block main %}
+{% set f = e.f %}
+<div class="shop product">
+  <div class="shop-head slim">
+    <a class="shop-logo" href="/simline/history">{{ logo(30) }}<span><b>{{ t("Simline") }}</b></span></a>
+    <a class="back" href="/simline/history">{{ t("‹ Back to all sims") }}</a>
+  </div>
+  {% if e.fights|length > 1 %}<nav class="shop-cats">{% for x in e.fights %}<a href="/simline/history/{{ e.id }}?fight={{ x.key }}"{% if x.key == f.key %} class="on"{% endif %}>{{ t(x.title) }}</a>{% endfor %}</nav>{% endif %}
+  <div class="pp">
+    <div class="pp-pic q-{{ e.look.quality }}">
+      <div class="ptile big{% if e.item %} tt{% endif %}"><span class="pglow"></span><span class="pframe">{% set u = icon_url(e.look.icon) %}{% if u %}<img src="{{ u }}" alt="" width="114" height="114">{% else %}{{ prof_icon("", 64) }}{% endif %}</span>{% if e.item %}{{ tooltip(e.item.id, e.item.name, e.look.q) }}{% endif %}</div>
+      <p class="pp-crumb">{{ t(CLASSES[e.class]) }}{% if e.entry.race %} · {{ t(e.entry.race) }}{% endif %} · {{ t("Level") }} {{ e.level }}</p>
+      {% if e.trees %}<p class="small muted">{{ t("Talents") }}: {% for x in e.trees %}{{ x.spent }}{% if not loop.last %} / {% endif %}{% endfor %}<br>{% if e.p.own %}{{ t("The character's own talents") }}{% else %}{{ t("Usual talents for this spec, not the character's own") }}{% endif %}</p>{% endif %}
+      {% if e.entry.prof %}<p class="small muted">{% for x in e.entry.prof.split(",") %}{{ t(x) }}{% if not loop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+    </div>
+
+    <div class="pp-main">
+      <h1 class="pp-name"><span class="cls-{{ e.class|lower }}">{{ sim_spec(e.p) }}</span></h1>
+      <p class="pp-by">{{ e.name }}{% if not e.mine %} ({{ e.player }}){% endif %} · {{ e.at|when }}</p>
+      <h4>{{ t("Best set") }}{% if f.title %}: {{ t(f.title) }}{% endif %}</h4>
+      <ul class="pp-mats sh-set">
+        {% for i in f.set %}{% set l = e.looks[i.id] %}
+        <li class="q-{{ l.quality }}">{{ item_pic(i, l) }}<span class="sh-what"><span class="tt" tabindex="0"><b>{{ i.name or i.id }}</b>{{ tooltip(i.id, i.name, l.q) }}</span>{% if i.ench %}<small>{{ i.ench }}</small>{% endif %}</span><span class="mprice small muted">{{ t(SLOTS.get(i.slot, "")) }}</span></li>
+        {% endfor %}
+      </ul>
+    </div>
+
+    <aside class="pp-box">
+      <div class="pp-total">{{ value(f) }}</div>
+      {% if e.est %}<p class="small muted">{{ t("estimated by stat weights, not simmed") }}</p>{% else %}
+      {% if f.dps and f.threat %}<p class="pp-row">{{ t("Threat per second") }} <span>{{ f.threat|round|int }}</span></p>{% endif %}
+      {% if f.taken %}<p class="pp-row">{{ t("Damage taken per second") }} <span>{{ f.taken|round|int }}</span></p>{% endif %}
+      {% if f.health %}<p class="pp-row">{{ t("Health") }} <span>{{ f.health|round|int }}</span></p>{% endif %}
+      {% if f.worn and f.worn.dps and f.dps %}<p class="pp-row">{{ t("Worn at that time") }} <span>{{ f.worn.dps|round|int }} DPS</span></p>{% endif %}
+      <h4>{{ t("Buffs") }}</h4>
+      <p class="small">{% if e.buffs is none %}{{ t("The usual ones") }}{% elif e.buffs %}{% for b in e.buffs %}{{ t(b) }}{% if not loop.last %}, {% endif %}{% endfor %}{% else %}{{ t("None") }}{% endif %}</p>{% endif %}
+
+      {% if f.upgrades or f.setups %}<h4>{{ t("Worth getting") }}</h4>
+      <ul class="pp-mats">
+        {% for x in f.setups or [] %}<li><span class="sh-what"><b>{{ t("Set") }}: {{ x.name }}</b><small>{% for i in x["items"] %}{{ i.name or i.id }}{% if not loop.last %}, {% endif %}{% endfor %}</small></span><span class="mprice good">+{{ "%.1f"|format(x.gain) }} %</span></li>{% endfor %}
+        {% for i in (f.upgrades or [])[:8] %}{% set l = e.looks[i.id] %}
+        <li class="q-{{ l.quality }}">{{ item_pic(i, l, 28) }}<span class="sh-what"><span class="tt" tabindex="0"><b>{{ i.name or i.id }}</b>{{ tooltip(i.id, i.name, l.q) }}</span><small>{{ sim_source(i.src) }}</small></span><span class="mprice good">+{{ "%.1f"|format(i.gain) }} %</span></li>{% endfor %}
+      </ul>{% endif %}
+      {% if e.mine %}<form class="sh-del" method="post" action="/simline/history/delete"><input type="hidden" name="csrf_token" value="{{ csrf }}"><input type="hidden" name="entry" value="{{ e.id }}"><button class="btn">{{ t("Delete this sim") }}</button></form>{% endif %}
+    </aside>
+  </div>
+
+  <div class="shop-pad">
+    <h2>{{ t("Talents") }}</h2>
+    {% if e.trees %}<div class="sh-trees">
+      {% for x in e.trees %}<section><h4>{{ t(x.name) }} <b>{{ x.spent }}</b></h4>
+        <div class="sh-tree">{% for row in x.rows %}{% for c in row %}{% if c %}<span class="sh-tal{% if c.have %} on{% if c.have == c.max %} full{% endif %}{% endif %}"><span>{{ c.name }}</span><b>{{ c.have }}/{{ c.max }}</b></span>{% else %}<i></i>{% endif %}{% endfor %}{% endfor %}</div></section>{% endfor %}
+    </div>{% else %}<p class="muted">{{ t("Not recorded for this sim.") }}</p>{% endif %}
+
+    {% if e.others %}<h2>{{ t("Other sims of this spec") }}</h2>
+    <table class="cl-table">{% for o in e.others %}<tr><td><a href="/simline/history/{{ o.id }}">{{ o.at|when }}</a></td><td class="num">{% if o.dps %}{{ o.dps|round|int }} DPS{% elif o.threat %}{{ o.threat|round|int }} {{ t("threat/s") }}{% endif %}</td></tr>{% endfor %}</table>{% endif %}
+    <p class="small muted">{{ t("Simmed with") }} <a href="https://github.com/wowsims/forever" rel="noopener" target="_blank">WoWSims</a>{% if e.entry.sim %} {{ e.entry.sim }}{% endif %}</p>
+  </div>
+</div>
+{% endblock %}

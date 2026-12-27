@@ -7,8 +7,11 @@ import hashlib
 import hmac
 import json
 import logging
+import re
 import secrets
 import time
+from urllib.parse import urlencode
+from zoneinfo import ZoneInfo
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -19,7 +22,7 @@ from fastapi.templating import Jinja2Templates
 from starlette.middleware.sessions import SessionMiddleware
 
 from . import config as config_mod
-from . import cooldowns, craftline, gatherline, gearshare, heatline, namescore, paceline, simline
+from . import cooldowns, craftline, gatherline, gearshare, heatline, namescore, paceline, simhistory, simline
 from .db import connect, delete_user, now, purge_inactive
 from .discord import DiscordClient, DiscordError, authorize_url
 from . import craftlists, foreverdb, i18n, tooltips
@@ -69,6 +72,7 @@ def create_app(settings=None, discord: DiscordClient | None = None, icons: Icons
     craftline.MEMBERS_LIVE[0] = "cl_lists2" in live      # per-player ticks of collection lists
     simline.BUFFS[0] = "sim_buffs" in live               # ticked buffs
     simline.PICK[0] = "sim_pick" in live                 # ticks for specs and fights
+    simhistory.ON[0] = "sim_history" in live             # finished sims are kept
     cooldowns.LIVE[0] = "cl_cds" in live                 # profession cooldowns (upload, pages, DMs)
     if bot:
         bot.lists_live = "cl_lists" in live
@@ -84,6 +88,8 @@ def create_app(settings=None, discord: DiscordClient | None = None, icons: Icons
     def wanted_icons() -> list[int]:
         ids = [r[0] for r in con.execute("SELECT icon FROM items WHERE icon IS NOT NULL")]
         ids += [r[0] for r in con.execute("SELECT icon FROM recipes WHERE icon IS NOT NULL")]
+        if "sim_history" in live:      # only what the history really shows
+            ids += [r[0] for r in con.execute("SELECT icon FROM sl_icons")]
         return [int(i) for i in ids]
     discord = discord or DiscordClient(settings.discord_client_id, settings.discord_client_secret,
                                        settings.redirect_uri)
@@ -158,6 +164,8 @@ def create_app(settings=None, discord: DiscordClient | None = None, icons: Icons
         left = (r or 0) - int(time.time())
         return cooldowns.wait_text(left, i18n.current.get() == "de") if left > 0 else ""
     templates.env.globals["cd_wait"] = cd_wait
+    templates.env.filters["when"] = lambda t: datetime.fromtimestamp(t, ZoneInfo("Europe/Berlin")).strftime(
+        "%d.%m.%Y, %H:%M" if i18n.current.get() == "de" else "%Y-%m-%d %H:%M")
     templates.env.filters["date"] = lambda t: (
         datetime.fromtimestamp(t, timezone.utc).strftime("%Y-%m-%d") if t else "–")
     templates.env.globals["PROF_NAMES"] = craftline.PROF_NAMES
@@ -290,7 +298,6 @@ def create_app(settings=None, discord: DiscordClient | None = None, icons: Icons
             for k, v in change.items():
                 if v is not None:
                     params.append((k, v))
-            from urllib.parse import urlencode
             return "/craftline" + ("?" + urlencode(params) if params else "")
 
         return page(request, "shop.html", user, s=res, q=q, profs=profs, players=players, rarity=rarity,
@@ -505,6 +512,8 @@ def create_app(settings=None, discord: DiscordClient | None = None, icons: Icons
                         await bot.sync_roles({uid})
                     await bot.pump()
             asyncio.get_running_loop().create_task(tell())
+        if module == "simline" and "sim_history" in live:
+            asyncio.get_running_loop().create_task(icons.fetch_many(wanted_icons()))
         if module == "craftline":
             asyncio.get_running_loop().create_task(icons.fetch_many(wanted_icons()))
         if module in ("heatline", "gatherline"):
@@ -531,6 +540,58 @@ def create_app(settings=None, discord: DiscordClient | None = None, icons: Icons
         return page(request, "simline.html", user, chars=chars, online=simline.online(), SLOTS=simline.SLOTS,
                     pending=any(c["pending"] for c in chars), sim_dm=simline.notify_on(con, user["discord_id"]),
                     has_bot=bot is not None)
+
+    # Finished sims to look up later. Others' sims only while they share them (simhistory.VISIBLE).
+    @app.get("/simline/history", response_class=HTMLResponse)
+    async def sim_history(request: Request, user: dict = Depends(require_user)):
+        need("sim_history")
+        qp = request.query_params
+        cls = qp.get("cls", "") if qp.get("cls") in simline.CLASSES else ""
+        specs = [s for s in qp.getlist("spec") if s in simline.EN][:60]
+        fights = [f for f in dict(simhistory.FIGHTS) if f in qp.getlist("fight")]
+        who = [w for w in qp.getlist("who") if w.isdigit()][:100]
+        sort = qp.get("sort") if qp.get("sort") in dict(simhistory.SORTS) else "new"
+        q, mine_only = qp.get("q", "")[:80], qp.get("mine") == "1"
+        pg = int(qp["page"]) if re.fullmatch(r"[0-9]{1,6}", qp.get("page", "")) else 1
+        res = simhistory.search(con, user["discord_id"], cls, specs, fights, who, mine_only, q, sort, pg)
+
+        def link(**change):
+            params = [(k, v) for k, v in qp.multi_items() if k not in change and k != "page"]
+            params += [(k, v) for k, v in change.items() if v]
+            return "/simline/history" + ("?" + urlencode(params) if params else "")
+
+        return page(request, "sim_history.html", user, s=res, cls=cls, specs=specs, fights=fights, who=who, sort=sort, q=q,
+                    mine=mine_only, link=link, CLASSES=simline.CLASSES, FIGHTS=simhistory.FIGHTS, SORTS=simhistory.SORTS,
+                    share=simhistory.shares(con, user["discord_id"]), all_mine=con.execute(
+                        "SELECT COUNT(*) FROM sl_history WHERE discord_id = ?", (user["discord_id"],)).fetchone()[0])
+
+    @app.get("/simline/history/{entry}", response_class=HTMLResponse)
+    async def sim_entry(request: Request, entry: str, fight: str = "", user: dict = Depends(require_user)):
+        need("sim_history")
+        e = simhistory.detail(con, user["discord_id"], int(entry), fight) if re.fullmatch(r"[0-9]{1,15}", entry) else None
+        if not e:
+            return page(request, "message.html", user, status=404, title="Not found",
+                        text="This sim was deleted or is not shared (any more).")
+        return page(request, "sim_entry.html", user, e=e, SLOTS=simline.SLOTS, CLASSES=simline.CLASSES)
+
+    @app.post("/simline/history/share")
+    async def sim_share(request: Request, csrf_token: str = Form(""), share: str = Form(""),
+                        user: dict = Depends(require_user)):
+        need("sim_history")
+        check_csrf(request, csrf_token)
+        simhistory.set_share(con, user["discord_id"], share == "on")
+        return RedirectResponse("/simline/history", 303)
+
+    @app.post("/simline/history/delete")
+    async def sim_delete(request: Request, csrf_token: str = Form(""), entry: str = Form(""), sure: str = Form(""),
+                         user: dict = Depends(require_user)):
+        need("sim_history")
+        check_csrf(request, csrf_token)
+        if re.fullmatch(r"[0-9]{1,15}", entry):
+            simhistory.delete(con, user["discord_id"], int(entry))
+        elif entry == "all" and sure == "1":
+            simhistory.delete(con, user["discord_id"])
+        return RedirectResponse("/simline/history", 303)
 
     @app.get("/api/simline/results")
     async def simline_results(request: Request):

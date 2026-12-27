@@ -90,8 +90,8 @@
 </section>{% endif %}
 {% if 'simline' in LIVE %}<section class="card">
   <h2>{{ t("Simline") }}</h2>
-  <p><span class="big">{{ my_sims }}</span> <span class="muted">{{ t("characters") }}</span> · <a href="/simline">{{ t("show") }}</a></p>
-  <p class="small muted">{{ t("Only you see your gear and results. In the game /simline share off removes a character.") }}</p>
+  <p><span class="big">{{ my_sims }}</span> <span class="muted">{{ t("characters") }}</span> · <a href="/simline">{{ t("show") }}</a>{% if 'sim_history' in LIVE %} · <a href="/simline/history">{{ t("Sim history") }}</a>{% endif %}</p>
+  <p class="small muted">{% if 'sim_history' in LIVE %}{{ t("In the game /simline share off removes a character. What was simmed stays in the history until you delete it there; the group only sees it if you share it.") }}{% else %}{{ t("Only you see your gear and results. In the game /simline share off removes a character.") }}{% endif %}</p>
 </section>{% endif %}
 </div>
 

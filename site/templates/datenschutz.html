@@ -104,15 +104,21 @@
     Teilen ausgenommen haben: Name, Realm, Klasse, Volk, Stufe, Berufe, Talente und welche Ausrüstung er angelegt, in
     den Taschen und in der Bank hat, mit Verzauberungen{% if legal.simline_pick_live %}, und welche Skillungen und Kämpfe{% if legal.simline_buffs_live %} mit welchen Buffs{% endif %} Sie
     berechnen lassen. Hochgeladen wird das erst, wenn Sie im Spiel auf „Simulieren“ klicken{% endif %}. Daraus berechnen wir die besten Ausrüstungs-Sets und zeigen
-    sie <b>nur Ihnen selbst</b>, auf app.foreverline.de, im Spiel und im Discord. Gerechnet wird auf einem eigenen
+    sie {% if legal.simline_history_live %}Ihnen{% else %}<b>nur Ihnen selbst</b>{% endif %}, auf app.foreverline.de, im Spiel und im Discord. Gerechnet wird auf einem eigenen
     Rechner des Verantwortlichen in Deutschland. Er bekommt Klasse, Volk, Stufe, Berufe, Talente und Ausrüstung, aber
-    weder Name noch Realm noch Ihr Konto, und speichert sie nicht dauerhaft.</li>{% endif %}
+    weder Name noch Realm noch Ihr Konto, und speichert sie nicht dauerhaft.{% if legal.simline_history_live %}
+    <br><b>Sim-Verlauf:</b> jede fertige Berechnung speichern wir auf app.foreverline.de, damit Sie sie später
+    nachsehen können: Charaktername, Realm, Klasse, Volk, Stufe, Berufe, Zeitpunkt, Skillung und Talente, gewählte
+    Kämpfe und Buffs, die berechneten Sets mit Verzauberungen und Vorschlägen sowie die Ergebniswerte. Das
+    sehen <b>nur Sie selbst</b>, außer Sie schalten auf der Verlaufsseite „Mit der Gruppe teilen“ ein (Standard: aus).
+    Dann sehen die Mitglieder der Gruppe alle Ihre Einträge, auch frühere, mit Charakter- und Discord-Anzeigenamen.
+    Schalten Sie es wieder aus, sind sie sofort nur noch für Sie sichtbar.{% endif %}</li>{% endif %}
   </ul>
   <p>Zusätzlich senden wir zu jedem Upload eine kurze Prüfsumme des WoW-Account-Ordners, damit
   Uploads mehrerer WoW-Accounts auseinandergehalten werden können; der Ordnername selbst wird nicht
   übertragen.</p>
   <p><b>Wer sieht was:</b> Alle Inhalte sind nur für angemeldete Mitglieder des Gruppen-Servers
-  sichtbar, zusammen mit Ihrem Discord-Anzeigenamen{% if legal.simline_live %}; Ihre Simline-Daten sehen nur Sie selbst{% endif %}. Bei NameScore werden nur Durchschnittswerte,
+  sichtbar, zusammen mit Ihrem Discord-Anzeigenamen{% if legal.simline_live %}; Ihre Simline-Daten sehen nur Sie selbst{% if legal.simline_history_live %}, solange Sie Ihren Sim-Verlauf nicht mit der Gruppe teilen{% endif %}{% endif %}. Bei NameScore werden nur Durchschnittswerte,
   Anzahlen und Schlagworte gezeigt – nie, wer wen wie bewertet hat. Bewertete Namen sind
   Charakternamen anderer Spieler; wer sich in NameScore abgemeldet hat („Mich nicht bewerten“), wird
   nirgends angezeigt. Runs, deren Werte nicht plausibel sind, werden ausgeblendet.</p>
@@ -157,7 +163,8 @@
   {% set n.de = n.de + 1 %}<h2>{{ n.de }}. Speicherdauer und Löschen</h2>
   <p>Unter „My data“ können Sie jederzeit Ihr Konto und alle Uploads löschen. Lädt jemand 12 Monate
   lang nichts hoch, löschen wir seine Daten automatisch. NameScore-Bewertungen älter als 180 Tage
-  werden gelöscht. Ein Upload ersetzt jeweils den vorherigen Stand: Was Sie im Addon löschen, auf
+  werden gelöscht.{% if legal.simline_history_live %} Einträge im Sim-Verlauf bleiben, bis Sie sie dort einzeln oder alle löschen oder Ihr Konto
+  gelöscht wird; ein neuer Upload oder das Ausnehmen eines Charakters im Addon entfernt sie nicht.{% endif %} Ein Upload ersetzt jeweils den vorherigen Stand: Was Sie im Addon löschen, auf
   privat stellen oder nicht mehr teilen, verschwindet beim nächsten Upload auch hier.</p>
 
   {% set n.de = n.de + 1 %}<h2>{{ n.de }}. Die Foreverline-App</h2>
@@ -281,15 +288,21 @@
       {% if legal.simline_live %}<li><b>Simline:</b> for every character you use the addon on and have not excluded from
       sharing: name, realm, class, race, level, professions, talents and the gear it wears and has in bags and bank,
       with enchants{% if legal.simline_pick_live %}, and which specs and fights{% if legal.simline_buffs_live %}, with which buffs,{% endif %} you want calculated. It is only uploaded
-      when you click "Sim now" in the game{% endif %}. From this we work out the best gear sets and show them <b>only to you</b>, on app.foreverline.de,
+      when you click "Sim now" in the game{% endif %}. From this we work out the best gear sets and show them {% if legal.simline_history_live %}to you{% else %}<b>only to you</b>{% endif %}, on app.foreverline.de,
       in the game and on Discord. The computing is done on the controller's own computer in Germany. It gets class,
       race, level, professions, talents and gear, but neither name nor realm nor your account, and does not store them
-      permanently.</li>{% endif %}
+      permanently.{% if legal.simline_history_live %}
+      <br><b>Sim history:</b> we keep every finished calculation on app.foreverline.de so you can look it up later:
+      character name, realm, class, race, level, professions, time, spec and talents, chosen fights and buffs, the sets
+      found with enchants and suggestions, and the resulting numbers. <b>Only you</b> see this, unless you switch on
+      "Share with the group" on the history page (off by default). Then the members of the group see all your entries,
+      earlier ones too, with your character name and Discord display name. If you switch it off again, they are visible
+      only to you at once.{% endif %}</li>{% endif %}
     </ul>
     <p>With every upload we also send a short checksum of the WoW account folder so uploads of
     several WoW accounts can be told apart; the folder name itself is not sent.</p>
     <p><b>Who sees what:</b> everything is visible only to logged-in members of the group's server,
-    together with your Discord display name{% if legal.simline_live %}; your Simline data is visible only to you{% endif %}. NameScore only shows averages, counts and tags – never
+    together with your Discord display name{% if legal.simline_live %}; your Simline data is visible only to you{% if legal.simline_history_live %} unless you share your sim history with the group{% endif %}{% endif %}. NameScore only shows averages, counts and tags – never
     who rated whom or how. Rated names are character names of other players; anyone who opted out in
     NameScore ("don't rate me") is shown nowhere. Runs whose numbers do not add up are hidden.</p>
     <p>Legal basis is Art. 6 (1) (b) GDPR (you upload the data yourself to share it with the group);
@@ -331,7 +344,8 @@
     {% set n.en = n.en + 1 %}<h2>{{ n.en }}. Retention and deletion</h2>
     <p>Under "My data" you can delete your account and all uploads at any time. If someone uploads
     nothing for 12 months, their data is deleted automatically. NameScore ratings older than 180 days
-    are deleted. Each upload replaces the previous state: what you delete, set private or stop sharing
+    are deleted.{% if legal.simline_history_live %} Entries in the sim history stay until you delete them there, one by one or all at once, or your
+    account is deleted; a new upload or excluding a character in the addon does not remove them.{% endif %} Each upload replaces the previous state: what you delete, set private or stop sharing
     in the addon disappears here with the next upload.</p>
 
     {% set n.en = n.en + 1 %}<h2>{{ n.en }}. The Foreverline app</h2>

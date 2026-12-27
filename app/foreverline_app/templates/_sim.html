@@ -1,0 +1,4 @@
+{% from "_icons.html" import prof_icon %}
+{% macro item_pic(i, look, size=36) %}<span class="sh-pic{% if size < 36 %} small{% endif %} q-{{ look.quality }}">{% set u = icon_url(look.icon) %}{% if u %}<img src="{{ u }}" alt="" width="{{ size }}" height="{{ size }}" loading="lazy">{% else %}{{ prof_icon("", size - 14) }}{% endif %}</span>{% endmacro %}
+{% macro value(p) %}{% if p.est %}<small>{{ t("estimated") }}</small>{% elif p.dps %}{{ p.dps|round|int }} <small>DPS</small>{% else %}{{ (p.threat or 0)|round|int }} <small>{{ t("threat/s") }}</small>{% endif %}{% endmacro %}
+{% macro logo(size=38) %}<img src="/static/simline.png" alt="" width="{{ size }}" height="{{ size }}">{% endmacro %}

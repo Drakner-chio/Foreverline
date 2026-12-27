@@ -12,6 +12,7 @@ import re
 import sqlite3
 import time
 
+from . import simhistory
 from .craftline import UploadError
 
 SCHEMA = """
@@ -109,7 +110,7 @@ def parse_export(text) -> dict:
     head += "".join(f";tal.{t}={v}" for t, v in talents.items()) + f";bank={1 if f.get('bank') == '1' else 0}"
     # where an item is does not change the best set, so moving things around is no new job
     owned = sorted(i.rsplit(":", 1)[0] for i in items)
-    return {"class": cls, "level": int(level), "export": head + ";items=" + ",".join(items),
+    return {"class": cls, "level": int(level), "icons": f.get("ic"), "export": head + ";items=" + ",".join(items),
             "hash": hashlib.sha256((head + "|" + ",".join(owned)).encode()).hexdigest()[:32]}
 
 
@@ -142,6 +143,8 @@ def import_upload(con: sqlite3.Connection, uid: str, up: dict) -> dict:
                 con.execute("UPDATE sl_jobs SET state = 0, tries = 0, error = NULL, created = ? WHERE hash = ?",
                             (t, c["hash"]))
                 queued += 1
+            had = con.execute("SELECT hash FROM sl_chars WHERE discord_id = ? AND src = ? AND char = ?",
+                              (uid, up["src"], name)).fetchone()
             con.execute(
                 """INSERT INTO sl_chars (discord_id, src, char, class, level, hash, shown, uploaded)
                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
@@ -149,6 +152,9 @@ def import_upload(con: sqlite3.Connection, uid: str, up: dict) -> dict:
                      hash = excluded.hash, shown = COALESCE(excluded.shown, shown), uploaded = excluded.uploaded""",
                 (uid, up["src"], name, c["class"], c["level"], c["hash"],
                  c["hash"] if job and job["state"] == 2 else None, t))
+            simhistory.store_icons(con, c["icons"])
+            if job and job["state"] == 2 and (not had or had["hash"] != c["hash"]):   # simmed before, for another character
+                simhistory.record(con, c["hash"], (uid, name))
         # characters no longer in the file, or no longer shared
         marks = ",".join("?" * len(up["chars"])) or "''"
         con.execute(f"DELETE FROM sl_chars WHERE discord_id = ? AND src = ? AND char NOT IN ({marks})",
@@ -205,6 +211,7 @@ def finish(con, job: str, data) -> bool:
                          (json.dumps(res, ensure_ascii=False, separators=(",", ":")), t, job)).rowcount > 0
         if ok:
             con.execute("UPDATE sl_chars SET shown = hash WHERE hash = ?", (job,))
+            simhistory.record(con, job)
         con.execute("COMMIT")
     except BaseException:
         con.execute("ROLLBACK")
@@ -239,7 +246,7 @@ def of_user(con, uid: str) -> list[dict]:
 
 def _nameless(p: dict) -> dict:
     """Without the names of items and enchants: the game knows them itself."""
-    p = dict(p)
+    p = {k: v for k, v in p.items() if k != "talents"}
     for k in ("set", "upgrades"):
         p[k] = [{a: b for a, b in i.items() if a not in ("name", "ench")} for i in p.get(k) or []]
     p["setups"] = [{**s, "items": [{a: b for a, b in i.items() if a != "name"} for i in s.get("items") or []]} for s in p.get("setups") or []]

@@ -10,7 +10,8 @@ LANGS = ("en", "de")
 current: ContextVar[str] = ContextVar("lang", default="en")
 
 # English for keys that are not plain English text (sentence endings that differ by language)
-EN: dict[str, str] = {"~upload_end": ".", "~reload_end": "."}
+EN: dict[str, str] = {"~upload_end": ".", "~reload_end": ".", "NightElf": "Night Elf", "Scourge": "Undead",
+                      "WindshaperSkyborne": "Skyborne", "HighOrderSkyborne": "Skyborne"}
 
 DE: dict[str, str] = {
     # ---- frame
@@ -83,6 +84,49 @@ DE: dict[str, str] = {
     "Trinket 1": "Schmuck 1",
     "Trinket 2": "Schmuck 2",
     "level": "Stufe",
+    # Simline history
+    "Sim history": "Sim-Verlauf", "All finished sims": "Alle fertigen Sims",
+    "Search an item or a character …": "Item oder Charakter suchen …", "Search an item or a character": "Item oder Charakter suchen",
+    "Newest results": "Neueste Ergebnisse", "All classes": "Alle Klassen", "sim": "Sim", "sims": "Sims",
+    "Whose": "Von wem", "Only mine": "Nur meine", "Fight": "Kampf", "Dungeon cleave": "Dungeon-Cleave",
+    "Newest first": "Neueste zuerst", "Oldest first": "Älteste zuerst", "Highest value": "Höchster Wert",
+    "Yours": "Deine", "estimated": "geschätzt", "by stat weights": "nach Stat-Gewichtung",
+    "No sims yet. Every sim that is finished from now on appears here.": "Noch keine Sims. Jede Sim, die ab jetzt fertig wird, erscheint hier.",
+    "Share with the group": "Mit der Gruppe teilen",
+    "The group sees all your sims here, with character name, gear and talents.": "Die Gruppe sieht hier alle deine Sims, mit Charaktername, Ausrüstung und Talenten.",
+    "Only you see your sims. If you share them, the group sees all of them here, with character name, gear and talents – earlier ones, too.": "Deine Sims siehst nur du. Wenn du sie teilst, sieht die Gruppe hier alle, mit Charaktername, Ausrüstung und Talenten – auch frühere.",
+    "Stop sharing": "Nicht mehr teilen", "Share my sims": "Meine Sims teilen",
+    "Delete my sims": "Meine Sims löschen", "Delete all my sims": "Alle meine Sims löschen", "Delete this sim": "Diese Sim löschen",
+    "You have {n} sim here. It stays until you delete it.": "Du hast hier {n} Sim. Sie bleibt, bis du sie löschst.",
+    "You have {n} sims here. They stay until you delete them.": "Du hast hier {n} Sims. Sie bleiben, bis du sie löschst.",
+    "A single one you delete on its page.": "Eine einzelne löschst du auf ihrer Seite.",
+    "Yes, really all of them": "Ja, wirklich alle",
+    "This sim was deleted or is not shared (any more).": "Diese Sim wurde gelöscht oder wird nicht (mehr) geteilt.",
+    "‹ Back to all sims": "‹ Zurück zu allen Sims", "Talents": "Talente",
+    "The character's own talents": "Eigene Talente des Charakters",
+    "Usual talents for this spec, not the character's own": "Übliche Talente für diese Skillung, nicht die eigenen",
+    "Threat per second": "Bedrohung pro Sekunde", "Damage taken per second": "Erlittener Schaden pro Sekunde", "Health": "Gesundheit",
+    "Worn at that time": "Damals getragen", "Buffs": "Buffs", "The usual ones": "Die üblichen", "None": "Keine",
+    "Not recorded for this sim.": "Bei dieser Sim nicht gespeichert.", "Other sims of this spec": "Weitere Sims dieser Skillung",
+    "In the game /simline share off removes a character. What was simmed stays in the history until you delete it there; the group only sees it if you share it.": "Im Spiel entfernt /simline share off einen Charakter. Was gesimt wurde, bleibt im Verlauf, bis du es dort löschst; die Gruppe sieht es nur, wenn du es teilst.",
+    "Arms": "Waffen", "Fury": "Furor", "Protection": "Schutz", "Discipline": "Disziplin", "Holy": "Heilig", "Shadow": "Schatten",
+    "Balance": "Gleichgewicht", "Feral Combat": "Wilder Kampf", "Restoration": "Wiederherstellung", "Retribution": "Vergeltung",
+    "Beast Mastery": "Tierherrschaft", "Marksmanship": "Treffsicherheit", "Survival": "Überleben",
+    "Assassination": "Meucheln", "Combat": "Kampf", "Subtlety": "Täuschung", "Arcane": "Arkan", "Fire": "Feuer", "Frost": "Frost",
+    "Affliction": "Gebrechen", "Demonology": "Dämonologie", "Destruction": "Zerstörung",
+    "Elemental": "Elementar", "Enhancement": "Verstärkung",
+    "Fortitude": "Seelenstärke", "Divine Spirit": "Göttlicher Willen", "Arcane Intellect": "Arkane Intelligenz",
+    "Mark of the Wild": "Mal der Wildnis", "Leader of the Pack": "Rudelführer", "Moonkin Aura": "Moonkin-Aura",
+    "Faerie Fire": "Feenfeuer", "Blessing of Kings": "Segen der Könige", "Blessing of Might": "Segen der Macht",
+    "Blessing of Wisdom": "Segen der Weisheit", "Judgement of Wisdom": "Richturteil der Weisheit",
+    "Strength of Earth": "Stärke der Erde", "Windfury": "Windzorn", "Grace of Air": "Anmut der Lüfte", "Mana Spring": "Manaquelle",
+    "Battle Shout": "Schlachtruf", "Sunder Armor": "Rüstung zerreißen", "Demoralizing Shout": "Demoralisierungsruf",
+    "Expose Armor": "Rüstung schwächen", "Trueshot Aura": "Volltreffer-Aura", "Hunter's Mark": "Mal des Jägers",
+    "Curse of Elements": "Fluch der Elemente", "Curse of Recklessness": "Fluch der Tollkühnheit", "Blood Pact": "Blutpakt",
+    "Food": "Essen", "Weapon oil or stone": "Waffenöl oder -stein", "Flask": "Fläschchen",
+    "Elixirs and scrolls": "Elixiere und Schriftrollen", "Potions and bombs": "Tränke und Bomben",
+    "Human": "Mensch", "NightElf": "Nachtelf", "Dwarf": "Zwerg", "Gnome": "Gnom", "Scourge": "Untoter", "Undead": "Untoter",
+    "WindshaperSkyborne": "Himmelsgeborener", "HighOrderSkyborne": "Himmelsgeborener",
     # classes, ways of moving
     "Warrior": "Krieger", "Paladin": "Paladin", "Hunter": "Jäger", "Rogue": "Schurke", "Priest": "Priester",
     "Shaman": "Schamane", "Mage": "Magier", "Warlock": "Hexenmeister", "Druid": "Druide",

@@ -64,3 +64,7 @@ simline_pick_live: true
 # Simline ab 0.7: gewählte Buffs werden mitgeschickt. Zusammen mit "sim_buffs" in LIVE umstellen, nachdem Alex den Text
 # bestätigt hat (bestätigt am 25.12.2026).
 simline_buffs_live: true
+
+# Simline-Verlauf: jede fertige Sim bleibt gespeichert, Teilen mit der Gruppe freiwillig. Zusammen mit "sim_history" in
+# LIVE umstellen, nachdem Alex den Text bestätigt hat.
+simline_history_live: false
