@@ -86,7 +86,8 @@ Seit Simline 0.6 wird nur auf Klick im Spiel gesimt; der Export trägt dann `n` 
 `simline_pick_live` in `legal.yml` (an seit 25.12.2026, Text von Alex bestätigt); aus = Häkchen werden verworfen und alles gerechnet. Fertige Sims werden nicht mehr von selbst erneuert.
 Seit Simline 0.7 kommen die gewählten Buffs mit (`rb` Raid, `db` Dungeon, `none` = keine). Schalter `sim_buffs` in `LIVE` +
 `simline_buffs_live` in `legal.yml` (an seit 25.12.2026, Text von Alex bestätigt); aus = Buffs werden verworfen.
-**Sim-Verlauf** (`simhistory.py`, `/simline/history`, Tabelle `sl_history`, Craftline-Look): jede fertige Sim je Skillung, eingetragen in
+**Sim-Verlauf** (`simhistory.py`, seit 27.12.2026 Teil der einen Seite `/simline`: oben eigene Charaktere mit Status, darunter alle Sims; `simline.html` ist nur noch
+die Seite bei Schalter aus; Einzelseite `/simline/history/{id}`, Tabelle `sl_history`, Craftline-Look): jede fertige Sim je Skillung, eingetragen in
 `finish()`; bleibt bis zum Löschen (einzeln, alle, mit dem Konto). Andere sehen Einträge nur bei `users.sim_share` (Standard aus) – die
 einzige Regel dafür ist `simhistory.VISIBLE`, jede Abfrage muss sie benutzen. Nie rückwirkend füllen, Gelöschtes darf ein neuer Upload
 nicht zurückbringen. Talente und Item-Symbole kommen ab Simline 0.9 (`talents` im Ergebnis, `ic` im Export → `sl_icons`), Talentbäume in

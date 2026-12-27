@@ -2,3 +2,37 @@
 {% macro item_pic(i, look, size=36) %}<span class="sh-pic{% if size < 36 %} small{% endif %} q-{{ look.quality }}">{% set u = icon_url(look.icon) %}{% if u %}<img src="{{ u }}" alt="" width="{{ size }}" height="{{ size }}" loading="lazy">{% else %}{{ prof_icon("", size - 14) }}{% endif %}</span>{% endmacro %}
 {% macro value(p) %}{% if p.est %}<small>{{ t("estimated") }}</small>{% elif p.dps %}{{ p.dps|round|int }} <small>DPS</small>{% else %}{{ (p.threat or 0)|round|int }} <small>{{ t("threat/s") }}</small>{% endif %}{% endmacro %}
 {% macro logo(size=38) %}<img src="/static/simline.png" alt="" width="{{ size }}" height="{{ size }}">{% endmacro %}
+{% macro setrows(list) %}{% for s in list or [] %}
+        <tr><td><b>{{ t("Set") }}: {{ s.name }}</b> ({{ s.n }} {{ t("set pieces") }})<br><span class="small muted">{% for i in s["items"] %}{{ i.name or i.id }}{% if i.src %} – {{ sim_source(i.src) }}{% endif %}{% if not loop.last %}<br>{% endif %}{% endfor %}</span></td><td class="num sim-up">+{{ "%.1f"|format(s.gain) }} %</td></tr>{% endfor %}{% endmacro %}
+
+{# a character's newest result, spec by spec #}
+{% macro profiles(c) %}
+  {% for p in c.result.profiles %}
+  <details>
+    <summary><b>{{ sim_spec(p) }}</b>
+      {% if p.err %}<span class="muted">{{ t("no result") }}</span>
+      {% elif p.est %}<span class="muted">{{ t("estimated by stat weights, not simmed") }}</span>
+      {% elif p.dps %}<span>{{ p.dps|round|int }} DPS</span>
+      {% else %}<span>{{ p.threat|round|int }} {{ t("threat/s") }} · {{ p.taken|round|int }} {{ t("damage/s taken") }} · {{ p.health|round|int }} {{ t("health") }}</span>{% endif %}
+      {% if p.upgrades %}<span class="sim-up">+{{ "%.1f"|format(p.upgrades[0].gain) }} % {{ t("possible") }}</span>{% endif %}
+    </summary>
+    {% if p.err %}<p class="small muted">{{ p.err }}</p>{% else %}
+    <div class="sim-cols">
+      <div><h3>{{ t("Best set") }}{% if not p.est %}: {{ t(sim_fight(p)) }}{% endif %}</h3><table class="list">{% for i in p.set %}
+        <tr><td class="muted small">{{ t(SLOTS.get(i.slot, "")) }}</td><td>{{ i.name or i.id }}{% if i.ench %}<br><span class="small muted">{{ i.ench }}</span>{% endif %}</td></tr>{% endfor %}</table></div>
+      {% if p.upgrades or p.setups %}<div><h3>{{ t("Worth getting") }}</h3><table class="list">{{ setrows(p.setups) }}{% for i in p.upgrades %}
+        <tr><td>{{ i.name or i.id }}<br><span class="small muted">{{ sim_source(i.src) }}</span></td><td class="num sim-up">+{{ "%.1f"|format(i.gain) }} %</td></tr>{% endfor %}</table></div>{% endif %}
+    </div>
+    {% for d in sim_scenes(p) %}
+    <div class="sim-cols sim-scene">
+      <div><h3>{{ t(d.title) }}: {% if d.dps %}{{ d.dps|round|int }} DPS{% else %}{{ d.threat|round|int }} {{ t("threat/s") }}{% endif %}</h3>
+      {% if d.other %}<p class="small muted">{{ t("Different from the first set:") }}</p><table class="list">{% for i in d.other %}
+        <tr><td class="muted small">{{ t(SLOTS.get(i.slot, "")) }}</td><td>{{ i.name or i.id }}{% if i.ench %}<br><span class="small muted">{{ i.ench }}</span>{% endif %}</td></tr>{% endfor %}</table>
+      {% else %}<p class="small muted">{{ t("The first set is the best one here, too.") }}</p>{% endif %}</div>
+      {% if d.upgrades or d.setups %}<div><h3>{{ t("Worth getting for dungeons") }}</h3><table class="list">{{ setrows(d.setups) }}{% for i in d.upgrades[:6] %}
+        <tr><td>{{ i.name or i.id }}<br><span class="small muted">{{ sim_source(i.src) }}</span></td><td class="num sim-up">+{{ "%.1f"|format(i.gain) }} %</td></tr>{% endfor %}</table></div>{% endif %}
+    </div>
+    {% endfor %}{% endif %}
+  </details>
+  {% endfor %}
+{% endmacro %}

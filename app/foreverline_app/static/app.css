@@ -309,7 +309,6 @@ a.plain:hover{text-decoration:underline}
 .sim-scene{border-top:1px solid var(--line);margin-top:10px}
 
 /* Simline history, in Craftline's shop look */
-.sim-hist{font-size:14px;margin-left:12px;vertical-align:middle}
 .shop-logo img{border-radius:7px}
 .sh-name{min-height:0}
 .sh-pic{flex:none;display:inline-flex;align-items:center;justify-content:center;box-sizing:content-box;width:36px;height:36px;color:var(--qc);background:linear-gradient(160deg,#2a2f3a,#14171d);border:1px solid var(--qc);border-radius:4px;overflow:hidden}
@@ -330,3 +329,12 @@ a.plain:hover{text-decoration:underline}
 .sh-tal b{font:600 12px var(--display);text-align:right}
 .sh-tal.on{color:var(--text);border-color:#1eff00;background:#13200f}.sh-tal.on b{color:#1eff00}
 .sh-tal.full{border-color:var(--gold);background:#231d0e}.sh-tal.full b{color:var(--gold)}
+.sh-h{font-size:18px;margin:4px 0 8px}
+.sh-chars{list-style:none;margin:0 0 22px;padding:0}
+.sh-chars li{padding:9px 12px;margin-bottom:5px;background:var(--sh-card);border:1px solid var(--sh-edge);border-radius:3px}
+.sh-chars p{margin:4px 0}
+.sh-char{display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline}
+.sh-state{margin-left:auto;font-size:14px}
+.sh-state a{margin-left:10px}
+.sh-how{margin-bottom:22px}
+@media (max-width:720px){.sh-page .shop-filters{order:2}}

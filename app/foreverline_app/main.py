@@ -536,18 +536,30 @@ def create_app(settings=None, discord: DiscordClient | None = None, icons: Icons
         return JSONResponse(out)
 
     # -------------------------------------------------------------- Simline
+    # One page: your characters with what is being simmed, below it all finished sims with filters.
     @app.get("/simline", response_class=HTMLResponse)
     async def simline_page(request: Request, user: dict = Depends(require_user)):
         need("simline")
-        chars = simline.of_user(con, user["discord_id"])     # only your own
-        return page(request, "simline.html", user, chars=chars, online=simline.online(), SLOTS=simline.SLOTS,
-                    pending=any(c["pending"] for c in chars), sim_dm=simline.notify_on(con, user["discord_id"]),
-                    has_bot=bot is not None)
+        uid = user["discord_id"]
+        chars = simline.of_user(con, uid)     # only your own
+        about = dict(chars=chars, online=simline.online(), SLOTS=simline.SLOTS, pending=any(c["pending"] for c in chars),
+                     sim_dm=simline.notify_on(con, uid), has_bot=bot is not None)
+        if "sim_history" not in live:
+            return page(request, "simline.html", user, **about)
+        kept = {(r["char"], r["hash"]) for r in con.execute("SELECT DISTINCT char, hash FROM sl_history WHERE discord_id = ?", (uid,))}
+        for c in chars:
+            c["usable"] = bool(c["result"]) and any(not p.get("err") for p in c["result"]["profiles"])
+            c["kept"] = any(name == c["char"] for name, _ in kept)
+            c["now_kept"] = (c["char"], c["shown"]) in kept
+        return sim_history(request, user, about)
 
     # Finished sims to look up later. Others' sims only while they share them (simhistory.VISIBLE).
-    @app.get("/simline/history", response_class=HTMLResponse)
-    async def sim_history(request: Request, user: dict = Depends(require_user)):
+    @app.get("/simline/history")
+    async def sim_history_moved(request: Request, user: dict = Depends(require_user)):   # was a page of its own for an hour
         need("sim_history")
+        return RedirectResponse("/simline" + (f"?{request.url.query}" if request.url.query else ""), 303)
+
+    def sim_history(request: Request, user: dict, about: dict) -> HTMLResponse:
         qp = request.query_params
         cls = qp.get("cls", "") if qp.get("cls") in simline.CLASSES else ""
         specs = [s for s in qp.getlist("spec") if s in simline.EN][:60]
@@ -561,10 +573,10 @@ def create_app(settings=None, discord: DiscordClient | None = None, icons: Icons
         def link(**change):
             params = [(k, v) for k, v in qp.multi_items() if k not in change and k != "page"]
             params += [(k, v) for k, v in change.items() if v]
-            return "/simline/history" + ("?" + urlencode(params) if params else "")
+            return "/simline" + ("?" + urlencode(params) if params else "")
 
         return page(request, "sim_history.html", user, s=res, cls=cls, specs=specs, fights=fights, who=who, sort=sort, q=q,
-                    mine=mine_only, link=link, CLASSES=simline.CLASSES, FIGHTS=simhistory.FIGHTS, SORTS=simhistory.SORTS,
+                    mine=mine_only, link=link, plain=not (cls or specs or fights or who or q or mine_only or pg > 1), **about, CLASSES=simline.CLASSES, FIGHTS=simhistory.FIGHTS, SORTS=simhistory.SORTS,
                     share=simhistory.shares(con, user["discord_id"]), all_mine=con.execute(
                         "SELECT COUNT(*) FROM sl_history WHERE discord_id = ?", (user["discord_id"],)).fetchone()[0])
 
@@ -583,7 +595,7 @@ def create_app(settings=None, discord: DiscordClient | None = None, icons: Icons
         need("sim_history")
         check_csrf(request, csrf_token)
         simhistory.set_share(con, user["discord_id"], share == "on")
-        return RedirectResponse("/simline/history", 303)
+        return RedirectResponse("/simline", 303)
 
     @app.post("/simline/history/delete")
     async def sim_delete(request: Request, csrf_token: str = Form(""), entry: str = Form(""), sure: str = Form(""),
@@ -594,7 +606,7 @@ def create_app(settings=None, discord: DiscordClient | None = None, icons: Icons
             simhistory.delete(con, user["discord_id"], int(entry))
         elif entry == "all" and sure == "1":
             simhistory.delete(con, user["discord_id"])
-        return RedirectResponse("/simline/history", 303)
+        return RedirectResponse("/simline", 303)
 
     @app.get("/api/simline/results")
     async def simline_results(request: Request):

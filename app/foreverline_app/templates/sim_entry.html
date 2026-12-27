@@ -6,8 +6,8 @@
 {% set f = e.f %}
 <div class="shop product">
   <div class="shop-head slim">
-    <a class="shop-logo" href="/simline/history">{{ logo(30) }}<span><b>{{ t("Simline") }}</b></span></a>
-    <a class="back" href="/simline/history">{{ t("‹ Back to all sims") }}</a>
+    <a class="shop-logo" href="/simline">{{ logo(30) }}<span><b>{{ t("Simline") }}</b></span></a>
+    <a class="back" href="/simline">{{ t("‹ Back to all sims") }}</a>
   </div>
   {% if e.fights|length > 1 %}<nav class="shop-cats">{% for x in e.fights %}<a href="/simline/history/{{ e.id }}?fight={{ x.key }}"{% if x.key == f.key %} class="on"{% endif %}>{{ t(x.title) }}</a>{% endfor %}</nav>{% endif %}
   <div class="pp">

@@ -87,7 +87,7 @@ def test_deleted_stays_deleted_and_account(tmp_path):
         up(c, h, {"Testo Sterone-Forever": EXPORT})            # the same state again brings nothing back
         assert not ids(c.get(HIST).text)
         up(c, h, {"Testo Sterone-Forever": EXPORT, "Twin-Forever": EXPORT})    # simmed before: straight into the history
-        assert "Twin" in c.get(HIST).text and "Testo" not in c.get(HIST).text
+        assert len(ids(c.get(HIST).text)) == 1 and ids(c.get(HIST + "?q=twin").text) and not ids(c.get(HIST + "?q=testo").text)
         assert c.post("/me/delete", data={"csrf_token": csrf, "confirm": "yes"}).status_code in (200, 303)
         user(c, fake)
         assert not ids(c.get(HIST).text)
@@ -110,6 +110,32 @@ def test_click_brings_an_old_result_into_the_history(tmp_path):
         work(c, work(c).json()["id"] + "/result", result())
         assert len(ids(c.get(HIST).text)) == 1
         assert up(c, h, {"Testo Sterone-Forever": new}).json()["queued"] == 0
+
+
+def test_one_page(tmp_path):
+    c, fake, app = make(tmp_path, LIVE)
+    with c:
+        h, _ = user(c, fake)
+        assert "How it works" in c.get("/simline").text
+        up(c, h, {"Testo Sterone-Forever": EXPORT})
+        page = c.get("/simline").text
+        assert "Next in the queue" in page and 'http-equiv="refresh"' in page
+        assert 'http-equiv="refresh"' not in c.get("/simline?q=x").text        # not while someone filters
+        job = work(c).json()["id"]
+        work(c, job + "/result", result())
+        page = c.get("/simline").text
+        assert "Newest sim" in page and "<details>" not in page and ids(page) == ["1"] and "refresh" not in page
+        assert "/simline?mine=1&amp;q=Testo%20Sterone" in page or "/simline?mine=1&amp;q=Testo+Sterone" in page
+        r = c.get(HIST + "?mine=1&q=testo", follow_redirects=False)
+        assert r.status_code == 303 and r.headers["location"] == "/simline?mine=1&q=testo"
+        app_con = c.post(HIST + "/delete", data={"csrf_token": re.search(r'csrf_token" value="([^"]+)', page).group(1), "entry": "1"})
+        assert app_con.status_code == 200 and "<details>" in app_con.text      # the newest result stays readable
+        # only failures: one line instead of a list
+        up(c, h, {"Bank-Forever": EXPORT.replace("level=60", "level=1")})
+        bad = {"result": {**RESULT, "profiles": [{"key": "cat", "name": "Katze", "err": "x"}]}}
+        work(c, work(c).json()["id"] + "/result", bad)
+        page = c.get("/simline").text
+        assert "Bank" in page and "no result" in page and "<details>" not in page and "Cat" not in page
 
 
 def test_filters(tmp_path):

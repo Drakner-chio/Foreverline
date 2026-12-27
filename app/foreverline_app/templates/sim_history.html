@@ -1,17 +1,18 @@
 {% extends "base.html" %}
-{% from "_sim.html" import item_pic, value, logo %}
+{% from "_sim.html" import value, logo, profiles with context %}
 {% from "_icons.html" import prof_icon %}
-{% block title %}{{ t("Sim history") }}{% endblock %}
+{% block title %}{{ t("Simline") }}{% endblock %}
+{% block head %}{% if pending and plain %}<meta http-equiv="refresh" content="30">{% endif %}{% endblock %}
 {% block main %}
-<form class="shop" method="get" action="/simline/history">
+<form class="shop sh-page" method="get" action="/simline">
   {% if cls %}<input type="hidden" name="cls" value="{{ cls }}">{% endif %}
   <div class="shop-head">
-    <a class="shop-logo" href="/simline/history">{{ logo() }}<span><b>{{ t("Simline") }}</b><small>{{ t("All finished sims") }}</small></span></a>
+    <a class="shop-logo" href="/simline">{{ logo() }}<span><b>{{ t("Simline") }}</b><small>{{ t("your best sets") }}</small></span></a>
     <div class="shop-search">
       <input type="search" name="q" value="{{ q }}" placeholder="{{ t("Search an item or a character …") }}" aria-label="{{ t("Search an item or a character") }}">
       <button aria-label="{{ t("Search") }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M20 20l-4.5-4.5"/></svg></button>
     </div>
-    <a class="shop-hello" href="/simline"><small>{{ t("Newest results") }}</small><b>{{ t("My characters") }}</b></a>
+    <a class="shop-hello" href="#share"><small>{{ t("Sharing") }}: {{ t("on") if share else t("off") }}</small><b>{{ t("Settings") }}</b></a>
   </div>
   <nav class="shop-cats">
     <a href="{{ link(cls=None, spec=None) }}"{% if not cls %} class="on"{% endif %}>{{ t("All classes") }}</a>
@@ -40,10 +41,41 @@
       {% endfor %}{% endfor %}
 
       <button class="fapply">{{ t("Apply filters") }}</button>
-      {% if mine or who or fights or specs or q %}<a class="freset" href="/simline/history{% if cls %}?cls={{ cls }}{% endif %}">{{ t("Reset filters") }}</a>{% endif %}
+      {% if mine or who or fights or specs or q %}<a class="freset" href="/simline{% if cls %}?cls={{ cls }}{% endif %}">{{ t("Reset filters") }}</a>{% endif %}
     </aside>
 
     <section class="shop-results">
+      {% if plain %}
+      {% if not online and pending %}<p class="warn">{{ t("The computer that sims is not reachable right now. Your characters stay in the queue.") }}</p>{% endif %}
+      {% if chars %}
+      <h2 class="sh-h">{{ t("My characters") }}</h2>
+      <ul class="sh-chars">{% for c in chars %}
+        <li class="sim">
+          <div class="sh-char"><b class="cls-{{ c.class|lower }}">{{ c.name }}</b> <span class="muted small">{{ t(c.class_name) }} · {{ t("level") }} {{ c.level }}</span>
+            <span class="sh-state">{% if c.state == 0 %}⏳ {% if c.ahead %}{{ tn("In the queue, {n} job before it", "In the queue, {n} jobs before it", c.ahead) }}{% else %}{{ t("Next in the queue") }}{% endif %}
+            {% elif c.state == 1 %}⚙️ {{ t("Being simmed") }}{% if c.total %}: {{ c.done }} / {{ c.total }}{% endif %}
+            {% elif c.state == 3 %}<span class="warn">{{ t("The sim did not work. Click “Sim now” in the game again to retry.") }}</span>
+            {% elif c.usable %}{{ t("Newest sim") }}: {{ c.finished|when }}
+            {% else %}<span class="muted">{{ t("no result") }}</span>{% endif %}
+            {% if c.kept %}<a href="{{ '/simline?' ~ {'mine': '1', 'q': c.name}|urlencode }}">{{ t("show its sims") }}</a>{% endif %}</span></div>
+          {% if c.usable %}
+          {% if not c.result.bank %}<p class="small warn">{{ t("Bank not seen yet: open it once in the game, then sim again.") }}</p>{% endif %}
+          {% if c.result.unknown %}<p class="small muted">{{ tn("{n} item is not known to WoWSims.", "{n} items are not known to WoWSims.", c.result.unknown|length) }}</p>{% endif %}
+          {% if not c.now_kept %}{{ profiles(c) }}{% endif %}
+          {% endif %}
+        </li>{% endfor %}
+      </ul>
+      {% else %}
+      <div class="sh-how"><h2 class="sh-h">{{ t("How it works") }}</h2>
+      <ol class="steps">
+        <li>{{ t("In the settings of the Foreverline app: tick “Install the Simline addon”. Then start WoW once more.") }}</li>
+        <li>{{ t("In the game: open your bank once, then the window with") }} <code>/simline</code>. {{ t("Tick what you want simmed and click “Sim now”.") }}</li>
+        <li>{{ t("The game tells you when to reload again. Then /simline shows your sets.") }}</li>
+      </ol>
+      <p class="small"><a href="/me">{{ t("Foreverline app") }}</a></p></div>
+      {% endif %}
+      <h2 class="sh-h">{{ t("Sim history") }}</h2>
+      {% endif %}
       <div class="shop-bar">
         <span>{% if s.total %}{{ s.first }}–{{ s.last }} {{ t("of") }} {{ s.total }} {{ t("results") }}{% else %}{{ t("No results") }}{% endif %}{% if q %} {{ t("for “") }}{{ q }}”{% endif %}</span>
         <label class="shop-sort">{{ t("Sort") }}:
@@ -80,7 +112,7 @@
 </form>
 
 <div class="grid">
-<section class="card">
+<section class="card" id="share">
   <h2>{{ t("Share with the group") }}</h2>
   <p>{% if share %}{{ t("The group sees all your sims here, with character name, gear and talents.") }}{% else %}{{ t("Only you see your sims. If you share them, the group sees all of them here, with character name, gear and talents – earlier ones, too.") }}{% endif %}</p>
   <form method="post" action="/simline/history/share"><input type="hidden" name="csrf_token" value="{{ csrf }}">
@@ -94,5 +126,14 @@
     <label><input type="checkbox" name="sure" value="1" required>{{ t("Yes, really all of them") }}</label>
     <button class="btn">{{ t("Delete all my sims") }}</button></form>
 </section>{% endif %}
+{% if has_bot %}<section class="card">
+  <h2>{{ t("Discord") }}</h2>
+  <p>{% if sim_dm %}{{ t("The bot sends you a direct message when a sim is done.") }}{% else %}{{ t("The bot can send you a direct message when a sim is done.") }}{% endif %}
+  <span class="muted">{{ t("In Discord /sim show shows your sets, only to you.") }}</span></p>
+  <form method="post" action="/simline/notify"><input type="hidden" name="csrf_token" value="{{ csrf }}">
+    {% if sim_dm %}<button class="btn" name="dm" value="off">{{ t("No direct messages") }}</button>
+    {% else %}<button class="btn" name="dm" value="on">{{ t("Send me direct messages") }}</button>{% endif %}</form>
+</section>{% endif %}
 </div>
+<p class="small muted">{{ t("Simmed with") }} <a href="https://github.com/wowsims/forever" rel="noopener" target="_blank">WoWSims</a> · {{ t("Raid: one boss, about 3 minutes, full raid buffs and consumables. Dungeon: a boss for 60 seconds or four targets for 30. Which buffs count you choose in the game. Healers and characters below level 60 are estimated.") }}</p>
 {% endblock %}

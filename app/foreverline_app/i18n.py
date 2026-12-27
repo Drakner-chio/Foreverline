@@ -85,9 +85,10 @@ DE: dict[str, str] = {
     "Trinket 2": "Schmuck 2",
     "level": "Stufe",
     # Simline history
-    "Sim history": "Sim-Verlauf", "All finished sims": "Alle fertigen Sims",
+    "Sim history": "Sim-Verlauf", "Newest sim": "Neueste Sim", "show its sims": "Sims anzeigen",
+    "Sharing": "Teilen", "on": "an", "off": "aus", "Settings": "Einstellungen",
     "Search an item or a character …": "Item oder Charakter suchen …", "Search an item or a character": "Item oder Charakter suchen",
-    "Newest results": "Neueste Ergebnisse", "All classes": "Alle Klassen", "sim": "Sim", "sims": "Sims",
+    "All classes": "Alle Klassen", "sim": "Sim", "sims": "Sims",
     "Whose": "Von wem", "Only mine": "Nur meine", "Fight": "Kampf", "Dungeon cleave": "Dungeon-Cleave",
     "Newest first": "Neueste zuerst", "Oldest first": "Älteste zuerst", "Highest value": "Höchster Wert",
     "Yours": "Deine", "estimated": "geschätzt", "by stat weights": "nach Stat-Gewichtung",
