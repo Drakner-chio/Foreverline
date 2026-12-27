@@ -121,6 +121,7 @@ func TOC(iface string) []byte {
 	}
 	return []byte("## Interface: " + iface + "\n" +
 		"## Title: Foreverline Data\n" +
+		"## Category: Foreverline\n" +
 		"## Notes: Data from foreverline.de, written by the Foreverline app. Do not edit.\n" +
 		"## Author: Foreverline\n" +
 		"ForeverlineData.lua\n")
