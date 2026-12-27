@@ -93,6 +93,25 @@ def test_deleted_stays_deleted_and_account(tmp_path):
         assert not ids(c.get(HIST).text)
 
 
+def test_click_brings_an_old_result_into_the_history(tmp_path):
+    c, fake, app = make(tmp_path)
+    old = EXPORT.replace(";items=", ";n=100;items=")
+    with c:
+        h, _ = user(c, fake)
+        up(c, h, {"Testo Sterone-Forever": old})
+        work(c, work(c).json()["id"] + "/result", {"result": RESULT})
+    c, fake, app = make(tmp_path, LIVE)
+    with c:
+        h, _ = user(c, fake)
+        assert up(c, h, {"Testo Sterone-Forever": old}).json()["queued"] == 0          # no click, no sim
+        new = old.replace("n=100", "n=99999999999")
+        assert up(c, h, {"Testo Sterone-Forever": new}).json()["queued"] == 1
+        assert "Arcanite Reaper" in c.get("/simline").text                             # the old one shows meanwhile
+        work(c, work(c).json()["id"] + "/result", result())
+        assert len(ids(c.get(HIST).text)) == 1
+        assert up(c, h, {"Testo Sterone-Forever": new}).json()["queued"] == 0
+
+
 def test_filters(tmp_path):
     c, fake, app = make(tmp_path, LIVE)
     with c:

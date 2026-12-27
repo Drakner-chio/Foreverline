@@ -110,7 +110,7 @@ def parse_export(text) -> dict:
     head += "".join(f";tal.{t}={v}" for t, v in talents.items()) + f";bank={1 if f.get('bank') == '1' else 0}"
     # where an item is does not change the best set, so moving things around is no new job
     owned = sorted(i.rsplit(":", 1)[0] for i in items)
-    return {"class": cls, "level": int(level), "icons": f.get("ic"), "export": head + ";items=" + ",".join(items),
+    return {"class": cls, "level": int(level), "icons": f.get("ic"), "clicked": int(f["n"]) if re.match(r"^[0-9]{1,12}$", f.get("n", "")) else 0, "export": head + ";items=" + ",".join(items),
             "hash": hashlib.sha256((head + "|" + ",".join(owned)).encode()).hexdigest()[:32]}
 
 
@@ -135,13 +135,17 @@ def import_upload(con: sqlite3.Connection, uid: str, up: dict) -> dict:
     con.execute("BEGIN")
     try:
         for name, c in up["chars"].items():
-            job = con.execute("SELECT state FROM sl_jobs WHERE hash = ?", (c["hash"],)).fetchone()
+            job = con.execute("SELECT state, finished, result FROM sl_jobs WHERE hash = ?", (c["hash"],)).fetchone()
             if not job:
                 con.execute("INSERT INTO sl_jobs (hash, export, created) VALUES (?, ?, ?)", (c["hash"], c["export"], t))
                 queued += 1
             elif job["state"] == 3:      # failed before: a new upload is a new try
                 con.execute("UPDATE sl_jobs SET state = 0, tries = 0, error = NULL, created = ? WHERE hash = ?",
                             (t, c["hash"]))
+                queued += 1
+            elif simhistory.ON[0] and job["state"] == 2 and c["clicked"] > (job["finished"] or 0) and '"talents":' not in job["result"]:
+                # clicked again, and the result is from before the history: sim it once more so it gets there
+                con.execute("UPDATE sl_jobs SET state = 0, tries = 0, error = NULL, created = ? WHERE hash = ?", (t, c["hash"]))
                 queued += 1
             had = con.execute("SELECT hash FROM sl_chars WHERE discord_id = ? AND src = ? AND char = ?",
                               (uid, up["src"], name)).fetchone()
