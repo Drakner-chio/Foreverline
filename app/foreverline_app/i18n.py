@@ -86,6 +86,7 @@ DE: dict[str, str] = {
     "level": "Stufe",
     # Simline history
     "Sim history": "Sim-Verlauf", "Newest sim": "Neueste Sim", "show its sims": "Sims anzeigen",
+    "Next rank": "Nächster Rang",
     "Sharing": "Teilen", "on": "an", "off": "aus", "Settings": "Einstellungen",
     "Search an item or a character …": "Item oder Charakter suchen …", "Search an item or a character": "Item oder Charakter suchen",
     "All classes": "Alle Klassen", "sim": "Sim", "sims": "Sims",

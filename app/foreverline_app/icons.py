@@ -22,7 +22,7 @@ SOURCE = "https://wago.tools/api/casc/{id}?download"
 RETRY_MISSING = 7 * 86400
 SIZE = 64
 PAUSE = 1.5            # seconds between two downloads
-BATCH = 40             # at most this many per run; the rest follows in the next run
+BATCH = 120            # at most this many per run; the rest follows in the next run
 
 
 class RateLimited(Exception):

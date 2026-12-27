@@ -35,7 +35,7 @@ def test_kept_shared_and_deleted(tmp_path):
         page = c.get(HIST).text
         assert "Testo Sterone" in page and "1029" in page and ids(page) == ["1"]     # nothing for the spec that failed
         one = c.get(HIST + "/1").text
-        assert "Arcanite Reaper" in one and "q-epic" in one and "Improved Heroic Strike" in one and "3/3" in one
+        assert "Arcanite Reaper" in one and "q-epic" in one and "Improved Heroic Strike" in one and "3/3" in one and "by 3 Rage" in one and "<path" in one
         assert "Cleave Helm" not in one and "Cleave Helm" in c.get(HIST + "/1?fight=pack").text
         assert "<b>X</b>" not in one
 
@@ -166,10 +166,21 @@ def test_off_until_live(tmp_path):
         assert not ids(c.get(HIST).text)
 
 
+def test_talent_data():
+    for cls, trees in simhistory.TREES.items():
+        for tree in trees:
+            places = {tuple(t["at"]) for t in tree["t"]}
+            assert len(places) == len(tree["t"])
+            for t in tree["t"]:
+                assert len(t["en"]) == len(t["de"]) == t["max"] and t["icon"] > 0 and all(t["n"]) and t["at"][1] < 4, t
+                assert not t["need"] or tuple(t["need"]) in places
+                assert not any(x in text for text in t["en"] + t["de"] for x in "$|@{\\"), t
+
+
 def test_trees():
     for cls, trees in simhistory.TREES.items():
         assert cls in simline.CLASSES and len(trees) == 3
-        full = "-".join("".join(str(t[3]) for t in tree["t"]) for tree in trees)
-        assert all(x["spent"] == sum(t[3] for t in tree["t"]) for x, tree in zip(simhistory.trees(cls, full), trees))
+        full = "-".join("".join(str(t["max"]) for t in tree["t"]) for tree in trees)
+        assert all(x["spent"] == sum(t["max"] for t in tree["t"]) for x, tree in zip(simhistory.trees(cls, full), trees))
     for bad in (None, "", "1-1-1-1", "9" * 40, "²", "abc"):
         assert simhistory.trees("WARRIOR", bad) is None

@@ -2,7 +2,7 @@
 
 An entry belongs to the person whose character it was. Others in the group see it only while that person shares
 their sims (users.sim_share, off by default). Entries stay until they are deleted, or go with the account.
-Talent trees (names and places) come from WoWSims (MIT licence), see talents.json.
+Talent trees come from WoWSims (MIT licence) and the game's own tables: tools/talents.py writes talents.json.
 """
 from __future__ import annotations
 
@@ -204,8 +204,26 @@ def search(con, uid: str, cls: str = "", specs=(), fights=(), who=(), mine: bool
             "first": (page - 1) * PER_PAGE + 1, "last": (page - 1) * PER_PAGE + len(rows)}
 
 
+CELL = 62       # pixels per talent; app.css draws the grid with the same
+
+
+def _arrow(a, b) -> str:
+    """The way from a talent to the one that needs it, as an SVG path ending in an arrowhead."""
+    half, icon = CELL // 2, 22
+    (r1, c1), (r2, c2) = a, b
+    x1, y1, x2, y2 = c1 * CELL + half, r1 * CELL + half, c2 * CELL + half, r2 * CELL + half
+    if r1 == r2:
+        d = 1 if x2 > x1 else -1
+        tip = x2 - d * icon
+        return f"M{x1 + d * icon} {y1}H{tip - d * 5}M{tip - d * 7} {y1 - 5}L{tip} {y1}L{tip - d * 7} {y1 + 5}"
+    tip = y2 - icon
+    side = f"M{x1} {y1 + icon}V{tip - 5}" if c1 == c2 else f"M{x1 + (icon if x2 > x1 else -icon)} {y1}H{x2}V{tip - 5}"
+    return side + f"M{x2 - 5} {tip - 7}L{x2} {tip}L{x2 + 5} {tip - 7}"
+
+
 def trees(cls: str, talents: str | None) -> list[dict] | None:
-    """The talent trees with the points spent, as rows of cells. None when the text does not fit the class."""
+    """The talent trees with the points spent, as rows of cells with icon and texts, and the arrows between them.
+    None when the text does not fit the class."""
     if not talents or cls not in TREES or not re.fullmatch(r"[0-9-]+", str(talents)):
         return None
     parts, out = talents.split("-"), []
@@ -215,15 +233,26 @@ def trees(cls: str, talents: str | None) -> list[dict] | None:
         pts = parts[n] if n < len(parts) else ""
         if len(pts) > len(tree["t"]):
             return None
-        rows = [[None] * 4 for _ in range(max(t[1] for t in tree["t"]) + 1)]
+        rows = [[None] * 4 for _ in range(max(t["at"][0] for t in tree["t"]) + 1)]
         spent = 0
-        for i, (name, row, col, most) in enumerate(tree["t"]):
-            have = min(int(pts[i]) if i < len(pts) else 0, most)
+        for i, t in enumerate(tree["t"]):
+            have = min(int(pts[i]) if i < len(pts) else 0, t["max"])
             spent += have
-            if col < 4:
-                rows[row][col] = {"name": name, "have": have, "max": most}
-        out.append({"name": tree["name"], "spent": spent, "rows": rows})
+            rows[t["at"][0]][t["at"][1]] = {**t, "have": have}
+        arrows = []
+        for t in tree["t"]:
+            if t["need"]:
+                first = rows[t["need"][0]][t["need"][1]]
+                arrows.append({"d": _arrow(t["need"], t["at"]), "on": bool(first) and first["have"] == first["max"]})
+        out.append({"name": tree["name"], "spent": spent, "rows": rows, "arrows": sorted(arrows, key=lambda a: a["on"]),
+                    "w": 4 * CELL, "h": len(rows) * CELL})
     return out
+
+
+def talent_icons(con: sqlite3.Connection) -> list[int]:
+    """Icons of the classes that are in the history."""
+    return [t["icon"] for r in con.execute("SELECT class FROM sl_history GROUP BY class ORDER BY MAX(at) DESC")
+            for tree in TREES.get(r[0], []) for t in tree["t"]]
 
 
 def buffs(entry: dict, fight: str) -> list[str] | None:

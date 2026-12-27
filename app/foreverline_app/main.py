@@ -91,6 +91,7 @@ def create_app(settings=None, discord: DiscordClient | None = None, icons: Icons
         ids += [r[0] for r in con.execute("SELECT icon FROM recipes WHERE icon IS NOT NULL")]
         if "sim_history" in live:      # only what the history really shows
             ids += [r[0] for r in con.execute("SELECT icon FROM sl_icons")]
+            ids += simhistory.talent_icons(con)
         return [int(i) for i in ids]
     discord = discord or DiscordClient(settings.discord_client_id, settings.discord_client_secret,
                                        settings.redirect_uri)

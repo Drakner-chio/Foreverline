@@ -3,7 +3,7 @@
 {% from "_icons.html" import prof_icon %}
 {% block title %}{{ sim_spec(e.p) }} – {{ e.name }}{% endblock %}
 {% block main %}
-{% set f = e.f %}
+{% set f = e.f %}{% set de = 1 if lang == "de" else 0 %}
 <div class="shop product">
   <div class="shop-head slim">
     <a class="shop-logo" href="/simline">{{ logo(30) }}<span><b>{{ t("Simline") }}</b></span></a>
@@ -53,7 +53,10 @@
     <h2>{{ t("Talents") }}</h2>
     {% if e.trees %}<div class="sh-trees">
       {% for x in e.trees %}<section><h4>{{ t(x.name) }} <b>{{ x.spent }}</b></h4>
-        <div class="sh-tree">{% for row in x.rows %}{% for c in row %}{% if c %}<span class="sh-tal{% if c.have %} on{% if c.have == c.max %} full{% endif %}{% endif %}"><span>{{ c.name }}</span><b>{{ c.have }}/{{ c.max }}</b></span>{% else %}<i></i>{% endif %}{% endfor %}{% endfor %}</div></section>{% endfor %}
+        <div class="sh-tree"><svg width="{{ x.w }}" height="{{ x.h }}" viewBox="0 0 {{ x.w }} {{ x.h }}" aria-hidden="true">{% for a in x.arrows %}<path d="{{ a.d }}"{% if a.on %} class="on"{% endif %}/>{% endfor %}</svg>
+          <div class="sh-grid">{% for row in x.rows %}{% for c in row %}{% if c %}<span class="sh-tal tt{% if c.have %} on{% if c.have == c.max %} full{% endif %}{% endif %} col{{ loop.index }}" tabindex="0">{% set u = icon_url(c.icon) %}{% if u %}<img src="{{ u }}" alt="{{ c.n[de] }}" width="40" height="40" loading="lazy">{% else %}<i>{{ c.n[de][:3] }}</i>{% endif %}<b>{{ c.have }}/{{ c.max }}</b>
+            <span class="wow-tt" role="tooltip"><span class="tt-l tt-title"><span class="c-white">{{ c.n[de] }}</span></span><span class="tt-l"><span class="c-white">{{ t("Rank") }} {{ c.have }}/{{ c.max }}</span></span>
+              <span class="tt-l"><span class="c-gold">{{ c[lang][c.have - 1 if c.have else 0] }}</span></span>{% if c.have and c.have < c.max %}<span class="tt-l sh-next"><span class="c-white">{{ t("Next rank") }}:</span></span><span class="tt-l"><span class="c-gold">{{ c[lang][c.have] }}</span></span>{% endif %}</span></span>{% else %}<span></span>{% endif %}{% endfor %}{% endfor %}</div></div></section>{% endfor %}
     </div>{% else %}<p class="muted">{{ t("Not recorded for this sim.") }}</p>{% endif %}
 
     {% if e.others %}<h2>{{ t("Other sims of this spec") }}</h2>
