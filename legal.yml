@@ -66,5 +66,5 @@ simline_pick_live: true
 simline_buffs_live: true
 
 # Simline-Verlauf: jede fertige Sim bleibt gespeichert, Teilen mit der Gruppe freiwillig. Zusammen mit "sim_history" in
-# LIVE umstellen, nachdem Alex den Text bestätigt hat.
-simline_history_live: false
+# LIVE umgestellt, Text von Alex am 27.12.2026 bestätigt.
+simline_history_live: true

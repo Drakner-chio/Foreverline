@@ -90,5 +90,5 @@ Seit Simline 0.7 kommen die gewählten Buffs mit (`rb` Raid, `db` Dungeon, `none
 `finish()`; bleibt bis zum Löschen (einzeln, alle, mit dem Konto). Andere sehen Einträge nur bei `users.sim_share` (Standard aus) – die
 einzige Regel dafür ist `simhistory.VISIBLE`, jede Abfrage muss sie benutzen. Nie rückwirkend füllen, Gelöschtes darf ein neuer Upload
 nicht zurückbringen. Talente und Item-Symbole kommen ab Simline 0.9 (`talents` im Ergebnis, `ic` im Export → `sl_icons`), Talentbäume in
-`talents.json` (aus WoWSims). Schalter: `sim_history` in `LIVE` + `simline_history_live` in `legal.yml`, erst nach Alex' Ja zum Text.
+`talents.json` (aus WoWSims). Schalter: `sim_history` in `LIVE` + `simline_history_live` in `legal.yml` (an seit 27.12.2026, Text von Alex bestätigt).
 Seit Simline 0.8: `setups` je Kampf (Sets, denen höchstens 3 Teile fehlen); Aufträge laufen mit voller Genauigkeit (`fast: false`).
