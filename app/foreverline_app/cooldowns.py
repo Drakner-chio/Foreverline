@@ -90,6 +90,18 @@ def label(n: str | None, many: bool) -> str:
 
 def group(rows: list) -> list[dict]:
     """Same character, profession and full cooldown, ready within 120 s → one entry."""
+    # Shared cooldowns (all transmutes): same character, profession and length and the same name before the ':'
+    # share one timer – the newest time is the real one (older ones are from before the last use).
+    def prefix(r):
+        n = r["n"] or ""
+        return n.split(":")[0].strip() if ":" in n else None
+    newest: dict = {}
+    for r in rows:
+        k = (r["char"], r["prof"], r["d"], prefix(r))
+        if k[3] and r["d"]:
+            newest[k] = max(newest.get(k, 0), r["r"])
+    rows = [dict(r, r0=r["r"], r=newest.get((r["char"], r["prof"], r["d"], prefix(r)), r["r"]))
+            if prefix(r) and r["d"] else dict(r, r0=r["r"]) for r in rows]
     out: list[dict] = []
     for r in sorted(rows, key=lambda r: (r["char"], r["prof"] or "", r["d"] or 0, r["r"])):
         g = out[-1] if out else None
@@ -119,17 +131,21 @@ def everyone(con) -> list[dict]:
 
 
 def due(con, now: int | None = None) -> list[dict]:
-    """Groups that got ready and were not told yet (only recent ones)."""
+    """Groups that got ready and were not told yet (only recent ones). Shared timers count as one (see group)."""
     now = now or int(time.time())
-    rows = list(con.execute(SELECT + " WHERE c.r > ? AND c.r <= ? AND (c.told IS NULL OR c.told < c.r)",
-                            (now - RECENT, now)))
-    return group(rows)
+    out = []
+    for g in group(list(con.execute(SELECT))):
+        if not (now - RECENT < g["r"] <= now):
+            continue
+        if any(r["told"] is None or r["told"] < g["r"] for r in g["rows"]):
+            out.append(g)
+    return out
 
 
 def mark_told(con, g: dict) -> None:
     for r in g["rows"]:
-        con.execute("UPDATE cl_cds SET told = r WHERE account_id = ? AND char = ? AND key = ?",
-                    (r["account_id"], r["char"], r["key"]))
+        con.execute("UPDATE cl_cds SET told = ? WHERE account_id = ? AND char = ? AND key = ?",
+                    (g["r"], r["account_id"], r["char"], r["key"]))
 
 
 def wait_text(sec: int, de: bool) -> str:

@@ -360,3 +360,17 @@ def test_cooldowns(tmp_path):
         # /me switch
         client.post("/me/cooldowns", data={"csrf_token": csrf1, "dm": "on"})
         assert cooldowns.notify_on(bot.con, "1")
+
+
+def test_cooldowns_shared_timer():
+    from foreverline_app import cooldowns
+    now = int(time.time())
+    base = {"char": "Dina-Forever", "prof": "alchemy", "d": 86400, "rk": None, "discord_id": "1", "player": "Dani",
+            "account_id": "A", "told": None}
+    rows = [dict(base, key="s1", r=now - 100, n="Transmutieren: Feuer zu Erde"),
+            dict(base, key="s2", r=now + 3600, n="Transmutieren: Arkanit"),
+            dict(base, key="i3", r=0, n="Salzstreuer", d=10800)]
+    g = cooldowns.group(rows)
+    trans = [x for x in g if x["name"] == "Transmutieren"]
+    assert len(trans) == 1 and trans[0]["r"] == now + 3600      # one shared timer, the newest time
+    assert len(g) == 2

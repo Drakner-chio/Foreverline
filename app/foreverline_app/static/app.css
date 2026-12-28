@@ -293,7 +293,8 @@ a.plain:hover{text-decoration:underline}
 .cd{display:inline-block;font-size:.78rem;padding:1px 7px;margin:3px 4px 0 0;border-radius:9px;
   background:#2a2f3a;color:#c9ced8;white-space:nowrap}
 .cd.ready{background:#1f3a24;color:#6fdc7e}
-.prof-who .cd{display:block;width:max-content}
+.prof-who{min-width:0}
+.prof-who .cd{align-self:flex-start;max-width:100%;white-space:normal;overflow-wrap:anywhere}
 .pp-crafters .cd{margin-left:8px}
 
 /* Simline */
