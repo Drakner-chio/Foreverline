@@ -90,18 +90,24 @@ def label(n: str | None, many: bool) -> str:
 
 def group(rows: list) -> list[dict]:
     """Same character, profession and full cooldown, ready within 120 s → one entry."""
-    # Shared cooldowns (all transmutes): same character, profession and length and the same name before the ':'
-    # share one timer – the newest time is the real one (older ones are from before the last use).
+    # Shared cooldowns (all transmutes): same character and profession and the same name before the ':' share
+    # one timer – the newest time is the real one (older ones are from before the last use). The length can be
+    # missing on some of them (never seen on cooldown), so it is not part of the key.
     def prefix(r):
         n = r["n"] or ""
         return n.split(":")[0].strip() if ":" in n else None
     newest: dict = {}
     for r in rows:
-        k = (r["char"], r["prof"], r["d"], prefix(r))
-        if k[3] and r["d"]:
-            newest[k] = max(newest.get(k, 0), r["r"])
-    rows = [dict(r, r0=r["r"], r=newest.get((r["char"], r["prof"], r["d"], prefix(r)), r["r"]))
-            if prefix(r) and r["d"] else dict(r, r0=r["r"]) for r in rows]
+        if prefix(r):
+            k = (r["char"], r["prof"], prefix(r))
+            r0, d0 = newest.get(k, (0, None))
+            newest[k] = (max(r0, r["r"] or 0), max(d0 or 0, r["d"] or 0) or None)
+    def shared(r):
+        if not prefix(r):
+            return dict(r, r0=r["r"])
+        rr, dd = newest[(r["char"], r["prof"], prefix(r))]
+        return dict(r, r0=r["r"], r=rr, d=dd)
+    rows = [shared(r) for r in rows]
     out: list[dict] = []
     for r in sorted(rows, key=lambda r: (r["char"], r["prof"] or "", r["d"] or 0, r["r"])):
         g = out[-1] if out else None

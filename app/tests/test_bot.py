@@ -367,7 +367,7 @@ def test_cooldowns_shared_timer():
     now = int(time.time())
     base = {"char": "Dina-Forever", "prof": "alchemy", "d": 86400, "rk": None, "discord_id": "1", "player": "Dani",
             "account_id": "A", "told": None}
-    rows = [dict(base, key="s1", r=now - 100, n="Transmutieren: Feuer zu Erde"),
+    rows = [dict(base, key="s1", r=now - 100, n="Transmutieren: Feuer zu Erde", d=None),
             dict(base, key="s2", r=now + 3600, n="Transmutieren: Arkanit"),
             dict(base, key="i3", r=0, n="Salzstreuer", d=10800)]
     g = cooldowns.group(rows)
