@@ -351,3 +351,10 @@ a.plain:hover{text-decoration:underline}
 .shop-pad:has(.sh-trees){position:relative}
 @media (max-width:720px){.sh-tal.tt .wow-tt{width:236px;transform:none;left:-9px}
 .sh-tal.col2.tt .wow-tt{left:-71px}.sh-tal.col3.tt .wow-tt{left:-133px}.sh-tal.col4.tt .wow-tt{left:-195px}}
+
+/* QR code to the app (hidden on phones) */
+.qr-card{display:flex;gap:18px;align-items:center;margin:28px 0 0;padding:16px 18px;border:1px solid #263041;
+  border-radius:12px;background:#111722;max-width:560px}
+.qr-card img{background:#fff;border-radius:8px;padding:6px;flex:none}
+.qr-card p{margin:4px 0 0}
+@media (max-width:760px),(pointer:coarse){.qr-card{display:none}}

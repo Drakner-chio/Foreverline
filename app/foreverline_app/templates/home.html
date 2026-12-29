@@ -12,4 +12,5 @@
   {% if 'gearshare' in LIVE %}<a class="card tile c-gearshare" href="/gearshare"><h2>{{ t("GearShare") }}</h2><p>{{ t("Who wants what from which boss, and where items drop.") }}</p><span class="big">{{ counts.wishes }}</span> <span class="muted">{{ t("wishes") }}</span></a>{% endif %}
   {% if 'simline' in LIVE %}<a class="card tile c-simline" href="/simline"><h2>{{ t("Simline") }}</h2><p>{{ t("The best sets from your own bags and bank, simmed for every spec.") }}</p><span class="big">{{ counts.sims }}</span> <span class="muted">{{ tn("character of yours", "characters of yours", counts.sims) }}</span></a>{% endif %}
 </div>
+{% include "_qr.html" %}
 {% endblock %}

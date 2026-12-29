@@ -435,6 +435,10 @@ DE: dict[str, str] = {
     "Unknown origin": "Herkunft unbekannt",
     "World drop": "Weltdrop",
     "Vendor": "Händler",
+    "QR code for app.foreverline.de": "QR-Code für app.foreverline.de",
+    "On your phone": "Auf dem Handy",
+    "Scan the code with your phone's camera to open app.foreverline.de there. Log in with Discord, then it stays logged in for a week.":
+        "Scanne den Code mit der Handykamera, dann öffnet sich app.foreverline.de dort. Mit Discord anmelden, danach bleibst du eine Woche angemeldet.",
     "Slot": "Platz", "Cloak": "Rücken", "Weapon": "Waffe", "Two-hand weapon": "Zweihandwaffe",
     "Shield": "Schild", "Held in off hand": "In Schildhand geführt", "Thrown": "Wurfwaffe",
     "Ammo": "Munition", "Bag": "Tasche",

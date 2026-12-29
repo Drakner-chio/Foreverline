@@ -111,6 +111,7 @@ def upload_data(account="ACC1", chars=None, items=None):
 def test_login_page_and_access_denied_for_non_members(env):
     client, fake, app = env
     assert "Log in with Discord" in client.get("/").text
+    assert "/static/qr-app.svg" in client.get("/").text and client.get("/static/qr-app.svg").status_code == 200
     r = login(client, fake, uid="9", guilds=("123",))
     assert r.status_code == 403
     assert app.state.con.execute("SELECT COUNT(*) FROM users").fetchone()[0] == 0  # nothing stored
