@@ -358,3 +358,40 @@ a.plain:hover{text-decoration:underline}
 .qr-card img{background:#fff;border-radius:8px;padding:6px;flex:none}
 .qr-card p{margin:4px 0 0}
 @media (max-width:760px),(pointer:coarse){.qr-card{display:none}}
+
+/* ---------- phones (nothing here changes the PC view) ---------- */
+.ftog,.ftog-btn{display:none}
+@media (max-width:640px){
+  .wrap{padding:0 14px}
+  main.wrap{padding-top:16px;padding-bottom:40px}
+  h1{font-size:1.6rem}
+  /* menu: one row you swipe sideways instead of three rows */
+  .top-in{flex-wrap:wrap;row-gap:4px}
+  .nav{flex-wrap:nowrap;overflow-x:auto;width:100%;margin-left:0;padding-bottom:4px;scrollbar-width:none;
+    -webkit-overflow-scrolling:touch}
+  .nav::-webkit-scrollbar{display:none}
+  .nav a,.nav .link{white-space:nowrap;flex:none;padding:8px 10px}
+  /* tables scroll sideways instead of pushing the page wider */
+  table.list,.cl-table{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}
+  /* GearShare wish list: item on top, price and who below */
+  table.list.gs-plan{display:table}
+  table.gs-plan tr{display:grid;grid-template-columns:1fr auto;gap:4px 10px;padding:8px 0;border-bottom:1px solid var(--line,#263041)}
+  table.gs-plan td{display:block;border:0;padding:0}
+  table.gs-plan td.wish-item{grid-column:1/-1}
+  table.gs-plan td.gs-price{order:2;text-align:right}
+  /* Craftline */
+  .shop-head{gap:10px}
+  .shop-hello{flex:1 1 30%;min-width:0}
+  .ftog-btn{display:block;text-align:center;padding:10px;border:1px solid #2b3445;border-radius:10px;
+    font-weight:600;cursor:pointer;margin-bottom:10px}
+  .ftog:checked+.ftog-btn{border-color:var(--accent,#4fc3f7);color:var(--accent,#4fc3f7)}
+  .ftog:not(:checked)~.shop-filters{display:none}
+  .pgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .pcard{padding:10px}
+  .ptile{height:76px}
+  .pname{font-size:.95rem}
+  .prof-grid{grid-template-columns:1fr}
+  .prof-rows{padding:6px 12px 10px}
+  .prof-rows li{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr) auto;gap:10px}
+  .qr-card{display:none}
+}

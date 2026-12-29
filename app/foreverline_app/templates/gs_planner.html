@@ -11,7 +11,7 @@
 {% for g in p.groups %}
 <section class="card">
   <h2>{{ t(g.instance) }}{% if g.boss %} <span class="muted">› {{ t(g.boss) }}</span>{% endif %}</h2>
-  <table class="list">
+  <table class="list gs-plan">
     {% for it in g.entries %}
     <tr><td class="wish-item">{% set u = icon_url(it.icon) %}{% if u %}<img src="{{ u }}" alt="" width="28" height="28" loading="lazy">{% endif %}
         <span class="tt" tabindex="0"><b class="{% if it.q is not none %}q-{{ ['poor','common','uncommon','rare','epic','legendary'][it.q] if it.q < 6 else 'epic' }}{% endif %}">{% if it.craft %}<a class="plain" href="/craftline/recipe/{{ it.craft.key }}">{{ it.name }}</a>{% else %}{{ it.name }}{% endif %}</b>{{ tooltip(it.item, it.name, it.q, [t(it.slot)] if it.slot else []) }}</span>

@@ -435,6 +435,7 @@ DE: dict[str, str] = {
     "Unknown origin": "Herkunft unbekannt",
     "World drop": "Weltdrop",
     "Vendor": "Händler",
+    "Filters": "Filter",
     "QR code for app.foreverline.de": "QR-Code für app.foreverline.de",
     "On your phone": "Auf dem Handy",
     "Scan the code with your phone's camera to open app.foreverline.de there. Log in with Discord, then it stays logged in for a week.":

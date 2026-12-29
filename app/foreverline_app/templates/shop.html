@@ -23,6 +23,10 @@
   </nav>
 
   <div class="shop-body">
+    {# phones only: filters fold away behind this button (pure CSS, the checkbox has no name and is not sent) #}
+    {% set nf = profs|length + players|length + rarity|length + places|length + (1 if max else 0) + (1 if mine else 0) %}
+    <input type="checkbox" id="ftog" class="ftog"{% if nf %} checked{% endif %}>
+    <label for="ftog" class="ftog-btn">{{ t("Filters") }}{% if nf %} ({{ nf }}){% endif %}</label>
     <aside class="shop-filters">
       <h4>{{ t("Professions") }}</h4>
       {% for p in PROFS if s.prof_counts.get(p) %}
