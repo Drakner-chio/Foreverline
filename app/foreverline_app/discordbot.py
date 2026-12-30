@@ -52,6 +52,16 @@ CREATE TABLE IF NOT EXISTS bot_events (
     created      INTEGER NOT NULL,
     state        INTEGER NOT NULL DEFAULT 0          -- 0 waiting, 1 posted, 2 no channel
 );
+CREATE TABLE IF NOT EXISTS bot_polls (               -- "Katze oder Freundin?" rounds (only vote totals)
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    channel      TEXT NOT NULL,
+    message      TEXT NOT NULL,
+    started      INTEGER NOT NULL,
+    ends         INTEGER NOT NULL,
+    cat          INTEGER,
+    gf           INTEGER,
+    done         INTEGER NOT NULL DEFAULT 0          -- 0 running, 1 counted, 2 message gone
+);
 """
 
 # ------------------------------------------------------------------ NameScore ranks (as in the addon)
@@ -397,10 +407,13 @@ COMMANDS = [
         {"type": 1, "name": "notify", "description": "Direct message when a sim is done",
          "options": [{"type": 3, "name": "state", "description": "on or off", "required": True,
                       "choices": [{"name": "on", "value": "on"}, {"name": "off", "value": "off"}]}]}]},
+    {"name": "katze", "description": "Katze oder Freundin? Startet eine neue Abstimmung",
+     "options": [{"type": 4, "name": "stunden", "description": "Wie lange abgestimmt wird (Standard 24)",
+                  "min_value": 1, "max_value": 168}]},
     {"name": "foreverline", "description": "Foreverline bot settings", "default_member_permissions": str(1 << 5),
      "options": [{"type": 1, "name": "channel", "description": "Admin: post an addon's news in this channel",
                   "options": [{"type": 3, "name": "addon", "description": "Which addon", "required": True,
-                               "choices": [{"name": a, "value": a} for a in ADDONS + ["all"]]},
+                               "choices": [{"name": a, "value": a} for a in ADDONS + ["all", "katze"]]},
                               {"type": 5, "name": "off", "description": "Stop posting for this addon"}]},
                  {"type": 1, "name": "info", "description": "Admin: post (or update) an addon's card here and pin it",
                   "options": [{"type": 3, "name": "addon", "description": "Which addon", "required": True,
@@ -777,6 +790,7 @@ class Bot:
                     if text:
                         sent += await self.send(h, ch, text)
             self.con.execute("DELETE FROM bot_events WHERE created < ?", (int(time.time()) - 30 * 86400,))
+            sent += await self.poll_results(h)
             if self.cds_live:
                 sent += await self.cooldown_dms(h)
             if self.sim_live:
@@ -1029,6 +1043,82 @@ class Bot:
             text = L["posted"].format(addon=INFO[addon]["name"])
             return text + (L["pin_failed"] if p.status_code >= 300 else "")
 
+    # ------------------------------------------------------------ "Katze oder Freundin?" (a running gag)
+    POLL_Q = "Katze oder Freundin?"
+    POLL_A = [("Katze", "🐱"), ("Freundin", "💕")]
+
+    def cmd_katze(self, data: dict, args: dict) -> dict:
+        ch = self.get("channel:katze")
+        if not ch:
+            return {"type": 4, "data": {"content": "Noch kein Kanal dafür: ein Admin legt ihn mit "
+                                                   "`/foreverline channel addon:katze` fest.", "flags": EPHEMERAL}}
+        run = self.con.execute("SELECT ends FROM bot_polls WHERE done = 0 ORDER BY id DESC LIMIT 1").fetchone()
+        if run:
+            return {"type": 4, "data": {"content": f"Es läuft schon eine Runde in <#{ch}> – sie endet <t:{run['ends']}:R>.",
+                                        "flags": EPHEMERAL}}
+        hours = max(1, min(168, int(args.get("stunden") or 24)))
+        self.todo.append(self.start_poll(ch, hours))
+        self.todo_token = data.get("token")
+        return {"type": 5, "data": {"flags": EPHEMERAL}}
+
+    def poll_round(self) -> int:
+        return self.con.execute("SELECT COUNT(*) FROM bot_polls WHERE done != 2").fetchone()[0] + 1
+
+    async def start_poll(self, channel: str, hours: int) -> str:
+        n = self.poll_round()
+        body = {"content": f"🐱💕 **Runde {n}**",
+                "poll": {"question": {"text": self.POLL_Q},
+                         "answers": [{"poll_media": {"text": t, "emoji": {"name": e}}} for t, e in self.POLL_A],
+                         "duration": hours, "allow_multiselect": False, "layout_type": 1},
+                "allowed_mentions": {"parse": []}}
+        async with self.lock, self._client() as h:
+            r = await self._req(h, "POST", f"/channels/{channel}/messages", json=body)
+        if r.status_code >= 300:
+            log.warning("bot: poll: HTTP %s %s", r.status_code, r.text[:200])
+            return ("Konnte die Abstimmung nicht posten – darf der Bot in dem Kanal Nachrichten senden "
+                    "und Umfragen erstellen?")
+        now = int(time.time())
+        self.con.execute("INSERT INTO bot_polls (channel, message, started, ends) VALUES (?, ?, ?, ?)",
+                         (channel, r.json()["id"], now, now + hours * 3600))
+        return f"Runde {n} läuft in <#{channel}> – {hours} h."
+
+    def poll_totals(self) -> tuple[int, int, int]:
+        r = self.con.execute("SELECT COUNT(*), COALESCE(SUM(cat), 0), COALESCE(SUM(gf), 0) FROM bot_polls "
+                             "WHERE done = 1").fetchone()
+        return r[0], r[1], r[2]
+
+    async def poll_results(self, h) -> int:
+        """Counts finished rounds (only the totals Discord shows, never who voted) and posts the score."""
+        sent = 0
+        now = int(time.time())
+        for p in list(self.con.execute("SELECT * FROM bot_polls WHERE done = 0 AND ends + 30 <= ?", (now,))):
+            r = await self._req(h, "GET", f"/channels/{p['channel']}/messages/{p['message']}")
+            if r.status_code == 404:
+                self.con.execute("UPDATE bot_polls SET done = 2 WHERE id = ?", (p["id"],))
+                continue
+            if r.status_code >= 300:
+                continue
+            poll = r.json().get("poll") or {}
+            res = poll.get("results") or {}
+            if not res.get("is_finalized") and now < p["ends"] + 900:
+                continue                      # Discord is still counting; try again shortly
+            ids = {a.get("answer_id"): (a.get("poll_media") or {}).get("text") for a in poll.get("answers") or []}
+            count = {ids.get(c.get("id")): int(c.get("count") or 0) for c in res.get("answer_counts") or []}
+            cat, gf = count.get("Katze", 0), count.get("Freundin", 0)
+            self.con.execute("UPDATE bot_polls SET cat = ?, gf = ?, done = 1 WHERE id = ?", (cat, gf, p["id"]))
+            n = self.con.execute("SELECT COUNT(*) FROM bot_polls WHERE done != 2 AND id <= ?", (p["id"],)).fetchone()[0]
+            rounds, tc, tg = self.poll_totals()
+            win = ("🐱 Die Katze gewinnt!" if cat > gf else "💕 Die Freundin gewinnt!" if gf > cat
+                   else "🤝 Unentschieden!" if cat else "Niemand hat abgestimmt.")
+            lead = ("Katze führt" if tc > tg else "Freundin führt" if tg > tc else "Gleichstand")
+            text = (f"📊 **Runde {n}:** 🐱 Katze {cat} – 💕 Freundin {gf}. {win}\n"
+                    f"Gesamtstand nach {rounds} {'Runde' if rounds == 1 else 'Runden'}: 🐱 {tc} : {tg} 💕 – {lead}.")
+            q = await self._req(h, "POST", f"/channels/{p['channel']}/messages",
+                                json={"content": text, "allowed_mentions": {"parse": []},
+                                      "message_reference": {"message_id": p["message"], "fail_if_not_exists": False}})
+            sent += q.status_code < 300
+        return sent
+
     async def followup(self, token: str, text: str) -> None:
         """Replaces the 'thinking …' answer of a slash command."""
         async with self._client() as h:
@@ -1190,6 +1280,9 @@ class Bot:
         return {"type": 8, "data": {"choices": [{"name": c, "value": c} for c in seen[:25]]}}
 
     def set_channel(self, addon: str, channel_id: str, off: bool) -> str:
+        if addon == "katze":          # the poll has its own channel only ("all" does not count)
+            self.set("channel:katze", None if off else channel_id)
+            return (self.T["channel_off"] if off else self.T["channel_set"]).format(addon="Katze oder Freundin?")
         targets = ADDONS if addon == "all" else [addon] if addon in ADDONS else []
         for a in (["all"] if addon == "all" else targets):
             self.set(f"channel:{a}", None if off else channel_id)
@@ -1241,6 +1334,8 @@ class Bot:
                 return {"type": 4, "data": {"content": self.T["import_need"], "flags": EPHEMERAL}}
             return {"type": 4, "data": {"content": self.import_text(str(args["text"])),
                                         "allowed_mentions": {"parse": []}}}
+        if data.get("type") == 2 and cmd.get("name") == "katze":
+            return self.cmd_katze(data, {o["name"]: o.get("value") for o in cmd.get("options") or []})
         if data.get("type") == 2 and cmd.get("name") == "foreverline":
             perms = int((data.get("member") or {}).get("permissions") or 0)
             sub = (cmd.get("options") or [{}])[0]

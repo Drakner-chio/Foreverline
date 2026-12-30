@@ -41,6 +41,10 @@ class FakeRest:
         if "/pins/" in p:
             self.pins.append(p.split("/")[-1])
             return httpx.Response(204)
+        if m == "GET" and re.match(r"/channels/\d+/messages/\d+$", p):
+            if getattr(self, "poll", None) is None:
+                return httpx.Response(404, json={})
+            return httpx.Response(200, json={"id": p.split("/")[-1], "poll": self.poll})
         if m == "PATCH" and p.startswith("/channels/"):
             self.edits.append(p.split("/")[-1])
             return httpx.Response(200, json={})
@@ -98,7 +102,7 @@ def test_bot(tmp_path):
     with TestClient(app, base_url="http://test") as client:
         bot = app.state.bot
         assert wait(lambda: rest.commands is not None)
-        assert {c["name"] for c in rest.commands} == {"namescore", "craft", "foreverline", "list", "have"}
+        assert {c["name"] for c in rest.commands} == {"namescore", "craft", "foreverline", "list", "have", "katze"}
 
         # signatures are checked; PING answered
         assert client.post("/discord/interactions", content=b"{}", headers={
@@ -374,3 +378,43 @@ def test_cooldowns_shared_timer():
     trans = [x for x in g if x["name"] == "Transmutieren"]
     assert len(trans) == 1 and trans[0]["r"] == now + 3600      # one shared timer, the newest time
     assert len(g) == 2
+
+
+def test_katze_poll(tmp_path):
+    rest = FakeRest()
+    s = settings(tmp_path)
+    s = Settings(**{**s.__dict__, "bot_token": "tok", "bot_public_key": KEY.verify_key.encode().hex(), "recap_day": -1})
+    app = create_app(s, FakeDiscord(), Icons(str(tmp_path / "icons"), icon_transport()), live_modules=LIVE,
+                     maps=no_maps(tmp_path), bot_transport=httpx.MockTransport(rest), fdb_transport=no_fdb())
+    with TestClient(app, base_url="http://test") as client:
+        bot = app.state.bot
+        katze = {"type": 2, "channel_id": "1", "token": "tk", "member": {"permissions": "0", "user": {"id": "1"}},
+                 "data": {"name": "katze", "options": [{"type": 4, "name": "stunden", "value": 2}]}}
+        assert "Kanal" in signed(client, katze).json()["data"]["content"]          # no channel yet
+        signed(client, {"type": 2, "channel_id": "777", "member": {"permissions": str(1 << 5), "user": {"id": "1"}},
+                        "data": {"name": "foreverline", "options": [{"type": 1, "name": "channel", "options": [
+                            {"type": 3, "name": "addon", "value": "katze"}]}]}})
+        assert bot.channel("namescore") is None                                   # not the channel for news
+        assert signed(client, katze).json()["type"] == 5
+        assert wait(lambda: any(ch == "777" and "Runde 1" in t for ch, t in rest.messages))
+        assert wait(lambda: any("Runde 1 läuft" in f for f in rest.followups))
+        assert "läuft schon" in signed(client, katze).json()["data"]["content"]
+        # round over: counts only (no voters)
+        bot.con.execute("UPDATE bot_polls SET ends = ?", (int(time.time()) - 60,))
+        rest.poll = {"answers": [{"answer_id": 1, "poll_media": {"text": "Katze"}},
+                                 {"answer_id": 2, "poll_media": {"text": "Freundin"}}],
+                     "results": {"is_finalized": True, "answer_counts": [{"id": 1, "count": 5}, {"id": 2, "count": 3}]}}
+        import asyncio
+        asyncio.run(bot.pump())
+        res = [t for ch, t in rest.messages if ch == "777" and "📊" in t]
+        assert len(res) == 1 and "Katze 5" in res[0] and "Freundin 3" in res[0] and "🐱 5 : 3 💕" in res[0]
+        asyncio.run(bot.pump())
+        assert len([t for ch, t in rest.messages if "📊" in t]) == 1               # counted once
+        # next round adds up
+        assert signed(client, katze).json()["type"] == 5
+        assert wait(lambda: any("Runde 2" in t for ch, t in rest.messages))
+        bot.con.execute("UPDATE bot_polls SET ends = ? WHERE done = 0", (int(time.time()) - 60,))
+        rest.poll["results"]["answer_counts"] = [{"id": 1, "count": 1}, {"id": 2, "count": 4}]
+        asyncio.run(bot.pump())
+        last = [t for ch, t in rest.messages if "📊" in t][-1]
+        assert "Runde 2" in last and "Freundin gewinnt" in last and "nach 2 Runden: 🐱 6 : 7 💕 – Freundin führt" in last
