@@ -1097,12 +1097,15 @@ class Bot:
         now = int(time.time())
         for p in list(self.con.execute("SELECT * FROM bot_polls WHERE done = 0 AND ends <= ?", (now,))):
             # end it now (Discord would only stop at the next full hour); harmless if it is already over
-            await self._req(h, "POST", f"/channels/{p['channel']}/polls/{p['message']}/expire")
+            x = await self._req(h, "POST", f"/channels/{p['channel']}/polls/{p['message']}/expire")
+            if x.status_code >= 300 and x.status_code != 404:
+                log.warning("bot: ending poll %s: HTTP %s %s", p["message"], x.status_code, x.text[:200])
             r = await self._req(h, "GET", f"/channels/{p['channel']}/messages/{p['message']}")
             if r.status_code == 404:
                 self.con.execute("UPDATE bot_polls SET done = 2 WHERE id = ?", (p["id"],))
                 continue
-            if r.status_code >= 300:
+            if r.status_code >= 300:   # 403: the bot may not read the channel's history
+                log.warning("bot: reading poll %s: HTTP %s %s", p["message"], r.status_code, r.text[:200])
                 continue
             poll = r.json().get("poll") or {}
             res = poll.get("results") or {}
