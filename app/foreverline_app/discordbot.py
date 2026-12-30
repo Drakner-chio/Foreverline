@@ -408,8 +408,8 @@ COMMANDS = [
          "options": [{"type": 3, "name": "state", "description": "on or off", "required": True,
                       "choices": [{"name": "on", "value": "on"}, {"name": "off", "value": "off"}]}]}]},
     {"name": "katze", "description": "Katze oder Freundin? Startet eine neue Abstimmung",
-     "options": [{"type": 4, "name": "stunden", "description": "Wie lange abgestimmt wird (Standard 24)",
-                  "min_value": 1, "max_value": 168}]},
+     "options": [{"type": 4, "name": "minuten", "description": "Wie lange abgestimmt wird (Standard 2 Minuten)",
+                  "min_value": 1, "max_value": 10080}]},
     {"name": "foreverline", "description": "Foreverline bot settings", "default_member_permissions": str(1 << 5),
      "options": [{"type": 1, "name": "channel", "description": "Admin: post an addon's news in this channel",
                   "options": [{"type": 3, "name": "addon", "description": "Which addon", "required": True,
@@ -1056,17 +1056,21 @@ class Bot:
         if run:
             return {"type": 4, "data": {"content": f"Es läuft schon eine Runde in <#{ch}> – sie endet <t:{run['ends']}:R>.",
                                         "flags": EPHEMERAL}}
-        hours = max(1, min(168, int(args.get("stunden") or 24)))
-        self.todo.append(self.start_poll(ch, hours))
+        minutes = max(1, min(10080, int(args.get("minuten") or 2)))
+        self.todo.append(self.start_poll(ch, minutes))
         self.todo_token = data.get("token")
         return {"type": 5, "data": {"flags": EPHEMERAL}}
 
     def poll_round(self) -> int:
         return self.con.execute("SELECT COUNT(*) FROM bot_polls WHERE done != 2").fetchone()[0] + 1
 
-    async def start_poll(self, channel: str, hours: int) -> str:
+    async def start_poll(self, channel: str, minutes: int) -> str:
+        # Discord polls run whole hours (at least 1); the bot ends its own poll early when the time is up.
+        hours = max(1, -(-minutes // 60))
         n = self.poll_round()
-        body = {"content": f"🐱💕 **Runde {n}**",
+        ends = int(time.time()) + minutes * 60
+        # Discord's own "time left" shows the full hour; the real end is in the text
+        body = {"content": f"🐱💕 **Runde {n}** – Abstimmung endet <t:{ends}:R>",
                 "poll": {"question": {"text": self.POLL_Q},
                          "answers": [{"poll_media": {"text": t, "emoji": {"name": e}}} for t, e in self.POLL_A],
                          "duration": hours, "allow_multiselect": False, "layout_type": 1},
@@ -1077,10 +1081,10 @@ class Bot:
             log.warning("bot: poll: HTTP %s %s", r.status_code, r.text[:200])
             return ("Konnte die Abstimmung nicht posten – darf der Bot in dem Kanal Nachrichten senden "
                     "und Umfragen erstellen?")
-        now = int(time.time())
         self.con.execute("INSERT INTO bot_polls (channel, message, started, ends) VALUES (?, ?, ?, ?)",
-                         (channel, r.json()["id"], now, now + hours * 3600))
-        return f"Runde {n} läuft in <#{channel}> – {hours} h."
+                         (channel, r.json()["id"], ends - minutes * 60, ends))
+        span = f"{minutes} min" if minutes < 120 else f"{minutes // 60} h" + (f" {minutes % 60} min" if minutes % 60 else "")
+        return f"Runde {n} läuft in <#{channel}> – {span}."
 
     def poll_totals(self) -> tuple[int, int, int]:
         r = self.con.execute("SELECT COUNT(*), COALESCE(SUM(cat), 0), COALESCE(SUM(gf), 0) FROM bot_polls "
@@ -1091,7 +1095,9 @@ class Bot:
         """Counts finished rounds (only the totals Discord shows, never who voted) and posts the score."""
         sent = 0
         now = int(time.time())
-        for p in list(self.con.execute("SELECT * FROM bot_polls WHERE done = 0 AND ends + 30 <= ?", (now,))):
+        for p in list(self.con.execute("SELECT * FROM bot_polls WHERE done = 0 AND ends <= ?", (now,))):
+            # end it now (Discord would only stop at the next full hour); harmless if it is already over
+            await self._req(h, "POST", f"/channels/{p['channel']}/polls/{p['message']}/expire")
             r = await self._req(h, "GET", f"/channels/{p['channel']}/messages/{p['message']}")
             if r.status_code == 404:
                 self.con.execute("UPDATE bot_polls SET done = 2 WHERE id = ?", (p["id"],))
@@ -1100,7 +1106,7 @@ class Bot:
                 continue
             poll = r.json().get("poll") or {}
             res = poll.get("results") or {}
-            if not res.get("is_finalized") and now < p["ends"] + 900:
+            if not res.get("is_finalized") and now < p["ends"] + 300:
                 continue                      # Discord is still counting; try again shortly
             ids = {a.get("answer_id"): (a.get("poll_media") or {}).get("text") for a in poll.get("answers") or []}
             count = {ids.get(c.get("id")): int(c.get("count") or 0) for c in res.get("answer_counts") or []}

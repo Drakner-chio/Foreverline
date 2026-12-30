@@ -33,6 +33,9 @@ class FakeRest:
             return httpx.Response(200, json=[])
         if str(req.url) in getattr(self, "files", {}):
             return httpx.Response(200, content=self.files[str(req.url)])
+        if "/polls/" in p and p.endswith("/expire"):
+            self.expired = getattr(self, "expired", 0) + 1
+            return httpx.Response(200, json={})
         if p == "/users/@me/channels":
             return httpx.Response(200, json={"id": "dm" + json.loads(req.content)["recipient_id"]})
         if p.startswith("/webhooks/"):
@@ -389,7 +392,7 @@ def test_katze_poll(tmp_path):
     with TestClient(app, base_url="http://test") as client:
         bot = app.state.bot
         katze = {"type": 2, "channel_id": "1", "token": "tk", "member": {"permissions": "0", "user": {"id": "1"}},
-                 "data": {"name": "katze", "options": [{"type": 4, "name": "stunden", "value": 2}]}}
+                 "data": {"name": "katze"}}
         assert "Kanal" in signed(client, katze).json()["data"]["content"]          # no channel yet
         signed(client, {"type": 2, "channel_id": "777", "member": {"permissions": str(1 << 5), "user": {"id": "1"}},
                         "data": {"name": "foreverline", "options": [{"type": 1, "name": "channel", "options": [
@@ -397,7 +400,9 @@ def test_katze_poll(tmp_path):
         assert bot.channel("namescore") is None                                   # not the channel for news
         assert signed(client, katze).json()["type"] == 5
         assert wait(lambda: any(ch == "777" and "Runde 1" in t for ch, t in rest.messages))
-        assert wait(lambda: any("Runde 1 läuft" in f for f in rest.followups))
+        assert wait(lambda: any("Runde 1 läuft" in f and "2 min" in f for f in rest.followups))
+        ends, started = bot.con.execute("SELECT ends, started FROM bot_polls").fetchone()
+        assert ends - started == 120
         assert "läuft schon" in signed(client, katze).json()["data"]["content"]
         # round over: counts only (no voters)
         bot.con.execute("UPDATE bot_polls SET ends = ?", (int(time.time()) - 60,))
@@ -406,6 +411,7 @@ def test_katze_poll(tmp_path):
                      "results": {"is_finalized": True, "answer_counts": [{"id": 1, "count": 5}, {"id": 2, "count": 3}]}}
         import asyncio
         asyncio.run(bot.pump())
+        assert rest.expired == 1                                                   # ended early by the bot
         res = [t for ch, t in rest.messages if ch == "777" and "📊" in t]
         assert len(res) == 1 and "Katze 5" in res[0] and "Freundin 3" in res[0] and "🐱 5 : 3 💕" in res[0]
         asyncio.run(bot.pump())

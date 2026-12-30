@@ -95,7 +95,7 @@ nicht zurückbringen. Talente und Item-Symbole kommen ab Simline 0.9 (`talents` 
 nach einem Patch mit neuen Talenten neu erzeugen). Schalter: `sim_history` in `LIVE` + `simline_history_live` in `legal.yml` (an seit 27.12.2026, Text von Alex bestätigt).
 Seit Simline 0.8: `setups` je Kampf (Sets, denen höchstens 3 Teile fehlen); Aufträge laufen mit voller Genauigkeit (`fast: false`).
 
-**„Katze oder Freundin?“ (30.12.2026):** Running Gag der Gruppe, im Bot: `/katze [stunden]` startet eine Discord-Umfrage
-(natives Poll, 1–168 h, Standard 24) im eigenen Kanal (`/foreverline channel addon:katze`, zählt nicht bei „all“); nur
+**„Katze oder Freundin?“ (30.12.2026):** Running Gag der Gruppe, im Bot: `/katze [minuten]` startet eine Discord-Umfrage
+(natives Poll, Standard 2 min, 1 min–7 Tage; Discord kann nur volle Stunden, der Bot beendet sie per `…/polls/{id}/expire`) im eigenen Kanal (`/foreverline channel addon:katze`, zählt nicht bei „all“); nur
 eine Runde gleichzeitig. Nach dem Ende holt `pump()` die Summen (nie, wer abgestimmt hat) und postet Ergebnis +
 Gesamtstand (`bot_polls`). Kein Name im Text (Alex' Wunsch). Bot braucht im Kanal „Umfragen erstellen“.
