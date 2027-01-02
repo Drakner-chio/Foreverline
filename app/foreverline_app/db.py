@@ -218,6 +218,9 @@ def migrate(con: sqlite3.Connection) -> None:
         con.execute("ALTER TABLE recipes ADD COLUMN slot TEXT")   # enchants: slot they go on (Craftline 0.3.10)
     if "lang" not in {r["name"] for r in con.execute("PRAGMA table_info(users)")}:
         con.execute("ALTER TABLE users ADD COLUMN lang TEXT")   # "en" / "de", chosen on the site
+    if "left_guild" not in {r["name"] for r in con.execute("PRAGMA table_info(users)")}:
+        # set when the bot finds the person is no longer on the Discord server (left or banned): no access
+        con.execute("ALTER TABLE users ADD COLUMN left_guild INTEGER")
 
 
 def now() -> int:

@@ -99,3 +99,8 @@ Seit Simline 0.8: `setups` je Kampf (Sets, denen höchstens 3 Teile fehlen); Auf
 (natives Poll, Standard 2 min, 1 min–7 Tage; Discord kann nur volle Stunden, der Bot beendet sie per `…/polls/{id}/expire`) im eigenen Kanal (`/foreverline channel addon:katze`, zählt nicht bei „all“); nur
 eine Runde gleichzeitig. Nach dem Ende holt `pump()` die Summen (nie, wer abgestimmt hat) und postet Ergebnis +
 Gesamtstand (`bot_polls`). Kein Name im Text (Alex' Wunsch). Bot braucht im Kanal „Umfragen erstellen“.
+
+**Mitgliedschaft (2.1.2027):** Der Bot prüft stündlich jedes Konto (`GET /guilds/{g}/members/{id}`); nur ein 404 (nicht mehr auf
+dem Server: verlassen, gekickt, gebannt) setzt `users.left_guild` → kein Login (Session weg), kein Upload-Schlüssel, keine DMs.
+Wieder auf dem Server (Prüfung oder neuer Login) → `left_guild = NULL`. Schalter: `membercheck` in `LIVE` + `member_check_live`
+in `legal.yml` – Text wartet auf Alex' Bestätigung.

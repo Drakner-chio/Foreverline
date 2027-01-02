@@ -127,9 +127,12 @@ def create_app(settings=None, discord: DiscordClient | None = None, icons: Icons
         async def bot_loop():
             with contextlib.suppress(Exception):
                 await bot.register()
-            last_sync = 0.0
+            last_sync = last_members = 0.0
             while True:
                 try:
+                    if "membercheck" in live and asyncio.get_running_loop().time() - last_members > 3600:
+                        last_members = asyncio.get_running_loop().time()
+                        await bot.check_members()   # left or banned → no access to the site and the app
                     if asyncio.get_running_loop().time() - last_sync > 6 * 3600:
                         last_sync = asyncio.get_running_loop().time()
                         await bot.sync_roles()
@@ -201,8 +204,8 @@ def create_app(settings=None, discord: DiscordClient | None = None, icons: Icons
         if not uid:
             return None
         row = con.execute("SELECT discord_id, name, last_upload, lang, token_hash IS NOT NULL AS has_token "
-                          "FROM users WHERE discord_id = ?", (uid,)).fetchone()
-        if not row:
+                          "FROM users WHERE discord_id = ? AND left_guild IS NULL", (uid,)).fetchone()
+        if not row:   # unknown, or no longer on the Discord server
             request.session.clear()
             return None
         return dict(row)
@@ -336,7 +339,8 @@ def create_app(settings=None, discord: DiscordClient | None = None, icons: Icons
         name = (me.get("global_name") or me.get("username") or "?")[:64]
         t = now()
         con.execute("INSERT INTO users (discord_id, name, created, last_login) VALUES (?, ?, ?, ?) "
-                    "ON CONFLICT(discord_id) DO UPDATE SET name = excluded.name, last_login = excluded.last_login",
+                    "ON CONFLICT(discord_id) DO UPDATE SET name = excluded.name, last_login = excluded.last_login, "
+                    "left_guild = NULL",   # back on the server: access again
                     (uid, name, t, t))
         request.session.clear()
         request.session["uid"] = uid
@@ -481,7 +485,7 @@ def create_app(settings=None, discord: DiscordClient | None = None, icons: Icons
         auth = request.headers.get("authorization", "")
         if not auth.lower().startswith("bearer "):
             return None
-        row = con.execute("SELECT discord_id FROM users WHERE token_hash = ?",
+        row = con.execute("SELECT discord_id FROM users WHERE token_hash = ? AND left_guild IS NULL",
                           (token_hash(auth[7:].strip()),)).fetchone()
         return row["discord_id"] if row else None
 

@@ -424,3 +424,27 @@ def test_katze_poll(tmp_path):
         asyncio.run(bot.pump())
         last = [t for ch, t in rest.messages if "📊" in t][-1]
         assert "Runde 2" in last and "Freundin gewinnt" in last and "nach 2 Runden: 🐱 6 : 7 💕 – Freundin führt" in last
+
+
+def test_left_server_loses_access(tmp_path):
+    rest = FakeRest()
+    s = settings(tmp_path)
+    s = Settings(**{**s.__dict__, "bot_token": "tok", "bot_public_key": KEY.verify_key.encode().hex(), "recap_day": -1})
+    fake = FakeDiscord()
+    app = create_app(s, fake, Icons(str(tmp_path / "icons"), icon_transport()), live_modules=LIVE | {"membercheck"},
+                     maps=no_maps(tmp_path), bot_transport=httpx.MockTransport(rest), fdb_transport=no_fdb())
+    with TestClient(app, base_url="http://test") as client:
+        bot = app.state.bot
+        h, _ = setup_user(client, fake, "1", "Alex")
+        assert client.get("/api/ingame", headers=h).status_code == 200
+        assert "Log out" in client.get("/me").text
+        import asyncio
+        del rest.members["1"]                          # left the server (or banned): Discord answers 404
+        assert asyncio.run(bot.check_members()) == 1
+        assert client.get("/api/ingame", headers=h).status_code == 401
+        assert client.post("/api/craftline/upload", headers=h, json=upload_data()).status_code == 401
+        assert client.get("/me", follow_redirects=False).status_code == 303
+        assert "Log in with Discord" in client.get("/").text
+        rest.members["1"] = set()                      # back on the server
+        asyncio.run(bot.check_members())
+        assert client.get("/api/ingame", headers=h).status_code == 200

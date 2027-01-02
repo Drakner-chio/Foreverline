@@ -803,6 +803,8 @@ class Bot:
         return TEXT.get(r["lang"] if r and r["lang"] in TEXT else self.lang, self.T)
 
     async def dm(self, h, uid: str, text: str) -> bool:
+        if self.con.execute("SELECT 1 FROM users WHERE discord_id = ? AND left_guild IS NOT NULL", (uid,)).fetchone():
+            return False   # no longer on the server
         r = await self._req(h, "POST", "/users/@me/channels", json={"recipient_id": uid})
         if r.status_code >= 300:
             log.warning("bot: DM channel for %s failed: HTTP %s", uid, r.status_code)
@@ -971,6 +973,23 @@ class Bot:
                     self.event("namescore", "rankup", T["rankup"].format(
                         who=self.who(uid), rank=rank_name(rank, faction, self.lang), n=n, char=char.replace("-", " ")))
         return changed
+
+    async def check_members(self) -> int:
+        """Whoever is no longer on the Discord server (left, kicked or banned) loses access to the site and the app
+        (users.left_guild); coming back and logging in again gives it back. Only a clear "unknown member" counts."""
+        blocked = 0
+        async with self.lock, self._client() as h:
+            for r in list(self.con.execute("SELECT discord_id, left_guild FROM users")):
+                m = await self._req(h, "GET", f"/guilds/{self.guild}/members/{r['discord_id']}")
+                if m.status_code == 404:
+                    if r["left_guild"] is None:
+                        self.con.execute("UPDATE users SET left_guild = ? WHERE discord_id = ?",
+                                         (int(time.time()), r["discord_id"]))
+                        log.info("bot: %s is no longer on the server: access blocked", r["discord_id"])
+                        blocked += 1
+                elif m.status_code < 300 and r["left_guild"] is not None:
+                    self.con.execute("UPDATE users SET left_guild = NULL WHERE discord_id = ?", (r["discord_id"],))
+        return blocked
 
     async def member_role(self, uids: list[str] | None = None, give: bool = True) -> int:
         """Gives (or takes away) the role an admin chose for people who log in on the site."""

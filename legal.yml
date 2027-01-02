@@ -68,3 +68,6 @@ simline_buffs_live: true
 # Simline-Verlauf: jede fertige Sim bleibt gespeichert, Teilen mit der Gruppe freiwillig. Zusammen mit "sim_history" in
 # LIVE umgestellt, Text von Alex am 27.12.2026 bestätigt.
 simline_history_live: true
+
+# Mitgliedschaft stündlich prüfen, wer den Discord verlässt/gebannt wird, verliert den Zugang – zusammen mit "membercheck" in LIVE.
+member_check_live: false

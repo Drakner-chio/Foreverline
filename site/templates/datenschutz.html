@@ -55,7 +55,11 @@
   Nach Ihrer Zustimmung bei Discord erhalten wir Ihre Discord-Nutzer-ID, Ihren Anzeigenamen und die
   Liste der Discord-Server, auf denen Sie sind. Die Serverliste nutzen wir nur, um zu prüfen, ob Sie
   Mitglied unseres Gruppen-Servers sind; sie wird nicht gespeichert. Die Zugangsberechtigung von
-  Discord geben wir direkt nach der Prüfung zurück. Sind Sie kein Mitglied, speichern wir nichts.</p>
+  Discord geben wir direkt nach der Prüfung zurück. Sind Sie kein Mitglied, speichern wir nichts.{% if legal.member_check_live %}
+  Ob Sie weiterhin Mitglied sind, prüft unser Bot etwa stündlich bei Discord. Haben Sie den Server verlassen oder
+  wurden Sie entfernt oder gesperrt, sperren wir Ihren Zugang zu app.foreverline.de und zur Foreverline-App sofort
+  und speichern dafür den Zeitpunkt. Ihre übrigen Daten werden nach den Fristen unten gelöscht oder auf Ihren
+  Wunsch sofort. Treten Sie dem Server wieder bei und melden sich an, ist der Zugang wieder frei.{% endif %}</p>
   <p>Gespeichert werden: Discord-Nutzer-ID, Anzeigename, Zeitpunkt der letzten Anmeldung und des
   letzten Uploads sowie – wenn Sie einen erzeugen – ein Upload-Schlüssel, und zwar nur als nicht
   umkehrbarer Hashwert{% if legal.lang_live %}, außerdem Ihre gewählte Sprache (Deutsch oder Englisch), wenn Sie
@@ -244,7 +248,11 @@
     After you agree at Discord we receive your Discord user ID, your display name and the list of
     Discord servers you are on. We use the server list only to check that you are a member of our
     group's server; it is not stored. We hand Discord's access permission back right after the check.
-    If you are not a member, nothing is stored.</p>
+    If you are not a member, nothing is stored.{% if legal.member_check_live %}
+    Our bot checks with Discord about once an hour whether you are still a member. If you left the server or were
+    removed or banned, we block your access to app.foreverline.de and the Foreverline app right away and store the
+    time for this. Your other data is deleted after the periods below, or right away if you ask. If you join the
+    server again and log in, your access is back.{% endif %}</p>
     <p>Stored: Discord user ID, display name, time of the last login and the last upload and – if you
     make one – an upload key, only as an irreversible hash{% if legal.lang_live %}; also your chosen language (German
     or English) if you switch it. Without a choice the language follows your browser's setting, which is not
