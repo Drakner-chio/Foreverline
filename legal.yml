@@ -20,8 +20,8 @@ email: kontakt@foreverline.de
 server_location_de: Deutschland
 server_location_en: Germany
 
-privacy_date_de: Dezember 2026
-privacy_date_en: December 2026
+privacy_date_de: Januar 2027
+privacy_date_en: January 2027
 
 # app.foreverline.de + Foreverline-App: der Datenschutz-Teil dazu erscheint erst bei true
 # (gleichzeitig mit dem Caddy-Block für app.foreverline.de live schalten). Text von Alex bestätigt am 8.12.2026.
@@ -70,4 +70,4 @@ simline_buffs_live: true
 simline_history_live: true
 
 # Mitgliedschaft stündlich prüfen, wer den Discord verlässt/gebannt wird, verliert den Zugang – zusammen mit "membercheck" in LIVE.
-member_check_live: false
+member_check_live: true

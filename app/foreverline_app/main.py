@@ -38,7 +38,7 @@ SESSION_DAYS = 7
 # the privacy policy (site/templates/datenschutz.html, legal.yml) after Alex confirmed it – see CLAUDE.md.
 LIVE = {"craftline", "namescore", "gatherline", "paceline", "heatline", "gearshare", "bot", "mac", "lang",
         "memberrole", "cl_lists", "cl_lists2", "cl_cds", "simline", "sim_pick", "sim_buffs",
-        "sim_history"}
+        "sim_history", "membercheck"}
 
 SECURITY_HEADERS = {
     "Content-Security-Policy": "default-src 'self'; img-src 'self' data:; style-src 'self'; font-src 'self'; "

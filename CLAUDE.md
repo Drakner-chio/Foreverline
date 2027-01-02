@@ -103,4 +103,4 @@ Gesamtstand (`bot_polls`). Kein Name im Text (Alex' Wunsch). Bot braucht im Kana
 **Mitgliedschaft (2.1.2027):** Der Bot prüft stündlich jedes Konto (`GET /guilds/{g}/members/{id}`); nur ein 404 (nicht mehr auf
 dem Server: verlassen, gekickt, gebannt) setzt `users.left_guild` → kein Login (Session weg), kein Upload-Schlüssel, keine DMs.
 Wieder auf dem Server (Prüfung oder neuer Login) → `left_guild = NULL`. Schalter: `membercheck` in `LIVE` + `member_check_live`
-in `legal.yml` – Text wartet auf Alex' Bestätigung.
+in `legal.yml` – Text am 2.1.2027 von Alex bestätigt, beide an.
